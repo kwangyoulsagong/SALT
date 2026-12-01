@@ -8,7 +8,9 @@ import {
   kstDateOf,
   KR_FLOW_INTRADAY_RETENTION_DAYS,
   KR_NEWS_BACKFILL_DAYS,
+  KR_NEWS_GAP_BATCH,
   KR_NEWS_MAX_PAGES,
+  krNewsGapAfterPoll,
   KR_NEWS_RETENTION_DAYS,
   krNewsBackfillPages,
   KR_VI_RETENTION_DAYS,
@@ -70,17 +72,27 @@ export class PollKrNewsTitles {
     const facts: KrNewsTitleFact[] = [];
     let pages = 0;
     let before: { date: string; hhmmss: string } | null = null;
+    // 받은 가장 오래된 시각 · 받은 시각(또는 원천 끝)에 닿았나 — 못 닿고 멈추면 그 사이가 구멍이다(`SRV-REQ-064`)
+    let oldestSeen: Date | null = null;
+    let reached = false;
     try {
       while (pages < KR_NEWS_MAX_PAGES) {
         const page = await this.kis.newsTitlesPage(before);
         pages++;
         facts.push(...page);
-        if (page.length === 0) break;
+        if (page.length === 0) {
+          reached = true;
+          break;
+        }
         const oldest = page.reduce((a, b) => (a.publishedAt.getTime() <= b.publishedAt.getTime() ? a : b)).publishedAt;
+        if (!oldestSeen || oldest < oldestSeen) oldestSeen = oldest;
         // 처음이면(표가 비었으면) 한 쪽만 — 지난 30일을 거슬러 받지 않는다
-        if (!latest || oldest.getTime() <= latest.getTime()) break;
+        if (!latest || oldest.getTime() <= latest.getTime()) {
+          reached = true;
+          break;
+        }
         const next = kstHhmmss(oldest);
-        // 같은 초에 40건이 몰리면 쪽이 넘어가지 않는다 — 그 앞은 다음 회차가 아니라 놓친다(기록만)
+        // 같은 초에 40건이 몰리면 쪽이 넘어가지 않는다 — 그 앞은 구멍으로 적고 메우는 쪽이 1초 앞으로 건너뛴다
         if (before && before.date === next.date && before.hhmmss === next.hhmmss) break;
         before = next;
       }
@@ -92,6 +104,12 @@ export class PollKrNewsTitles {
       linked.map((f) => ({ ...f, kind: krNewsKindOf(f.providerName), promo: isKrNewsPromo(f.title, this.promoPatterns) })),
       this.now()
     );
+    // 저장 뒤에 적는다 — 저장이 실패하면 마지막 시각이 그대로라 다음 회차가 같은 자리부터 다시 받는다
+    const gap = krNewsGapAfterPoll(latest, oldestSeen, reached);
+    if (gap) {
+      await this.store.openNewsTitleGap(gap);
+      logger.info(`🇰🇷 국내 제목 구멍: ${kstHhmmss(gap.from).date} ${kstHhmmss(gap.from).hhmmss} ~ ${kstHhmmss(gap.to).date} ${kstHhmmss(gap.to).hhmmss}`);
+    }
     return { skipped: false as const, pages, received: facts.length, linked: linked.length, saved };
   }
 }
@@ -148,6 +166,75 @@ export class BackfillKrNewsTitles {
     }
     if (pages > 0) logger.info(`🇰🇷 국내 제목 백필: ${pages}쪽 · 새 ${saved}건 · 위치 ${before.date} ${before.hhmmss}`);
     return { done: reached, pages, saved };
+  }
+}
+
+/**
+ * 구멍 메우기(`SRV-REQ-064` FR-2) — 매분 수집이 못 닿고 남긴 구간을 `to` 에서 **뒤로** 쪽을 넘겨 `from` 까지. 최근 구간 먼저.
+ * 쪽 수 · 우선순위는 1년 백필과 같다(`krNewsBackfillPages` · KIS 한도 맨 뒤). 회차가 끝나면 위치를 `to` 에 적어 다음 회차가 잇는다.
+ * 같은 초에 쪽이 꽉 차면 1초 앞으로 건너뛴다(백필과 같은 규칙 — 그 초의 나머지는 놓친다). 저장 규칙은 매분 수집과 같다.
+ * `pending` = 구멍이 남았나 — 남았으면 워커가 그 회차 1년 백필을 건너뛴다(최근 구간이 먼저 쓰인다)
+ */
+export class FillKrNewsTitleGaps {
+  constructor(
+    private readonly kis: KrMoveSourcePort,
+    private readonly store: KrMoveSourceStore,
+    private readonly promoPatterns: readonly RegExp[],
+    private readonly now: () => Date = () => new Date()
+  ) {}
+
+  async execute() {
+    const at = this.now();
+    const gaps = await this.store.newsTitleGaps(KR_NEWS_GAP_BATCH);
+    if (gaps.length === 0) return { pending: false, pages: 0, saved: 0, closed: 0 };
+
+    const budget = krNewsBackfillPages(at);
+    let pages = 0;
+    let saved = 0;
+    let closed = 0;
+    for (const gap of gaps) {
+      if (pages >= budget) break;
+      let position = gap.to;
+      let done = false;
+      try {
+        while (pages < budget) {
+          const page = await this.kis.newsTitlesPage(kstHhmmss(position), { backfill: true });
+          pages++;
+          if (page.length === 0) {
+            done = true; // 원천 끝
+            break;
+          }
+          const linked = page.filter((f) => f.codes.length > 0);
+          saved += await this.store.saveNewsTitles(
+            linked.map((f) => ({ ...f, kind: krNewsKindOf(f.providerName), promo: isKrNewsPromo(f.title, this.promoPatterns) })),
+            this.now()
+          );
+          const oldest = page.reduce((a, b) => (a.publishedAt.getTime() <= b.publishedAt.getTime() ? a : b)).publishedAt;
+          if (oldest.getTime() <= gap.from.getTime()) {
+            done = true;
+            break;
+          }
+          // 쪽 시작은 초 단위 — 같은 초에 머물거나 앞으로 못 가면 1초 앞으로(위치는 뒤로만 간다)
+          const next = kstHhmmss(oldest);
+          const cur = kstHhmmss(position);
+          const stuck = oldest.getTime() >= position.getTime() || (next.date === cur.date && next.hhmmss === cur.hhmmss);
+          position = stuck ? new Date(Math.min(oldest.getTime(), position.getTime()) - 1_000) : oldest;
+        }
+      } catch (error) {
+        if (!isKrRateLimited(error)) logger.warn(`국내 제목 구멍 메우기 실패: ${(error as Error).message}`);
+        if (position < gap.to) await this.store.advanceNewsTitleGap(gap.id, position);
+        break;
+      }
+      if (done) {
+        await this.store.closeNewsTitleGap(gap.id);
+        closed++;
+      } else if (position < gap.to) {
+        await this.store.advanceNewsTitleGap(gap.id, position);
+      }
+    }
+    if (pages > 0) logger.info(`🇰🇷 국내 제목 구멍 메우기: ${pages}쪽 · 새 ${saved}건 · 닫음 ${closed}/${gaps.length}`);
+    const pending = closed < gaps.length || gaps.length === KR_NEWS_GAP_BATCH;
+    return { pending, pages, saved, closed };
   }
 }
 
