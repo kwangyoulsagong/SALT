@@ -123,3 +123,4 @@ source: pm/requirements/specs/in-progress/FEATURE-016-why-moved.md
 | 2026-11-16 | F017 v4 순서 5b-3 짝(루트 `requirements/specs/in-progress/F017-v4-stage5-ontology-slice.md`) — `KisClient.ts`(머리 주인) `dailyCandles` 에 `backfill` 선택(전 종목 백필만 백필 우선순위 — 주인 `SRV-REQ-040` FR-40). VI · 업종 · 프로그램 수집 무변경 |
 | 2026-11-18 | `SRV-REQ-057` FR-9 짝(`fix/kis-pacer-aging`) — `KisClient.ts`(머리 주인) `KIS_PRIORITY.bulk` · `dayMinuteCandles` `history` 선택. 이 REQ 기능 변경 없음 |
 | 2026-11-20 | 시세 등락 기준 바로잡기(`fix/crypto-change-basis`, `SRV-REQ-061` · `FE-REQ-075`)가 걸침 — 업비트 등락 · 고저는 당일(오전 9시) 전일 종가 대비라 "24시간" 이름표 · 프롬프트 줄 · 주석을 "전일 대비 · 당일"로. 값 · 계약 필드 이름 변화 0 |
+| 2026-12-01 | 국내 제목 구멍(`fix/kr-news-title-gap`, `SRV-REQ-064`) — 매분 수집이 못 닿고 멈추면 구간을 적고(`krNewsGapAfterPoll`) `FillKrNewsTitleGaps` 가 메운다. `KR_NEWS_MAX_PAGES` 의 "그 앞은 버린다" 정정(1년 표본 뒤로 버린 구간은 결함) |
