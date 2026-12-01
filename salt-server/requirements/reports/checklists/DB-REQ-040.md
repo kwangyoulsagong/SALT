@@ -114,3 +114,4 @@
 
 - 파일만 걸침 — Prisma schema 모델 둘 삭제. 검증은 루트 체크리스트(`./gradlew check` · Express · BFF 시험)
 - 미검증: 없음(이 몫 안)
+- 2026-12-01 파일만 걸침 — `KrNewsTitleGap` 모델(`SRV-REQ-064`). 미검증: 없음(이 몫 안)

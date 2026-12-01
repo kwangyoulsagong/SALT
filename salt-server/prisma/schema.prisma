@@ -1067,6 +1067,17 @@ model KrMarketAction {
 }
 
 /// 국내 시황/공시 제목(F016 단계 B · DB-REQ-041 FR-1) — KIS 시장 전체 제목. 본문 · 링크 열 없음 · 보관 30일
+/// 받지 못한 국내 제목 구간(`SRV-REQ-064`) — 매분 수집이 이미 받은 시각까지 못 닿고 멈추면 남고(맥 수면 · 쪽 상한 · 한도 초과),
+/// 메우는 회차가 `to_at` 을 앞당기다 `from_at` 에 닿으면 지운다. 시각은 `kr_news_title` 과 같이 UTC 벽시계
+model KrNewsTitleGap {
+  id        String   @id @default(uuid())
+  fromAt    DateTime @map("from_at")
+  toAt      DateTime @map("to_at")
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@map("kr_news_title_gap")
+}
+
 model KrNewsTitle {
   serial       String   @id // 원천 일련번호
   providerCode String   @map("provider_code")

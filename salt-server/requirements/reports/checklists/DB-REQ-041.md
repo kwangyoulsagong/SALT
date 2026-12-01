@@ -104,3 +104,4 @@
 
 - `PrismaKrMoveSourceStore.newsTitlesForAiBody` — `kr_news_title` 읽기 하나 더함(AI 경로 본문 입력, `SRV-REQ-058` 2a) · 표 · 쓰기 무변경
 - 검증은 `SRV-REQ-058` 체크리스트 — 이 REQ 의 기존 항목은 다시 열지 않음
+- 2026-12-01 구멍 표 `kr_news_title_gap` 저장 넷(`SRV-REQ-064`) — 검증은 `SRV-REQ-064` 체크리스트 · 이 REQ 기존 항목 다시 열지 않음

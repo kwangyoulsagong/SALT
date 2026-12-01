@@ -57,6 +57,24 @@ export class PrismaKrMoveSourceStore implements KrMoveSourceStore {
     return row?.publishedAt ?? null;
   }
 
+  // 구멍(`SRV-REQ-064`) — 몇 행짜리 표라 Prisma 로 충분하다. 시각 열은 다른 제목 표와 같이 UTC 벽시계
+  async openNewsTitleGap(gap: { from: Date; to: Date }) {
+    await prisma.krNewsTitleGap.create({ data: { fromAt: gap.from, toAt: gap.to } });
+  }
+
+  async newsTitleGaps(limit: number) {
+    const rows = await prisma.krNewsTitleGap.findMany({ orderBy: { toAt: "desc" }, take: limit, select: { id: true, fromAt: true, toAt: true } });
+    return rows.map((r) => ({ id: r.id, from: r.fromAt, to: r.toAt }));
+  }
+
+  async advanceNewsTitleGap(id: string, to: Date) {
+    await prisma.krNewsTitleGap.updateMany({ where: { id }, data: { toAt: to } });
+  }
+
+  async closeNewsTitleGap(id: string) {
+    await prisma.krNewsTitleGap.deleteMany({ where: { id } });
+  }
+
   async newsTitlesForAiBody(since: Date, limit: number) {
     // 게시 시각 인덱스로 창만 읽고, 관련 종목 수는 (serial, code) 기본 키로 센다
     const rows = await prisma.$queryRaw<Array<{ serial: string; provider_name: string; title: string; published_at: Date; codes: string[] }>>`

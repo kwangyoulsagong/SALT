@@ -5,6 +5,8 @@ import {
   isKrNewsPollMinute,
   isKrNewsPromo,
   krNewsBackfillPages,
+  krNewsGapAfterPoll,
+  type KrNewsTitleGap,
   krNewsKindOf,
   krSectorIndexCodeOf,
   type KrMarketCalendarStore,
@@ -20,6 +22,7 @@ import type { ResolveKrStockUniverse } from "../SyncKrStock";
 import {
   BackfillKrIndexDaily,
   BackfillKrNewsTitles,
+  FillKrNewsTitleGaps,
   PollKrNewsTitles,
   PollKrProgramFlows,
   PollKrSectorIndices,
@@ -119,6 +122,7 @@ describe("PollKrNewsTitles — 시장 전체 한 번 · 이미 받은 시각까�
   const run = async (opts: { pages: Array<KrNewsTitleFact[] | Error>; latest: Date | null; at?: Date; force?: boolean }) => {
     const asked: Array<{ date: string; hhmmss: string } | null> = [];
     const saved: Array<KrNewsTitleFact & { kind: string; promo: boolean }> = [];
+    const gaps: Array<{ from: Date; to: Date }> = [];
     const kis = {
       newsTitlesPage: async (before: { date: string; hhmmss: string } | null) => {
         const page = opts.pages[asked.length];
@@ -133,9 +137,10 @@ describe("PollKrNewsTitles — 시장 전체 한 번 · 이미 받은 시각까�
         saved.push(...facts);
         return facts.length;
       },
+      openNewsTitleGap: async (gap: { from: Date; to: Date }) => void gaps.push(gap),
     } as unknown as KrMoveSourceStore;
     const result = await new PollKrNewsTitles(kis, store, [/이 정보 하나로/], () => opts.at ?? kst("11:42")).execute({ force: opts.force });
-    return { asked, saved, result };
+    return { asked, saved, gaps, result };
   };
 
   it("첫 쪽이 이미 받은 시각까지 닿으면 한 쪽으로 끝 · 관련 종목 없는 제목은 저장하지 않는다 · 공시/광고성 판정을 붙인다", async () => {
@@ -175,6 +180,137 @@ describe("PollKrNewsTitles — 시장 전체 한 번 · 이미 받은 시각까�
   it("회차가 아니면 부르지 않는다 · 기동 실행(force)은 부른다", async () => {
     assert.equal((await run({ pages: [], latest: null, at: kst("11:41") })).asked.length, 0);
     assert.equal((await run({ pages: [[]], latest: null, at: kst("11:41"), force: true })).asked.length, 1);
+  });
+
+  const page = (from: number, n: number) => Array.from({ length: n }, (_, i) => title(`${from - i}`, `11:${String(from - i).padStart(2, "0")}`));
+
+  it("맥 수면 — 쪽 상한(5)까지 받아도 못 닿으면 [마지막 시각, 받은 가장 오래된 시각] 구멍 한 줄", async () => {
+    const pages = [page(59, 2), page(57, 2), page(55, 2), page(53, 2), page(51, 2), page(49, 2)];
+    const { asked, gaps } = await run({ pages, latest: kst("10:00", "2026-11-06") });
+    assert.equal(asked.length, 5);
+    assert.deepEqual(gaps, [{ from: kst("10:00"), to: kst("11:50") }]);
+  });
+
+  it("닿으면 구멍 0 · 첫 수집 구멍 0 · 첫 쪽부터 실패면 구멍 0(다음 회차가 같은 자리부터)", async () => {
+    assert.deepEqual((await run({ pages: [[title("2", "11:41"), title("1", "11:39")]], latest: kst("11:39") })).gaps, []);
+    assert.deepEqual((await run({ pages: [[title("2", "11:41")]], latest: null })).gaps, []);
+    assert.deepEqual((await run({ pages: [rateLimited], latest: kst("11:00") })).gaps, []);
+  });
+
+  it("한도 초과 · 같은 초 막힘으로 접히면 받은 데까지 저장하고 나머지는 구멍", async () => {
+    const limited = await run({ pages: [[title("2", "11:41"), title("1", "11:30")], rateLimited], latest: kst("11:00") });
+    assert.deepEqual(limited.gaps, [{ from: kst("11:00"), to: kst("11:30") }]);
+    const same = [title("b", "11:40"), title("a", "11:40")];
+    assert.deepEqual((await run({ pages: [same, same], latest: kst("11:00") })).gaps, [{ from: kst("11:00"), to: kst("11:40") }]);
+  });
+});
+
+describe("제목 구멍(SRV-REQ-064) — 받은 마지막 시각과 이번에 받은 가장 오래된 시각 사이가 비면 남는다", () => {
+  it("구멍 판정 — 허용 · 거절 경계", () => {
+    const latest = kst("11:00");
+    const table: Array<[string, Date | null, Date | null, boolean, { from: Date; to: Date } | null]> = [
+      ["첫 수집(표 비었음)", null, kst("11:30"), false, null],
+      ["쪽을 하나도 못 받음", latest, null, false, null],
+      ["받은 시각에 닿음", latest, kst("10:59"), true, null],
+      ["원천 끝", latest, kst("11:30"), true, null],
+      ["가장 오래된 행 = 받은 시각", latest, kst("11:00"), false, null],
+      ["못 닿고 멈춤(쪽 상한 · 같은 초 · 실패)", latest, kst("11:30"), false, { from: latest, to: kst("11:30") }],
+    ];
+    for (const [name, l, o, reached, out] of table) assert.deepEqual(krNewsGapAfterPoll(l, o, reached), out, name);
+  });
+
+});
+
+describe("FillKrNewsTitleGaps — 구멍의 to 에서 뒤로 from 까지 · 최근 구멍 먼저 · 위치를 적어 잇는다", () => {
+  const fill = async (opts: { pages: Array<KrNewsTitleFact[] | Error>; gaps: KrNewsTitleGap[]; at?: Date }) => {
+    const asked: Array<{ before: { date: string; hhmmss: string } | null; backfill?: boolean }> = [];
+    const saved: string[] = [];
+    const advanced: Array<[string, Date]> = [];
+    const closed: string[] = [];
+    const kis = {
+      newsTitlesPage: async (before: { date: string; hhmmss: string } | null, o?: { backfill?: boolean }) => {
+        const p = opts.pages[asked.length];
+        asked.push({ before, backfill: o?.backfill });
+        if (p instanceof Error) throw p;
+        return p ?? [];
+      },
+    } as unknown as KrMoveSourcePort;
+    const store = {
+      newsTitleGaps: async () => opts.gaps,
+      saveNewsTitles: async (facts: KrNewsTitleFact[]) => {
+        saved.push(...facts.map((f) => f.serial));
+        return facts.length;
+      },
+      advanceNewsTitleGap: async (id: string, to: Date) => void advanced.push([id, to]),
+      closeNewsTitleGap: async (id: string) => void closed.push(id),
+    } as unknown as KrMoveSourceStore;
+    // 기본 시각 = 장 밖(토요일) — 한 회차 30쪽
+    const result = await new FillKrNewsTitleGaps(kis, store, [], () => opts.at ?? kst("11:00", "2026-11-07")).execute();
+    return { asked, saved, advanced, closed, result };
+  };
+  const gap = (id: string, from: string, to: string): KrNewsTitleGap => ({ id, from: kst(from), to: kst(to) });
+
+  it("구멍이 없으면 부르지 않는다 · pending 아님(1년 백필이 돈다)", async () => {
+    const r = await fill({ pages: [], gaps: [] });
+    assert.equal(r.asked.length, 0);
+    assert.equal(r.result.pending, false);
+  });
+
+  it("to(KST)부터 뒤로 · KIS 한도 맨 뒤 · 관련 종목 있는 것만 · from 에 닿으면 닫는다", async () => {
+    const r = await fill({
+      pages: [[title("3", "11:50"), title("2", "11:40", [])], [title("1", "11:20"), title("0", "10:59")]],
+      gaps: [gap("g", "11:00", "11:55")],
+    });
+    assert.deepEqual(r.asked.map((a) => a.before), [
+      { date: "2026-11-06", hhmmss: "115500" },
+      { date: "2026-11-06", hhmmss: "114000" },
+    ]);
+    assert.ok(r.asked.every((a) => a.backfill === true));
+    assert.deepEqual(r.saved, ["3", "1", "0"]);
+    assert.deepEqual(r.closed, ["g"]);
+    assert.equal(r.result.pending, false);
+  });
+
+  it("장 시간 2쪽에서 멈추면 위치를 앞당겨 적고 pending — 다음 회차가 거기서 잇는다", async () => {
+    const r = await fill({
+      pages: [[title("3", "11:50")], [title("2", "11:40")], [title("1", "11:30")]],
+      gaps: [gap("g", "11:00", "11:55")],
+      at: kst("11:00", "2026-11-12"),
+    });
+    assert.equal(r.asked.length, 2);
+    assert.deepEqual(r.advanced, [["g", kst("11:40")]]);
+    assert.deepEqual(r.closed, []);
+    assert.equal(r.result.pending, true);
+  });
+
+  it("같은 초에 쪽이 꽉 차면 1초 앞으로 — 멈춰 서지 않는다", async () => {
+    const same = [title("b", "11:40"), title("a", "11:40")];
+    const r = await fill({ pages: [same, [title("0", "10:00")]], gaps: [gap("g", "11:00", "11:40")] });
+    assert.deepEqual(r.asked.map((a) => a.before?.hhmmss), ["114000", "113959"]);
+    assert.deepEqual(r.closed, ["g"]);
+  });
+
+  it("앞으로 못 가는 쪽(위치보다 새 행만)이 와도 위치는 뒤로만 — 1초씩", async () => {
+    const r = await fill({ pages: [[title("x", "11:50")], [title("y", "11:50")], [title("0", "10:00")]], gaps: [gap("g", "11:00", "11:40")] });
+    assert.deepEqual(r.asked.map((a) => a.before?.hhmmss), ["114000", "113959", "113958"]);
+  });
+
+  it("한도 초과면 받은 데까지 위치를 적고 회차를 접는다 · 원천이 비면 닫는다", async () => {
+    const limited = await fill({ pages: [[title("2", "11:50")], rateLimited], gaps: [gap("g", "11:00", "11:55"), gap("h", "09:00", "10:00")] });
+    assert.deepEqual(limited.advanced, [["g", kst("11:50")]]);
+    assert.equal(limited.asked.length, 2);
+    assert.equal(limited.result.pending, true);
+    const empty = await fill({ pages: [[]], gaps: [gap("g", "11:00", "11:55")] });
+    assert.deepEqual(empty.closed, ["g"]);
+  });
+
+  it("구멍 여럿 — 받은 순서(최근 먼저)대로 하나씩 닫는다", async () => {
+    const r = await fill({
+      pages: [[title("2", "10:59")], [title("1", "09:30")], []],
+      gaps: [gap("new", "11:00", "11:55"), gap("old", "09:00", "10:00")],
+    });
+    assert.deepEqual(r.closed, ["new", "old"]);
+    assert.equal(r.asked[1].before?.hhmmss, "100000");
   });
 });
 

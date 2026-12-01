@@ -38,9 +38,37 @@ export const isKrNewsPromo = (title: string, patterns: readonly RegExp[]): boole
 
 /**
  * 한 회차 연속 조회 상한(한 쪽 40건). 시장 전체 제목이 2026-11-06 장 초반 40건 / 약 1.5분 — 2분 회차면 한두 쪽이다.
- * 맥 수면으로 회차를 놓쳐도 깨어난 회차가 200건(약 8분 · 장외엔 수 시간)까지 메운다. 그 앞은 버린다(소식은 그날 것이 중요하다)
+ * 맥 수면으로 회차를 놓쳐도 깨어난 회차가 200건(약 8분 · 장외엔 수 시간)까지 메운다. ~~그 앞은 버린다(소식은 그날 것이 중요하다)~~
+ * **정정 2026-12-01(`SRV-REQ-064`)**: 그 앞은 구멍(`KrNewsTitleGap`)으로 적고 `FillKrNewsTitleGaps` 가 메운다 — 1년 표본(F017 단계 6)이
+ * 생긴 뒤로 버린 구간은 영영 비었다(11-27 18시 ~ 12-01 08시 수면, 평일 하루 1,800건 → 160건)
  */
 export const KR_NEWS_MAX_PAGES = 5;
+
+/**
+ * 받지 못한 제목 구간(`SRV-REQ-064`) — `from` 은 이미 있던 마지막 게시 시각, `to` 는 메울 위치(이 시각부터 뒤로 받는다).
+ * 메우는 쪽은 `to` 를 앞당기며 이어 가고, `from` 에 닿으면 지운다. 값(구간)과 상태(남았나)가 한 행이다
+ */
+/** 한 회차에 읽는 구멍 수 — 쪽 상한(2 · 30)이 먼저 걸린다. 다 읽었는데 가득이면 더 남았다고 본다 */
+export const KR_NEWS_GAP_BATCH = 10;
+
+export interface KrNewsTitleGap {
+  id: string;
+  from: Date;
+  to: Date;
+}
+
+/**
+ * 매분 수집이 남긴 구멍(`SRV-REQ-064` FR-1) — 불변식: **이미 받은 마지막 시각과 이번에 받은 가장 오래된 시각 사이가 비면 구멍으로 남는다.**
+ * - 표가 비었으면(첫 수집) 구멍 없음 — 지난 날은 1년 백필 몫
+ * - 쪽을 하나도 못 받았으면 구멍 없음 — 마지막 시각이 그대로라 다음 회차가 같은 자리부터 다시 받는다
+ * - 받은 시각에 닿았거나 원천이 끝났으면(`reached`) 구멍 없음
+ * - 그 밖(쪽 상한 · 같은 초 막힘 · 한도 초과 · 실패)은 `[latest, oldest]` 구멍
+ */
+export const krNewsGapAfterPoll = (latest: Date | null, oldest: Date | null, reached: boolean): { from: Date; to: Date } | null => {
+  if (!latest || !oldest || reached) return null;
+  if (oldest.getTime() <= latest.getTime()) return null;
+  return { from: latest, to: oldest };
+};
 /**
  * 보관 일수(`DB-REQ-041` FR-1) — 정리 워커가 나눠 지운다. ~~30~~ **400**(2026-11-12 F017 단계 6 `SRV-REQ-053` FR-6): 측정 태그의
  * "같은 종류 과거 반응"은 1년 표본이 있어야 선다 — 30일이면 공시 종류마다 수십 건뿐이다. 하루 약 1,400행(관련 종목 있는 것만) → 56만 행
@@ -228,6 +256,14 @@ export interface KrMoveSourceStore {
   latestNewsPublishedAt(): Promise<Date | null>;
   /** 가장 이른 제목의 게시 시각 — 과거 백필이 어디서 이어질지(F017 단계 6) */
   earliestNewsPublishedAt(): Promise<Date | null>;
+  /** 받지 못한 구간을 적는다(`SRV-REQ-064`) */
+  openNewsTitleGap(gap: { from: Date; to: Date }): Promise<void>;
+  /** 남은 구간 — 최근 구간 먼저(그날 소식이 먼저 쓰인다) · `limit` 개 */
+  newsTitleGaps(limit: number): Promise<KrNewsTitleGap[]>;
+  /** 메울 위치를 앞당긴다 — 다음 회차가 여기서 잇는다 */
+  advanceNewsTitleGap(id: string, to: Date): Promise<void>;
+  /** 다 메웠다 */
+  closeNewsTitleGap(id: string): Promise<void>;
   /** 한 종목 `since` 뒤 제목(최신이 앞) · 광고성 제외 · `limit` 건 */
   newsTitles(code: string, since: Date, limit: number): Promise<StoredKrNewsTitle[]>;
   /** 제목 하나 — 그 종목에 걸린 것만(광고성 제외). 기사 본문 찾기(`SRV-REQ-054`)의 입력. 없으면 `null` */
