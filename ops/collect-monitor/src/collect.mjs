@@ -1,6 +1,6 @@
 // 한 회차(매분) — 신호를 모아 판정하고 이력에 남긴다. 화면 · CLI · 알림은 이 스냅샷만 읽는다.
 import { join } from "node:path";
-import { applyCauses, hysteresis, ICON, judgeBackfill, judgeProcess, judgeRow, LABEL, rollup } from "./judge.mjs";
+import { applyCauses, hysteresis, ICON, judgeBackfill, judgeProcess, judgeRow, judgeSources, LABEL, rollup } from "./judge.mjs";
 import { kisSummary, triadSummary } from "./logtail.mjs";
 import { LABELS, LOGS, toMs } from "./sources.mjs";
 
@@ -50,7 +50,6 @@ export const createMonitor = ({ db, history, list, io, notify = null, clock = Da
     const sigs = {};
     if (!dbDown) {
       for (const c of list.collectors) for (const n of sqlNames(c)) if (!sigs[n]) sigs[n] = await querySql(n, !!c.signal.heavy, now);
-      if (!sigs.orphan) sigs.orphan = await querySql("orphan", true, now);
     }
 
     // 3) launchd · 실행 트리(10분)
@@ -105,6 +104,13 @@ export const createMonitor = ({ db, history, list, io, notify = null, clock = Da
           else {
             row.state = t.behind || t.dirty ? "warn" : "ok";
             row.detail = t.behind || t.dirty ? `${t.head} — origin/main 보다 ${t.behind}커밋 뒤 · 손댄 소스 ${t.dirty}` : `${t.head} = origin/main`;
+          }
+        } else if (s.sourceStatus) {
+          const q = sigs[s.sql];
+          if (q?.error) Object.assign(row, { state: "unk", note: q.error });
+          else {
+            const j = judgeSources(c, (q?.rows ?? []).map((r) => ({ source: r.source, success: toMs(r.last_success_at), failure: toMs(r.last_failure_at), error: r.last_error })), now);
+            Object.assign(row, { state: j.state, lastAt: j.lastAt, value: j.value, detail: j.detail });
           }
         } else if (c.kind === "backfill") {
           judgeBackfillRow(row, c, s, sigs, runs, now, ctx, history.points(c.id, now - 2 * 86_400_000));
@@ -185,7 +191,6 @@ export const createMonitor = ({ db, history, list, io, notify = null, clock = Da
         kisBad: kisRow?.state === "warn" || kisRow?.state === "crit",
         runTree: rows.find((r) => r.id === "P11")?.detail ?? "?",
       },
-      orphan: orphanOf(sigs.orphan),
       queries: Object.fromEntries([...cache].map(([k, v]) => [k, { ms: v.ms ?? null, error: v.error ?? null, at: v.at }])),
       fired,
     };
@@ -303,10 +308,4 @@ const judgeBackfillRow = (row, c, s, sigs, runs, now, ctx, hist) => {
   const merged = [...hist, ...points].sort((a, b) => a.t - b.t);
   const j = judgeBackfill(c, { pos, target, start, points: merged, runs: runs.map((r) => ({ t: r.t, status: r.status })) }, now, ctx);
   Object.assign(row, j, { pos, target, detail, lastAt: runs.at(-1)?.t ?? null });
-};
-
-const orphanOf = (q) => {
-  const r = first(q);
-  if (!r) return null;
-  return { table: "market_sentiments", lastAt: toMs(r.last_at), rows: r.total, note: "11-16 뒤 쓰는 곳 없음 — 폐기 또는 재연결(서버 REQ)" };
 };

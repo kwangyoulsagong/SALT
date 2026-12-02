@@ -401,3 +401,8 @@
 - `src/app.ts` `startWorkers` 첫 줄에 실행 원장 시작(배치 풀 맥락 안 — 원장 쓰기도 배치 풀). 서버 시험 2046 통과
 - 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: `salt-server/requirements/reports/checklists/SRV-REQ-066.md`
+
+## 2026-12-02 FC-REQ-030 걸침
+
+- 파일만 걸침 — 검증은 `salt-forecast/requirements/reports/checklists/FC-REQ-030.md`(ruff · pyright · lint-imports · pytest · dry-run)
+- 미검증: 없음(이 몫 안)
