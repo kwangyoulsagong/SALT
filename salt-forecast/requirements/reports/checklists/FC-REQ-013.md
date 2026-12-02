@@ -41,3 +41,8 @@
 | 항목 | 상태 | 근거 |
 |---|---|---|
 | 리포트 파일 날짜 = KST 날짜 | 충족 | `report_day` 경계 표 4 + naive 거절 · 작업 17곳 치환 · ruff · pyright · lint-imports · pytest 전체 통과 · 결과 숫자 변화 0(이름만) |
+
+## 2026-12-02 FC-REQ-030 걸침
+
+- 파일만 걸침 — 검증은 `salt-forecast/requirements/reports/checklists/FC-REQ-030.md`(ruff · pyright · lint-imports · pytest · dry-run)
+- 미검증: 없음(이 몫 안)

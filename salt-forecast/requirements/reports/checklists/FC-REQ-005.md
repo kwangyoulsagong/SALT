@@ -117,3 +117,8 @@
 
 - 이 REQ 머리 파일을 지나감 — 검증 표는 `FC-REQ-009` 체크리스트(pytest 780 · leakage 53). 평상일 결과 무변경
 - 미충족: 없음(이 REQ 몫)
+
+## 2026-12-02 FC-REQ-030 걸침
+
+- 파일만 걸침 — 검증은 `salt-forecast/requirements/reports/checklists/FC-REQ-030.md`(ruff · pyright · lint-imports · pytest · dry-run)
+- 미검증: 없음(이 몫 안)

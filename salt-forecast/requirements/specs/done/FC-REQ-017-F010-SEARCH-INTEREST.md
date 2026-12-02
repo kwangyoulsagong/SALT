@@ -46,3 +46,4 @@ source: pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md 기�
 - 2026-10-06: 초판 · FR-1~4 완료 · FR-5 코드 완료(네이버 키 대기)
 - 2026-10-06: 키 등록(HUB) · 백필 · FR-5 · 6 완료 — 근거 없음, 증분 끔
 - 2026-11-02: F008 슬라이스 24 국내 증시 일정(`feat/f008-slice24-kr-market-events`): `.env.example` 에 `FORECAST_KR_EVENT_SYMBOLS` 안내 한 줄(같은 파일 — 내용은 `FC-REQ-021` FR-6)
+- 2026-12-02: 파일만 걸침(`fix/fc-req-030-ledger-pending-bar`, 주인 `FC-REQ-030`) — `jobs/ingest_search.py` — 원천 상태 `mark_attempts`(287 중 1 실패가 전체 실패이던 것) · 401/403 중단은 전체 실패. 수집은 여전히 꺼짐(FR-6) — `security-sources.md` 상태를 "키 있음 · 수집 꺼짐"으로 정정
