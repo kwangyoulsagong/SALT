@@ -223,9 +223,10 @@ def test_recent_events_window_and_asof(eng: Engine) -> None:
 
 
 def test_neighbors_on_hub_assets_stay_fast(eng: Engine) -> None:
-    """언급이 가장 많은 종목 다섯(허브)의 2홉도 200ms 안.
+    """언급이 가장 많은 종목 다섯(허브)의 2홉도 200ms 안 — 에이전트 이웃 · 일반 이웃 둘 다.
 
-    "어디서 왔나"를 뒤 홉 점에서 펼쳐 삼성전자가 0.9초였다(2026-11-18).
+    "어디서 왔나"를 뒤 홉 점에서 펼쳐 삼성전자가 0.9초였다(2026-11-18). 펼치는 자리 안에서 점 집합과 맞춰(점 수²)
+    언급이 쌓이자 비트코인 290ms · 일반 이웃 삼성전자 440ms 로 다시 넘었다(FC-REQ-031, 2026-12-02).
     """
     with eng.connect() as conn:
         hubs = [
@@ -240,10 +241,11 @@ def test_neighbors_on_hub_assets_stay_fast(eng: Engine) -> None:
         if not hubs:
             pytest.skip("언급 비어 있음")
         now = datetime.now(UTC)
-        q = text("SELECT count(*) FROM forecast.f_agent_neighbors(:s, 2, :t)")
-        conn.execute(q, {"s": hubs[0], "t": now}).scalar_one()  # 첫 실행 계획 캐시 제외
-        for s in hubs:
-            t = time.perf_counter()
-            conn.execute(q, {"s": s, "t": now}).scalar_one()
-            took = (time.perf_counter() - t) * 1000
-            assert took < 200, (s, took)
+        for fn in ("f_agent_neighbors", "f_neighbors"):
+            q = text(f"SELECT count(*) FROM forecast.{fn}(:s, 2, :t)")
+            conn.execute(q, {"s": hubs[0], "t": now}).scalar_one()  # 첫 실행 계획 캐시 제외
+            for s in hubs:
+                t = time.perf_counter()
+                conn.execute(q, {"s": s, "t": now}).scalar_one()
+                took = (time.perf_counter() - t) * 1000
+                assert took < 200, (fn, s, took)

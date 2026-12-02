@@ -45,3 +45,8 @@
 
 - `ingest_market` ECOS 칸에 코스피 세 시리즈 저장 한 블록
 - 미충족: 없음(이 REQ 몫 변경 0) · 근거 `salt-forecast/requirements/reports/checklists/FC-REQ-029.md`
+
+## 2026-12-02 FC-REQ-030 걸침
+
+- 파일만 걸침 — 검증은 `salt-forecast/requirements/reports/checklists/FC-REQ-030.md`(ruff · pyright · lint-imports · pytest · dry-run)
+- 미검증: 없음(이 몫 안)

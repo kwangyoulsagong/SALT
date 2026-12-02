@@ -1,5 +1,6 @@
 import { NextFunction, Request, Response } from "express";
 
+import { partitionLivePrices } from "../../shared/presentation/livePriceBatch";
 import { readerUser } from "../../shared/presentation/marketReaderMiddleware";
 import { ResponseUtil } from "../../shared/presentation/ResponseUtil";
 import {
@@ -17,6 +18,7 @@ import type { MarketSummaryItem } from "../application/GetMarketSummary";
 import {
   addToWatchlistSchema,
   queryWatchlistSchema,
+  watchlistPriceRowSchema,
 } from "./dto/watchlist.dto";
 import { cryptoSymbolParamSchema } from "./dto/krStock.dto";
 import { risingSectorsSchema, searchAssetsSchema, searchGroupsSchema, searchRelatedSchema } from "./dto/search.dto";
@@ -245,10 +247,10 @@ export class InvestmentController {
 
   updatePrices = async (req: Request, res: Response, next: NextFunction) => {
     try {
-      const result = await this.useCases.updateWatchlistPrices.execute(
-        req.body.priceData
-      );
-      return ResponseUtil.success(res, result);
+      // 값이 숫자가 아닌 행(체결 전 신규 상장 — `null`)은 건너뛰고 나머지를 반영한다(SRV-REQ-067)
+      const { rows, skipped } = partitionLivePrices(req.body?.priceData, watchlistPriceRowSchema, "watchlist");
+      const result = await this.useCases.updateWatchlistPrices.execute(rows);
+      return ResponseUtil.success(res, { ...result, skipped });
     } catch (error) {
       next(error);
     }

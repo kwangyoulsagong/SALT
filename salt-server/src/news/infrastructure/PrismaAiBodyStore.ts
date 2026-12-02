@@ -100,7 +100,10 @@ export class PrismaAiBodyStore implements AiBodyStore {
     return new Map(rows.filter((r) => STATUSES.includes(r.status as AiBodyStatus)).map((r) => [r.key, r.status as AiBodyStatus]));
   }
 
-  /** 다시 볼 상태(`unmatched` · `blocked`)만 덮는다 — 받기 시작한 행 · 끝난 행은 그대로 */
+  /**
+   * 다시 볼 상태(`unmatched` · `blocked`)만 덮는다 — 받기 시작한 행 · 끝난 행은 그대로.
+   * 매체 귀속(`outlet_id`)이 바뀐 것도 바뀐 것이다 — 모음 원천으로 옮긴 옛 `unmatched` 행이 창 안에서 다시 써진다(`SRV-REQ-070`)
+   */
   async saveLinks(links: AiBodyLink[], at: Date) {
     const unique = [...new Map(links.map((l) => [l.key, l])).values()];
     if (unique.length === 0) return;
@@ -117,8 +120,8 @@ export class PrismaAiBodyStore implements AiBodyStore {
       ON CONFLICT (key) DO UPDATE SET outlet_id = EXCLUDED.outlet_id, via = EXCLUDED.via, status = EXCLUDED.status,
         item_url = EXCLUDED.item_url, next_try_at = EXCLUDED.next_try_at, linked_at = EXCLUDED.linked_at, symbols = EXCLUDED.symbols
       WHERE news_ai_body.status IN ('unmatched', 'blocked')
-        AND (news_ai_body.status, news_ai_body.item_url, news_ai_body.symbols)
-          IS DISTINCT FROM (EXCLUDED.status, EXCLUDED.item_url, EXCLUDED.symbols)`;
+        AND (news_ai_body.status, news_ai_body.outlet_id, news_ai_body.item_url, news_ai_body.symbols)
+          IS DISTINCT FROM (EXCLUDED.status, EXCLUDED.outlet_id, EXCLUDED.item_url, EXCLUDED.symbols)`;
   }
 
   async dueForFetch(limit: number, now: Date): Promise<AiBodyDue[]> {

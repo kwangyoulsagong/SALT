@@ -153,6 +153,25 @@ const envSchema = z.object({
    */
   TRACKED_ASSET_LIMIT: z.coerce.number().int().positive().default(10),
   /**
+   * 코인 판단 대상 고정 유니버스(`SRV-REQ-068`) — 그날(UTC) 처음 고른 **거래대금 상위 N**(일봉 `CRYPTO_JUDGMENT_MIN_DAILY_BARS` 이상)을
+   * 관심 · 보유와 합쳐 판단 원장 · 스냅샷 · 심리 계산 대상으로 쓴다. 관심 · 보유만 보던 때 둘 다 비자 원장 코인 행이 11-20 뒤로 0 이었다.
+   * 30 = `rule-ic@1` 사전등록의 업비트 체결 대리 유니버스(거래대금 상위 30) · 라이브 IC 의 날짜당 최소 20 종목보다 크게. 0 이면 끔(관심 · 보유만)
+   */
+  CRYPTO_JUDGMENT_UNIVERSE_TOP_N: z.coerce.number().int().min(0).max(100).default(30),
+  /** 유니버스에 드는 최소 일봉 수 — `rule-ic@1` 의 "상장 60일이 지난 종목"(`salt-forecast` `MIN_AGE_DAYS`)과 같은 문턱 */
+  CRYPTO_JUDGMENT_MIN_DAILY_BARS: z.coerce.number().int().min(1).max(400).default(60),
+  /** 코인 판단 유니버스에서 빼는 종목(쉼표) — 스테이블코인. 가격이 묶여 판단 · 심리가 뜻이 없다(`SRV-REQ-068`, 2026-12-02) */
+  CRYPTO_JUDGMENT_EXCLUDE: z
+    .string()
+    .default("USDT,USDC,USDS,USDE,DAI,FDUSD,TUSD,PYUSD,USD1")
+    .transform((v) => v.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean)),
+  /**
+   * 저장된 시장 심리를 판단 재료로 쓰는 최대 나이(분, `SRV-REQ-069`). 넘으면 **없는 재료**(`missing: sentiment`) — 옛 값을 쓰지 않는다.
+   * 심리는 매시 계산하니(`crypto-sentiment-refresh`) 120 = 한 회차를 놓쳐도 이어지고 두 회차를 놓치면 빈다. 정기 계산도 이보다
+   * 오래된 저장 시세로는 계산하지 않는다
+   */
+  SENTIMENT_MAX_AGE_MINUTES: z.coerce.number().int().min(10).max(1440).default(120),
+  /**
    * 포트폴리오 리스크 레이더(F006 G절 FR-73 · `SRV-REQ-028` FR-82) — 축 정의 · 상한은 여기 한 곳(코드 상수 0).
    * 점수는 0~100. 집중도 · 뉴스는 % 그대로, 변동성 · 낙폭은 "만점 기준" 대비. 상한 = 그 점수 이상이면 넘음.
    * 첫 값: 집중도 60 은 스토리보드 그대로, 나머지는 판단값(2026-11-18) — 연율 변동성 80% · 낙폭 50% 를 100 점으로

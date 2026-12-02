@@ -35,19 +35,73 @@ export class PrismaSentimentRepository implements SentimentRepository {
     return { ...row, fearGreedIndex: row.fearGreedIndex ?? undefined, sentimentLabel: toLabel(row.sentimentLabel) };
   }
 
-  async findLatestMany(symbols: string[]): Promise<StoredSentiment[]> {
+  /**
+   * 정기 계산 한 회차(`SRV-REQ-069`) — `createMany` 한 문장. 행마다 `create` 를 흩으면 연결 풀을 잡는다(`noParallelRowWrites`).
+   * 계산 시각은 한 회차 같은 값을 여기서 준다 — 열 기본값(`CURRENT_TIMESTAMP`)은 세션 시간대로 시간대 없는 열에 들어가 Prisma 관례(UTC)와
+   * 어긋날 수 있다. id 는 Prisma 가 `@default(uuid())` 를 `createMany` 에도 채운다
+   */
+  async saveMany(records: SentimentRecord[]): Promise<number> {
+    if (records.length === 0) return 0;
+    const calculatedAt = new Date();
+    const result = await prisma.marketSentiment.createMany({
+      data: records.map((record) => ({
+        calculatedAt,
+        symbol: record.symbol,
+        sentimentScore: record.sentimentScore,
+        fearGreedIndex: record.fearGreedIndex,
+        volatility: record.volatility,
+        volume24h: record.volume24h,
+        priceChange24h: record.priceChange24h,
+        sentimentLabel: record.sentimentLabel,
+      })),
+    });
+    return result.count;
+  }
+
+  /**
+   * 심볼마다 `since` 이후 최신 한 행 — 인덱스 `(symbol, calculated_at)` 를 `LATERAL … LIMIT 1` 로 집는다.
+   * 예전 Prisma `distinct` 는 심볼들의 **이력 전체**를 Node 로 옮겨 메모리에서 걸렀다 — 정기 계산이 매시 쌓기 시작하면(`SRV-REQ-069`)
+   * 판단 회차마다 수만 행이 된다(`workers-external.md` — 2026-11-09 지표 갱신 504 와 같은 꼴). 오래된 값은 여기서부터 없다
+   */
+  async findLatestMany(symbols: string[], since: Date): Promise<StoredSentiment[]> {
     if (symbols.length === 0) return [];
 
-    const rows = await prisma.marketSentiment.findMany({
-      where: { symbol: { in: symbols } },
-      orderBy: { calculatedAt: "desc" },
-      distinct: ["symbol"],
-    });
+    const rows = await prisma.$queryRaw<
+      Array<{
+        id: string;
+        symbol: string;
+        sentiment_score: number;
+        fear_greed_index: number | null;
+        volatility: number;
+        volume_24h: number;
+        price_change_24h: number;
+        sentiment_label: string;
+        calculated_at: Date;
+      }>
+    >`
+      SELECT m.id, m.symbol, m.sentiment_score, m.fear_greed_index, m.volatility, m.volume_24h, m.price_change_24h,
+             m.sentiment_label, m.calculated_at
+      FROM unnest(${[...new Set(symbols)]}::text[]) AS s(symbol)
+      CROSS JOIN LATERAL (
+        SELECT * FROM market_sentiments t
+        -- 열은 시간대 없는 UTC(Prisma 관례). 날짜 인자를 그대로 비교하면 세션 시간대(Asia/Seoul)로 읽혀 9시간 어긋난다(실측) —
+        -- 선례 PrismaGaugeTrackStore 와 같이 UTC 로 내려 비교한다
+        WHERE t.symbol = s.symbol AND t.calculated_at >= (${since.toISOString()}::timestamptz AT TIME ZONE 'UTC')
+        ORDER BY t.calculated_at DESC
+        LIMIT 1
+      ) m
+    `;
 
     return rows.map((row) => ({
-      ...row,
-      fearGreedIndex: row.fearGreedIndex ?? undefined,
-      sentimentLabel: toLabel(row.sentimentLabel),
+      id: row.id,
+      symbol: row.symbol,
+      sentimentScore: row.sentiment_score,
+      fearGreedIndex: row.fear_greed_index ?? undefined,
+      volatility: row.volatility,
+      volume24h: row.volume_24h,
+      priceChange24h: row.price_change_24h,
+      sentimentLabel: toLabel(row.sentiment_label),
+      calculatedAt: row.calculated_at,
     }));
   }
 
@@ -105,7 +159,8 @@ export class PrismaSentimentRepository implements SentimentRepository {
         SELECT DISTINCT ON (symbol, date_trunc('day', calculated_at))
                symbol, calculated_at, sentiment_score
         FROM market_sentiments
-        WHERE calculated_at >= ${query.since}
+        -- 시간대 없는 UTC 열 — 날짜 인자를 UTC 로 내려 비교한다(그대로면 세션 시간대로 9시간 어긋난다, SRV-REQ-069 실측)
+        WHERE calculated_at >= (${query.since.toISOString()}::timestamptz AT TIME ZONE 'UTC')
         ORDER BY symbol, date_trunc('day', calculated_at), calculated_at DESC
       ),
       samples AS (

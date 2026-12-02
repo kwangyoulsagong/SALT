@@ -250,3 +250,8 @@
 - `composition.ts`(머리 주인) KIS 클라이언트에 `adaptivePacing: env.KIS_ADAPTIVE_PACING`(`SRV-REQ-071`, 기본 off) — identity 와 무관, 파일 머리 주인이라 기록
 - 서버 시험 2,061 통과 · 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: `salt-server/requirements/reports/checklists/SRV-REQ-071.md`
+## 2026-12-02 코인 판단 입력 셋(`fix/srv-req-067-069-coin-judgment-inputs`)
+
+- `salt-server/src/composition.ts` — market 조립에 `judgment`(코인 유니버스 · 심리 최대 나이 · 국면 기준 심볼) 설정 한 덩어리(`SRV-REQ-068` · `069`) — identity 와 무관, 파일 머리 주인이라 기록. 기존 시험 전부 통과(서버 `npm test` 2073 · `lint` · `build` · `test:layer-check`)
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: 주인 체크리스트 `salt-server/requirements/reports/checklists/SRV-REQ-067.md` · `068` · `069`

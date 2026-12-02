@@ -39,6 +39,8 @@
     { "id": "C7", "group": "coin", "name": "추적 목록 스냅샷", "procs": ["server"], "signal": { "sql": "c7", "ledger": ["universe-snapshot"] }, "calendar": "crypto24", "periodMin": 1440, "warnMin": 1560, "critMin": 2880 },
     { "id": "C8", "group": "coin", "name": "마켓 목록", "procs": ["server"], "signal": { "ledger": ["market-sync"] }, "calendar": "crypto24", "periodMin": 360, "warnMin": 420 },
 
+    { "id": "C9", "group": "coin", "name": "코인 시장 심리", "procs": ["server"], "signal": { "sql": "c9", "ledger": ["crypto-sentiment-refresh"] }, "calendar": "crypto24", "periodMin": 60, "warnMin": 130, "todo": "매시 :07 판단 대상마다 — 120분 넘으면 코치가 재료로 안 쓴다" },
+
     { "id": "K1", "group": "kr", "name": "국내 현재가", "procs": ["server"], "kis": true, "signal": { "sql": "k1", "ledger": ["kr-quote-poll"] }, "calendar": "krx_session", "periodMin": 1, "warnMin": 5 },
     { "id": "K2", "group": "kr", "name": "국내 지수 · 분 기록", "procs": ["server"], "kis": true, "signal": { "sql": "k2" }, "calendar": "krx_session", "periodMin": 1, "warnMin": 5 },
     { "id": "K3", "group": "kr", "name": "VI · 시장 조치", "procs": ["server"], "kis": true, "signal": { "ledger": ["kr-quote-poll"], "detail": "k3" }, "calendar": "krx_session", "periodMin": 1, "warnMin": 10, "todo": "행은 VI 가 걸릴 때만 생긴다 — 하트비트는 현재가 폴링 원장" },
@@ -64,7 +66,7 @@
     { "id": "W1", "group": "bff", "name": "BFF 시세 워커", "procs": ["bff-worker"], "signal": { "log": "bffWorker" }, "kind": "check", "warnAt": 1, "todo": "정상 신호(10분 요약 info)가 생길 때까지 ? — bff REQ" },
 
     { "id": "F1", "group": "forecast", "name": "예측 작업", "procs": ["forecast", "forecast-live", "forecast-intraday", "forecast-backfill"], "signal": { "opscheck": "jobs" }, "calendar": "crypto24", "periodMin": 60, "warnMin": 120, "critAt": 1 },
-    { "id": "F2", "group": "forecast", "name": "예측 원천", "procs": ["forecast"], "signal": { "sql": "f2" }, "calendar": "crypto24", "periodMin": 1440, "warnMin": 1560, "unkAt": 1, "todo": "성공 기록 NULL 원천은 ? — 부분 실패를 전체 실패로 기록(예측 REQ)" },
+    { "id": "F2", "group": "forecast", "name": "예측 원천", "procs": ["forecast"], "signal": { "sql": "f2", "sourceStatus": true }, "calendar": "crypto24", "periodMin": 1440, "warnMin": 1560, "sourceWarnMin": { "kis_minutes": 30, "upbit": 150, "news_rss": 150 }, "retiredSources": ["kis_hourly"], "disabledSources": ["naver_datalab"], "todo": "원천마다 — 실패가 성공보다 나중이면 중단 · 문턱 넘으면 지연. kis_hourly 는 11-16 시제품의 죽은 줄(폐기), naver_datalab 은 수집 꺼짐(결정)" },
     { "id": "F3", "group": "forecast", "name": "예측 점검", "procs": ["forecast"], "signal": { "opscheck": "all" }, "calendar": "crypto24", "periodMin": 60, "warnMin": 120, "critAt": 1 },
     { "id": "F4", "group": "forecast", "name": "예측 봉(KRW-BTC)", "procs": ["forecast-intraday"], "signal": { "sql": "f4" }, "calendar": "crypto24", "periodMin": 5, "warnMin": 15, "warnAt": 120, "todo": "값 = 1시간봉 마감 뒤 분(문턱 2시간)" },
     { "id": "F5", "group": "forecast", "name": "예측 산출(β · 기저율 · 등급 · 단타)", "procs": ["forecast"], "signal": { "sql": "f5" }, "calendar": "crypto24", "periodMin": 1440, "warnMin": 4320 },

@@ -22,6 +22,7 @@ export const AI_COVER_WITHIN_MS = 60 * 60 * 1000;
  * 행 상태 — 끝난 것: `ok` · `no_outlet` · `blocked` 는 매체가 켜지면 다시 볼 수 있어 끝이 아니다.
  * - `pending` 원문 주소를 찾았고 받기 전 · `ok` 받음 · `empty` 받았는데 본문이 없음 · `failed` 받기 실패(재시도 3회)
  * - `unmatched` 매체 RSS 에서 같은 기사를 못 찾음(창 안이면 다시) · `blocked` 매체가 꺼짐(약관 · robots) · `no_outlet` 목록에 없는 매체
+ *   — `unmatched` 인데 `outletId` 가 비면 모음 원천 제목이 아직 어느 후보 매체 RSS 에도 없다는 뜻(`SRV-REQ-070` — 매체 덮임률 분모 밖)
  * - `robots_blocked` 매체는 켜졌지만 이 기사 주소를 robots 가 막음
  */
 export type AiBodyStatus = "pending" | "ok" | "empty" | "failed" | "unmatched" | "blocked" | "no_outlet" | "robots_blocked";
@@ -86,6 +87,21 @@ export const linkTitle = (
     .map((i) => ({ title: i.title, originalUrl: i.url, portalUrl: null, publishedAt: i.publishedAt }));
   const same = pickSameArticle({ key: title.key, title: title.title, publishedAt: title.publishedAt }, candidates);
   return same ? { ...head, status: "pending", itemUrl: same.originalUrl } : { ...head, status: "unmatched", itemUrl: null };
+};
+
+/**
+ * 모음 원천 제목 → 원문 주소(`SRV-REQ-070`). 켜진 후보 매체 RSS 에서 같은 기사가 나오면 그 매체 행(`pending`),
+ * 못 찾으면 매체 없이 `unmatched` — 창 안에서 다시 본다(RSS 가 제목보다 늦게 실린다: 실측 중앙 5분 · 90% 40분).
+ * 켜진 후보가 없으면 찾을 곳이 없으니 `no_outlet`. 이름표만으로 매체 행을 만들지 않는다
+ */
+export const linkAggregateTitle = (title: AiTitle, enabledOutlets: readonly OutletDef[], items: readonly RssItem[]): AiBodyLink => {
+  const base = { key: title.key, market: title.market, title: title.title, titlePublishedAt: title.publishedAt, symbols: title.symbols };
+  if (enabledOutlets.length === 0) return { ...base, outletId: null, via: null, status: "no_outlet", itemUrl: null };
+  for (const outlet of enabledOutlets) {
+    const link = linkTitle(title, outlet, true, items);
+    if (link.status === "pending") return link;
+  }
+  return { ...base, outletId: null, via: null, status: "unmatched", itemUrl: null };
 };
 
 /** 추출 시도 상한 — 넘으면 그 본문은 추출을 끝낸 것으로 친다(사실 0, `extracted_at` 찍힘) */

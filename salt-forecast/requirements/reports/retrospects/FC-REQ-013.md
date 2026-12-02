@@ -25,3 +25,8 @@
 ## 2026-11-12 리포트 이름 날짜
 
 - 리포트 이름을 UTC 날짜로 지어 아침(KST 09:00 전) 회차가 전날 근거 리포트를 덮었다 — 사람이 읽는 날짜는 KST 로, 한 함수에서
+
+## 2026-12-02 FC-REQ-030 걸침
+
+- 파일만 걸침 — 판단 · 실수는 `salt-forecast/requirements/reports/retrospects/FC-REQ-030.md`
+- **Action**: 없음(이 몫 안)

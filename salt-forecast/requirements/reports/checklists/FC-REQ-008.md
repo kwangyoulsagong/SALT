@@ -76,3 +76,8 @@
 | 항목 | 결과 | 근거 |
 |---|---|---|
 | 일봉 패널 회귀 | 충족 | 기본값 하루 그대로 · 예측 전체 테스트 통과(규칙 IC · 기저율 · 메타 포함) |
+
+## 2026-12-02 FC-REQ-030 걸침
+
+- 파일만 걸침 — 검증은 `salt-forecast/requirements/reports/checklists/FC-REQ-030.md`(ruff · pyright · lint-imports · pytest · dry-run)
+- 미검증: 없음(이 몫 안)

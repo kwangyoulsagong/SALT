@@ -52,3 +52,4 @@ source: pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md 기�
 - 2026-09-30: 초판 · FR-1~6 완료. `dvol-sigma@1` 채택 없음
 | 2026-11-18 | 변경 없음 기록 — 이 REQ 가 머리 주인인 파일에 O4 몫: `jobs/ingest_market.py` 에 소스 `ecos`(소비자물가 — 통째 교체). 주인 `FC-REQ-024`. 루트 `requirements/specs/in-progress/MONEY-O4-personal-projection-scoring-slice.md` |
 | 2026-11-19 | 파일만 걸침(`feat/f003-v2-s1-band-forecast`, `FC-REQ-029`) — `ingest_market` ECOS 칸에 코스피 세 시리즈 저장 한 블록. 이 REQ 동작 무변경 |
+| 2026-12-02 | 파일만 걸침(`fix/fc-req-030-ledger-pending-bar`, 주인 `FC-REQ-030`) — `jobs/ingest_market.py`(머리 주인) — 원천 상태 `mark_attempts`(전부 실패일 때만 실패) · 바이낸스 현물 일봉 대상을 현물 거래 중 종목으로 좁힘(선물 전용 44종목 400). Deribit · 경보 · 온체인 · 도미넌스 수집 무변경 |
