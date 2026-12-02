@@ -1050,6 +1050,21 @@ model PriceFillMark {
   @@map("price_fill_mark")
 }
 
+/// 국내 5분봉 종목 · 날을 원천에서 끝까지 받았나(DB-REQ-049 · SRV-REQ-073) — 원천이 원래 덜 주는 날(거래 정지 · 종가 1분봉 없음)과
+/// 마감 뒤 이미 받은 오늘을 회차마다 다시 받지 않게. 같은 날 다시 받으면 덮는다 · 보정 창(1년) 밖은 회차가 지운다. 사람 행 아님
+model KrMinuteDayMark {
+  code      String
+  tradeDate DateTime @map("trade_date") @db.Date
+  /// 그 받기에서 원천이 준 5분봉 수(0 = 그날 분봉 없음)
+  bars      Int
+  /// 원천 분봉에 마감 분(평상일 15:30 종가 단일가)이 있었나
+  hasClose  Boolean  @map("has_close")
+  fetchedAt DateTime @map("fetched_at") @db.Timestamptz(3)
+
+  @@id([code, tradeDate])
+  @@map("kr_minute_day_mark")
+}
+
 /// 시장 조치 — 서킷브레이커 · 사이드카(F016 단계 A · DB-REQ-041 FR-3). 단계마다 하루 한 번
 model KrMarketAction {
   market    String // KOSPI | KOSDAQ
