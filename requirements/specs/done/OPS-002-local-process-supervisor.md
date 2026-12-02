@@ -73,3 +73,4 @@ source: 사용자 "전체 서버 다 키는 명령어가 필요하네 이거 보
 | 날짜 | 변경 |
 |---|---|
 | 2026-11-26 | S4a 파일만 걸침 — run-platform.sh PORTFOLIO_DB_PASSWORD. 이 REQ 의 동작 변경 0. 루트 `requirements/specs/in-progress/MONEY-S4a-portfolio-plan-slice.md` |
+| 2026-12-02 | `ops/lib-run.sh` 로그 회전을 날짜 파일 + 링크로(`OPS-007`) — 머리 주석 한 줄. 이 REQ 의 동작(그룹 종료 · 옛 프로세스 정리)은 그대로 |
