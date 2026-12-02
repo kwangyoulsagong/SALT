@@ -190,3 +190,9 @@
 - `minuteBarCoverage` — `hasClose` → `lastMinute`(마지막 버킷 분). 부르는 쪽이 그날 마감으로 종가 봉을 가른다
 - `pruneMinuteCandlesOutside` — 실 DB `EXPLAIN`: `price_history_symbol_timeframe_timestamp_key` Index Scan(종목 · 5m · KST 하루 범위)
 - 미충족: 없음(표 · 열 변경 0). 실데이터 복구 확인은 `SRV-REQ-040` 체크리스트
+
+## 2026-12-02 코인 판단 입력 셋(`fix/srv-req-067-069-coin-judgment-inputs`)
+
+- `salt-server/src/market/domain/ports.ts` — Port `SentimentQuote` · `findSentimentQuotes` · 심리 `saveMany` · `findLatestMany(…, since)` 선언(`SRV-REQ-069`). 기존 시험 전부 통과(서버 `npm test` 2073 · `lint` · `build` · `test:layer-check`)
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: 주인 체크리스트 `salt-server/requirements/reports/checklists/SRV-REQ-067.md` · `068` · `069`

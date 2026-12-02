@@ -134,3 +134,4 @@ source: pm/requirements/specs/in-progress/FEATURE-017-ai-coach-best-case.md
 | 2026-11-20 | 시세 등락 기준 바로잡기(`fix/crypto-change-basis`, `SRV-REQ-061` · `FE-REQ-075`)가 걸침 — 업비트 등락 · 고저는 당일(오전 9시) 전일 종가 대비라 "24시간" 이름표 · 프롬프트 줄 · 주석을 "전일 대비 · 당일"로. 값 · 계약 필드 이름 변화 0 |
 | 2026-11-26 | 해설 지문에 거래일 · 재료에 최근 흐름 · 보존 30일 날마다 1 · 지난 날 읽기 경로(`SRV-REQ-063`) — 4단 · 요청 경로 LLM 0 그대로 |
 | 2026-12-01 | 이 REQ 머리의 `market/application/api/index.ts` 에 `fillNewsTitleGaps` 조립 한 줄(`fix/kr-news-title-gap`, `SRV-REQ-064`) — 이 REQ 동작 무변경 |
+| 2026-12-02 | 코인 판단 입력 셋 짝(`fix/srv-req-067-069-coin-judgment-inputs`) — 이 REQ 머리의 `salt-server/src/market/application/api/index.ts` 에 공개 API `cryptoJudgmentUniverse` · 심리 읽기 신선도(`latestSentiments` · `latestSentiment`) · 유스케이스 `refreshCryptoSentiments` 조립(`SRV-REQ-068` · `069`). 이 REQ 의 동작 변경 0. 루트 `requirements/specs/in-progress/F010-coin-judgment-inputs-slice.md` |

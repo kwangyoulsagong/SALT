@@ -405,3 +405,4 @@ blockedReason = 'reasons_missing' | 'signal_track_record_missing' | 'failure_cas
 | 2026-11-12 | F016 단계 D(짝 — 이 REQ 가 머리 주인인 파일): `opsGuards.test.ts` 에 LLM 상한 예약 경계 표 한 줄(`reservedCalls`) — 해설 · 한 줄이 같은 상한을 나눠 쓴다 |
 | 2026-11-13 | F017 v4 1f 짝(`SRV-REQ-053` FR-16) — `modeDecision.ts`(머리 주인) `displayName` — 판단 머리말이 이름으로("삼성전자 장기 관점은"). 판정 · 점수 · 원장 변경 0 · 백테스트는 코드 그대로 |
 | 2026-11-14 | `opsGuards.test` 시험 이름만 정정 — 남길 몫이 배치 순서 셋이 됨(F017 v4 2c `reservedCallsBehind`, 경계는 `factExtraction.test`) |
+| 2026-12-02 | 코인 판단 입력 셋 짝(`fix/srv-req-067-069-coin-judgment-inputs`) — 이 REQ 머리의 `salt-server/src/market/application/AnalyzeMarketIntelligence.ts` 에 `CalculateSentiment` 가 정기 계산과 같은 함수 `sentimentRecordOf` 를 부름(점수 산술 무변경) · 대형 체결 수집에 코인 판단 유니버스(`SRV-REQ-068` · `069`). 이 REQ 의 동작 변경 0. 루트 `requirements/specs/in-progress/F010-coin-judgment-inputs-slice.md` |

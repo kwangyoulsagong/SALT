@@ -85,6 +85,15 @@ const jobs = (): MarketJob[] => {
       run: () => market.collectWhaleTrades.execute(),
     },
     {
+      // 코인 시장 심리(SRV-REQ-069) — 판단 대상마다 매시 :07(:00 · :02 · :05 배수 · :37 정리와 어긋나게). 판단은 120분보다 오래된
+      // 심리를 쓰지 않는다(`SENTIMENT_MAX_AGE_MINUTES`) — 한 회차를 놓쳐도 이어지게 매시. 부팅 · 놓친 회차에도 한 번
+      name: "crypto-sentiment-refresh",
+      expression: "7 * * * *",
+      runAtBoot: true,
+      catchUp: true,
+      run: () => market.refreshCryptoSentiments.execute(),
+    },
+    {
       name: "technical-indicators",
       expression: "*/2 * * * *",
       runAtBoot: true,

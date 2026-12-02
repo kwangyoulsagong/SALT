@@ -1,7 +1,10 @@
 import { KrStockDisabledError, KrStockNotAvailableError, NEWS_KIND_OTHER, UnknownMarketSymbolError, classifyNewsKind, isKrStockCode, krStockLogoUrl } from "../../domain";
 import type { KrCompanyHomepageSource, KrHeldCodesSource, KrLogoImageProbe } from "../../domain";
 import type { KrArticleBodyPort, MarketScheduleReader, NewsTagReader, PriceFillMarkStore, UniverseSnapshotStore } from "../../domain";
+import { sentimentFreshSince, type CryptoJudgmentUniversePolicy } from "../../domain";
 import { GetKrMarketSchedule } from "../GetKrMarketSchedule";
+import { RefreshCryptoSentiments } from "../RefreshCryptoSentiments";
+import { ResolveCryptoJudgmentUniverse } from "../ResolveCryptoJudgmentUniverse";
 import type {
   KrProviderHealthPort,
   KrRealtimePort,
@@ -143,7 +146,7 @@ export interface MarketApi {
   krNewsTitlesForAiBody(since: Date, limit: number): Promise<Array<{ serial: string; providerName: string; title: string; publishedAt: Date; codes: string[] }>>;
   /** 최신 기술 지표. 없으면 `null` — 신규 상장이나 캔들 부족이 정상 경로다. */
   latestIndicator(symbol: string): Promise<StoredIndicator | null>;
-  /** 최신 시장 심리. 없으면 `null`. */
+  /** 최신 시장 심리. 없거나 `SENTIMENT_MAX_AGE_MINUTES` 보다 오래됐으면 `null`(`SRV-REQ-069` — 옛 값을 지금 재료로 쓰지 않는다) */
   latestSentiment(symbol: string): Promise<StoredSentiment | null>;
   recentWhaleTransactions(
     symbol: string,
@@ -168,6 +171,10 @@ export interface MarketApi {
     symbols: string[],
     timeframe?: string
   ): Promise<StoredIndicator[]>;
+  /**
+   * 심볼마다 최신 심리 — **신선한 것만**(`SRV-REQ-069`): `SENTIMENT_MAX_AGE_MINUTES` 보다 오래된 심볼은 빠진다. 코치의 단타 판단 ·
+   * 원장 재료 · 국면 · 해설 사실이 전부 이 길로 읽는다 — 빠진 심볼은 그쪽에서 "없는 재료"다
+   */
   latestSentiments(symbols: string[]): Promise<StoredSentiment[]>;
   /**
    * 저장된 시세와 **그 값의 나이**. 신선도 판정은 부르는 쪽이 한다.
@@ -252,6 +259,11 @@ export interface MarketApi {
    * 재료(시세 · 일봉 · 지표)가 있는 종목만 판단한다 — 관심 · 보유만 보면 장기 표본 20 이 몇 년 걸린다
    */
   krJudgmentUniverse(): Promise<string[]>;
+  /**
+   * 코인 판단 대상 고정 유니버스(`SRV-REQ-068`) — 그날(UTC) 처음 고른 거래대금 상위 N(일봉 문턱 이상). 관심 · 보유는 들어 있지 않다 —
+   * 합치는 것은 부르는 쪽(코치 추적 자산). 설정 `CRYPTO_JUDGMENT_UNIVERSE_TOP_N` 이 0 이면 빈 배열
+   */
+  cryptoJudgmentUniverse(): Promise<string[]>;
   /** 거래대금 상위 코인 n — 화면 시세 목록(limit=100)과 같은 순서. 패널 칸 채움 실측(OPS-004)이 쓴다 */
   topCryptoByTradeValue(n: number): Promise<string[]>;
   /**
@@ -341,6 +353,14 @@ export interface MarketDependencies {
     fillMarks: PriceFillMarkStore;
     universeSnapshots: UniverseSnapshotStore;
     heldCryptoSymbols: () => Promise<string[]>;
+  };
+  /** 판단 대상 · 재료 설정(`SRV-REQ-068` · 069) — 값은 `env`(`CRYPTO_JUDGMENT_*`), 코드 상수 0 */
+  judgment: {
+    cryptoUniverse: CryptoJudgmentUniversePolicy;
+    /** 저장 심리를 판단 재료로 쓰는 최대 나이(ms, `SENTIMENT_MAX_AGE_MINUTES`) — 넘으면 `latestSentiments` 가 주지 않는다 */
+    sentimentMaxAgeMs: number;
+    /** 심리 정기 계산에 늘 넣는 종목 — 국면 기준(조립 지점이 coach 의 기준 심볼을 넣는다) */
+    sentimentPinned: readonly string[];
   };
 }
 
@@ -537,6 +557,8 @@ const createKrStockUseCases = (
 
 export interface MarketUseCases {
   calculateSentiment: CalculateSentiment;
+  /** 코인 심리 정기 계산(`SRV-REQ-069`) — 매시, 판단 대상마다 한 행 */
+  refreshCryptoSentiments: RefreshCryptoSentiments;
   trackSmartMoney: TrackSmartMoney;
   getMarketDashboard: GetMarketDashboard;
   collectWhaleTrades: CollectWhaleTrades;
@@ -595,17 +617,32 @@ export const createMarketApplication = (deps: MarketDependencies) => {
   const krUniverse = deps.krStock
     ? new ResolveKrStockUniverse(deps.krStock.store, deps.krStock.held, deps.krStock.universeTopN)
     : null;
+  // 코인 판단 대상(SRV-REQ-068) — 하루 한 번 고른 목록을 원장 · 스냅샷 · 대형 체결이 같이 쓴다(인스턴스 하나 = 캐시 하나)
+  const cryptoUniverse = new ResolveCryptoJudgmentUniverse(deps.assets, deps.prices, deps.judgment.cryptoUniverse);
   const calculateSentiment = new CalculateSentiment(deps.exchange, deps.fearGreed, deps.sentiments);
   const trackSmartMoney = new TrackSmartMoney(deps.exchange, deps.whales);
   const useCases: MarketUseCases = {
     calculateSentiment,
+    refreshCryptoSentiments: new RefreshCryptoSentiments({
+      universe: () => cryptoUniverse.execute(),
+      heldCrypto: deps.collection.heldCryptoSymbols,
+      watchlist: deps.watchlist,
+      assets: deps.assets,
+      exchange: deps.exchange,
+      fearGreed: deps.fearGreed,
+      sentiments: deps.sentiments,
+      pinned: deps.judgment.sentimentPinned,
+      maxAgeMs: deps.judgment.sentimentMaxAgeMs,
+    }),
     trackSmartMoney,
     getMarketDashboard: new GetMarketDashboard(calculateSentiment, trackSmartMoney),
     collectWhaleTrades: new CollectWhaleTrades(
       deps.trades,
       deps.assets,
       deps.watchlist,
-      deps.whales
+      deps.whales,
+      undefined,
+      () => cryptoUniverse.execute()
     ),
     getSentimentHistory: new GetSentimentHistory(deps.sentiments),
     listWhaleTransactions: new ListWhaleTransactions(deps.whales),
@@ -683,14 +720,16 @@ export const createMarketApplication = (deps: MarketDependencies) => {
     },
     krNewsTitlesForAiBody: async (since, limit) => (deps.krStock ? deps.krStock.moveSources.newsTitlesForAiBody(since, limit) : []),
     latestIndicator: (symbol) => deps.indicators.findLatest(symbol),
-    latestSentiment: (symbol) => deps.sentiments.findLatest(symbol),
+    latestSentiment: async (symbol) =>
+      (await deps.sentiments.findLatestMany([symbol], sentimentFreshSince(new Date(), deps.judgment.sentimentMaxAgeMs)))[0] ?? null,
     recentWhaleTransactions: (symbol, limit = 20) =>
       deps.whales.findRecent(symbol, limit),
     closesSince: (symbols, since) => deps.prices.closesSince(symbols, since),
     dailyClosesSince: (items, since) => deps.prices.dailyClosesSince(items, since),
     latestIndicators: (symbols, timeframe) =>
       deps.indicators.findLatestMany(symbols, timeframe),
-    latestSentiments: (symbols) => deps.sentiments.findLatestMany(symbols),
+    latestSentiments: (symbols) =>
+      deps.sentiments.findLatestMany(symbols, sentimentFreshSince(new Date(), deps.judgment.sentimentMaxAgeMs)),
     assetQuotes: async (symbols) => {
       const krCodes = deps.krStock ? symbols.filter(isKrStockCode) : [];
       const [crypto, kr] = await Promise.all([
@@ -749,6 +788,7 @@ export const createMarketApplication = (deps: MarketDependencies) => {
       deps.prices.krDailyReturnProfiles(from, to, minReturns, bounds),
     watchedSymbols: () => deps.watchlist.distinctSymbols("crypto"),
     krJudgmentUniverse: async () => (krUniverse ? krUniverse.execute() : []),
+    cryptoJudgmentUniverse: () => cryptoUniverse.execute(),
     topCryptoByTradeValue: (n) => deps.assets.topByTradeValue("crypto", n),
     // ③ 한 줄 배치의 재료 — 원인 칸을 쓰지 않으니 원인 근거 재료를 읽지 않는다(F017 v4 1b 확인 2회차). 한 장 패널만 `cause: true`
     whyMovedCard: async (asset, symbol, opts = {}) => {

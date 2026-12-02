@@ -132,3 +132,65 @@ export const interpretSentiment = (score: number): SentimentInterpretation =>
 /** 고가·저가·현재가로 만드는 변동성(%). 원문 산술 그대로다. */
 export const volatilityOf = (high: number, low: number, price: number) =>
   ((high - low) / price) * 100;
+
+/** 심리 점수의 평균 거래대금 분모가 되는 일수. 원문 상수다(거래소 일봉 7개 — 오늘 진행 중인 봉 포함). */
+export const SENTIMENT_AVG_VOLUME_DAYS = 7;
+
+/** 심리 한 번 계산의 입력 — 시세 칸은 거래소 시세(`Quote`)와 같은 뜻 · 단위(변동률 %, 거래대금 원) */
+export interface SentimentInputs {
+  currentPrice: number;
+  change24h: number;
+  high24h: number;
+  low24h: number;
+  tradeValue24h: number;
+  /** 최근 일봉 거래대금(원) — 개수와 무관하게 `SENTIMENT_AVG_VOLUME_DAYS` 로 나눈다(원문) */
+  dailyTradeValues: number[];
+  fearGreed?: number;
+}
+
+/**
+ * 입력이 점수를 낼 수 있나 — 가격 > 0 · 나머지 유한수 · 일봉 거래대금 합 > 0(`SRV-REQ-069`).
+ * 체결 전 신규 상장(가격 0 · null)이나 일봉이 없는 종목은 0 나누기 · NaN 점수를 저장하는 대신 그 회차에서 뺀다
+ */
+export const sentimentInputsUsable = (input: SentimentInputs): boolean => {
+  const finite = [input.change24h, input.high24h, input.low24h, input.tradeValue24h].every(Number.isFinite);
+  const volume = input.dailyTradeValues.reduce((sum, v) => sum + (Number.isFinite(v) ? v : 0), 0);
+  return Number.isFinite(input.currentPrice) && input.currentPrice > 0 && finite && volume > 0;
+};
+
+/**
+ * 심리 한 번 — 점수 · 저장 행. 요청 시 계산(`CalculateSentiment`)과 정기 계산(`RefreshCryptoSentiments`)이 **이 함수 하나**를 쓴다:
+ * 같은 입력이면 어디서 계산해도 같은 점수다
+ */
+export const sentimentRecordOf = (
+  symbol: string,
+  input: SentimentInputs
+): { record: { symbol: string; sentimentScore: number; fearGreedIndex?: number; volatility: number; volume24h: number; priceChange24h: number; sentimentLabel: SentimentLabel }; score: SentimentScore } => {
+  const avgVolume = input.dailyTradeValues.reduce((sum, value) => sum + value, 0) / SENTIMENT_AVG_VOLUME_DAYS;
+  const volatility = volatilityOf(input.high24h, input.low24h, input.currentPrice);
+  const score = calculateSentimentScore({
+    priceChange: input.change24h,
+    volatility,
+    volume: input.tradeValue24h,
+    avgVolume,
+    fearGreed: input.fearGreed,
+  });
+  return {
+    record: {
+      symbol,
+      sentimentScore: score.total,
+      fearGreedIndex: input.fearGreed,
+      volatility,
+      volume24h: input.tradeValue24h,
+      priceChange24h: input.change24h,
+      sentimentLabel: score.label,
+    },
+    score,
+  };
+};
+
+/**
+ * 판단 재료로 쓸 수 있는 가장 오래된 계산 시각(`SRV-REQ-069`). 이보다 오래된 심리는 **없는 재료**다 — 옛 값을 지금 값처럼 쓰지 않는다.
+ * 2026-11-16 하루 한 번 계산된 XRP 값이 보름 넘게 판단 · 국면 재료로 쓰이고 있었다
+ */
+export const sentimentFreshSince = (now: Date, maxAgeMs: number): Date => new Date(now.getTime() - maxAgeMs);

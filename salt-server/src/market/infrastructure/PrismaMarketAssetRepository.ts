@@ -12,6 +12,7 @@ import {
   type MarketListing,
   type MarketOverviewQuery,
   type Quote,
+  type SentimentQuote,
 } from "../domain";
 
 /** 정렬 축 → 컬럼. 표가 하나라 축을 추가할 때 고칠 자리가 하나다. */
@@ -151,6 +152,24 @@ export class PrismaMarketAssetRepository implements MarketAssetRepository {
       select: { symbol: true },
     });
     return rows.map((row) => row.symbol);
+  }
+
+  async findSentimentQuotes(symbols: string[]): Promise<SentimentQuote[]> {
+    if (symbols.length === 0) return [];
+    const rows = await prisma.marketAsset.findMany({
+      where: { symbol: { in: symbols }, assetType: "crypto" },
+      select: { symbol: true, currentPrice: true, change24h: true, high24h: true, low24h: true, tradeValue24h: true, priceUpdatedAt: true },
+    });
+    const num = (v: Prisma.Decimal | null) => (v === null ? null : Number(v));
+    return rows.map((row) => ({
+      symbol: row.symbol,
+      currentPrice: num(row.currentPrice),
+      change24h: num(row.change24h),
+      high24h: num(row.high24h),
+      low24h: num(row.low24h),
+      tradeValue24h: num(row.tradeValue24h),
+      priceUpdatedAt: row.priceUpdatedAt,
+    }));
   }
 
   async symbolsWithStalePrice(symbols: string[], staleBefore: Date) {

@@ -372,6 +372,7 @@ export const createPortfolioRouter = (useCases: PortfolioUseCases): Router => {
    * /api/portfolio/internal/update-prices:
    *   post:
    *     summary: 보유 자산 현재가 업데이트 (내부 API - BFF용)
+   *     description: 가격이 양의 유한수가 아닌 행은 건너뛰고 나머지를 반영한다. 건너뛴 심볼은 `data.skipped`. priceData 가 배열이 아니면 400
    *     tags: [Portfolio - Internal]
    *     requestBody:
    *       required: true

@@ -87,3 +87,9 @@
 - `coach/infrastructure/PrismaCoachInsightStore.ts`(머리 주인) — 세 조회에 `EXCLUDE_FEEDBACK` · 접두사 없는 피드백 키 거절. 시험 `infrastructure/__tests__/feedbackRowsExcluded.test.ts` · 변이 · 실 DB(임시 사용자, 지움)
 - 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: 루트 슬라이스 `requirements/specs/done/WEB-perf-req-close-slice.md` 검증 절
+
+## 2026-12-02 코인 판단 입력 셋(`fix/srv-req-067-069-coin-judgment-inputs`)
+
+- `salt-server/src/workers/market.worker.ts` — 작업 `crypto-sentiment-refresh` 등록(매시 :07 · 부팅 · 놓친 회차, `SRV-REQ-069`). 기존 시험 전부 통과(서버 `npm test` 2073 · `lint` · `build` · `test:layer-check`)
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: 주인 체크리스트 `salt-server/requirements/reports/checklists/SRV-REQ-067.md` · `068` · `069`
