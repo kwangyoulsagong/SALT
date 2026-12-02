@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { KrMarketCalendarStore, KrStockQuotePort, KrStockStore } from "../../domain";
+import type { KrMarketCalendarStore, KrMinuteDayMark, KrStockQuotePort, KrStockStore } from "../../domain";
 import { SyncKrMinuteBars, type ResolveKrStockUniverse } from "../SyncKrStock";
 
 /**
@@ -23,8 +23,12 @@ const setup = (
     closed?: string[];
     /** KIS 가 돌려줄 1분봉(종목 · 날 · 커서) — 없으면 빈 쪽 */
     minutes?: (code: string, date: string, hhmmss: string) => Array<{ timestamp: Date; open: number; high: number; low: number; close: number; volume: number }>;
+    /** 받음 표(SRV-REQ-073) — 회차가 쓴 것이 같은 Map 에 남아 다음 회차가 읽는다 */
+    marks?: Map<string, Map<string, KrMinuteDayMark>>;
   } = {}
 ) => {
+  const marks = opts.marks ?? new Map<string, Map<string, KrMinuteDayMark>>();
+  const saved: Array<{ code: string; date: string } & KrMinuteDayMark> = [];
   const asked: Array<{ code: string; date: string; history?: string; hhmmss: string }> = [];
   const pruned: Array<{ code: string; date: string; hours: { open: number; close: number } }> = [];
   const calendarCalls: Array<{ from: string; to: string }> = [];
@@ -41,6 +45,15 @@ const setup = (
     pruneMinuteCandlesOutside: async (code: string, date: string, hours: { open: number; close: number }) => {
       pruned.push({ code, date, hours });
     },
+    minuteDayMarks: async () => marks,
+    saveMinuteDayMarks: async (rows: Array<{ code: string; date: string } & KrMinuteDayMark>) => {
+      for (const { code, date, ...mark } of rows) {
+        saved.push({ code, date, ...mark });
+        const byDate = marks.get(code) ?? new Map<string, KrMinuteDayMark>();
+        byDate.set(date, mark);
+        marks.set(code, byDate);
+      }
+    },
   } as unknown as KrStockStore;
   const calendar = {
     // 평일은 전부 개장 — 창 경계만 본다
@@ -56,7 +69,7 @@ const setup = (
     },
   } as unknown as KrMarketCalendarStore;
   const universe = { execute: async () => ["005930", "000660"] } as unknown as ResolveKrStockUniverse;
-  return { sync: new SyncKrMinuteBars(kis, store, calendar, universe, opts.clock ?? (() => AT)), asked, calendarCalls, pruned };
+  return { sync: new SyncKrMinuteBars(kis, store, calendar, universe, opts.clock ?? (() => AT)), asked, calendarCalls, pruned, saved, marks };
 };
 
 describe("SyncKrMinuteBars", () => {
@@ -230,6 +243,102 @@ describe("SyncKrMinuteBars", () => {
       await sync.backfillOffHours();
       const csat = pruned.filter((p) => p.date === "2026-11-19");
       assert.deepEqual(csat, [{ code: "005930", date: "2026-11-19", hours: { open: 600, close: 990 } }]);
+    });
+  });
+
+  describe("받음 표 — 원천을 마감 뒤 끝까지 받은 날은 다시 받지 않는다 (SRV-REQ-073)", () => {
+    /** 005930 · 000660 둘 다 1년 내내 77봉 · 종가 봉 — 오늘 말고는 고를 것이 없다. `over` 로 날마다 바꾼다 */
+    const covered = (over: Record<string, { count: number; lastMinute: number } | null> = {}) => {
+      const byDate = new Map<string, { count: number; lastMinute: number }>();
+      for (let t = Date.parse("2025-10-30T00:00:00Z"); t <= Date.parse("2026-10-30T00:00:00Z"); t += 86_400_000) {
+        const d = new Date(t).toISOString().slice(0, 10);
+        const v = d in over ? over[d] : { count: 77, lastMinute: 925 };
+        if (v) byDate.set(d, v);
+      }
+      return new Map([["005930", byDate], ["000660", new Map(byDate)]]);
+    };
+    const minute = (date: string, hhmm: string) => ({ timestamp: new Date(`${date}T${hhmm}:00+09:00`), open: 1, high: 1, low: 1, close: 1, volume: 1 });
+    /** 한 쪽에 마감 분(15:30)과 개장 분(09:00) — 개장에 닿아 끝까지 받은 것이 된다 */
+    const withClose = (_code: string, date: string) => [minute(date, "15:30"), minute(date, "09:00")];
+    const withoutClose = (_code: string, date: string) => [minute(date, "15:15"), minute(date, "09:00")];
+    const datesAsked = (asked: Array<{ date: string }>) => [...new Set(asked.map((a) => a.date))].sort();
+
+    it("거래 정지처럼 원천이 0봉인 지난 날 — 한 번 받고 다음 회차부터 건너뛴다", async () => {
+      const coverage = covered({ "2026-04-08": null });
+      const marks = new Map<string, Map<string, KrMinuteDayMark>>();
+      const first = setup({ coverage, marks, clock: () => AFTER_CLOSE });
+      await first.sync.execute();
+      assert.ok(first.asked.some((a) => a.date === "2026-04-08"));
+      assert.deepEqual(first.saved.find((m) => m.date === "2026-04-08" && m.code === "005930"), {
+        code: "005930", date: "2026-04-08", bars: 0, hasClose: false, fetchedAt: AFTER_CLOSE,
+      });
+      const second = setup({ coverage, marks, clock: () => AFTER_CLOSE, minutes: withClose });
+      const r = await second.sync.execute();
+      assert.ok(!second.asked.some((a) => a.date === "2026-04-08"), "같은 0봉을 다시 받지 않는다");
+      // 건너뛴 것 = 04-08 두 종목. 오늘은 첫 회차가 0봉 · 마감 분 없음으로 적은 같은 날 받기라 다시 받는다
+      assert.equal(r.settled, 2);
+      assert.deepEqual(datesAsked(second.asked), ["2026-10-30"]);
+    });
+
+    it("오늘 — 마감 분이 있으면 다음 회차는 0 호출 · 없으면(15:40 지연) 다시", async () => {
+      const coverage = covered();
+      const marks = new Map<string, Map<string, KrMinuteDayMark>>();
+      const first = setup({ coverage, marks, minutes: withClose });
+      await first.sync.execute();
+      assert.deepEqual(datesAsked(first.asked), ["2026-10-30"]);
+      // 다음 회차 — DB 에 원천이 준 만큼 있다(2봉)
+      const after = covered({ "2026-10-30": { count: 2, lastMinute: 925 } });
+      const second = setup({ coverage: after, marks, clock: () => AFTER_CLOSE });
+      await second.sync.execute();
+      assert.deepEqual(second.asked, [], "마감 뒤 이미 다 받은 오늘");
+
+      const lagMarks = new Map<string, Map<string, KrMinuteDayMark>>();
+      const lag = setup({ coverage, marks: lagMarks, minutes: withoutClose });
+      await lag.sync.execute();
+      const retry = setup({ coverage: after, marks: lagMarks, clock: () => AFTER_CLOSE });
+      await retry.sync.execute();
+      assert.deepEqual(datesAsked(retry.asked), ["2026-10-30"], "마감 분이 없던 같은 날 받기는 믿지 않는다");
+    });
+
+    it("다시 받아 원천이 더 주면 받음 표를 새 값으로 덮는다", async () => {
+      const marks = new Map([["005930", new Map([["2026-10-30", { bars: 1, hasClose: false, fetchedAt: AT }]])]]);
+      const { sync, saved } = setup({ coverage: covered({ "2026-10-30": { count: 1, lastMinute: 540 } }), marks, clock: () => AFTER_CLOSE, minutes: withClose });
+      await sync.execute(["005930"]);
+      assert.deepEqual(marks.get("005930")?.get("2026-10-30"), { bars: 2, hasClose: true, fetchedAt: AFTER_CLOSE });
+      assert.equal(saved.length, 1);
+    });
+
+    it("DB 가 받음 표보다 적으면(지워진 날) 다시 받는다", async () => {
+      const marks = new Map([["005930", new Map([["2026-04-08", { bars: 77, hasClose: true, fetchedAt: AT }]])]]);
+      const { sync, asked } = setup({ coverage: covered({ "2026-04-08": { count: 40, lastMinute: 925 } }), marks, clock: () => AFTER_CLOSE });
+      await sync.execute(["005930"]);
+      assert.ok(asked.some((a) => a.date === "2026-04-08"));
+    });
+
+    it("종가 봉 없는 최근 날 — 같은 날 받은 표는 믿지 않고 다시 · 뒤 날에 받아도 없으면 건너뛴다", async () => {
+      const coverage = covered({ "2026-10-27": { count: 76, lastMinute: 915 } });
+      const sameDay = new Map([["005930", new Map([["2026-10-27", { bars: 76, hasClose: false, fetchedAt: new Date("2026-10-27T06:40:00Z") }]])]]);
+      const a = setup({ coverage, marks: sameDay });
+      await a.sync.execute(["005930"]);
+      assert.ok(a.asked.some((x) => x.date === "2026-10-27"));
+      const nextDay = new Map([["005930", new Map([["2026-10-27", { bars: 76, hasClose: false, fetchedAt: new Date("2026-10-28T07:00:00Z") }]])]]);
+      const b = setup({ coverage, marks: nextDay });
+      await b.sync.execute(["005930"]);
+      assert.ok(!b.asked.some((x) => x.date === "2026-10-27"));
+    });
+
+    it("실패한 날 · 쪽 상한에 잘린 날은 받음 표에 적지 않는다", async () => {
+      const coverage = covered({ "2026-04-08": null });
+      // 실패
+      const failed = setup({ coverage, clock: () => AFTER_CLOSE, fail: (code, date) => code === "005930" && date === "2026-04-08" });
+      await failed.sync.execute();
+      assert.ok(!failed.saved.some((m) => m.code === "005930" && m.date === "2026-04-08"));
+      assert.ok(failed.saved.some((m) => m.code === "000660" && m.date === "2026-04-08"));
+      // 쪽마다 개장에 못 닿는 분봉(15:00) — 네 쪽 다 써도 끝이 아니다
+      const truncated = setup({ coverage, clock: () => AFTER_CLOSE, minutes: (_c, date) => [minute(date, "15:00")] });
+      await truncated.sync.execute(["005930"]);
+      assert.equal(truncated.asked.filter((a) => a.date === "2026-04-08").length, 4);
+      assert.ok(!truncated.saved.some((m) => m.date === "2026-04-08"));
     });
   });
 });
