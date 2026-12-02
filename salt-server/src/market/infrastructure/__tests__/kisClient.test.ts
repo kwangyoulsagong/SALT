@@ -106,6 +106,59 @@ describe("KIS 상태 · 지표 (FR-92 · 94)", () => {
   });
 });
 
+describe("초과 신호 한 번에 한 번만 물러선다 (SRV-REQ-071)", () => {
+  type Internals = {
+    http: { get: (...args: unknown[]) => Promise<unknown> };
+    send: (path: string, trId: string, params: Record<string, string>, token: string, priority: number, trCont: "") => Promise<unknown>;
+    cooldownMs: number;
+  };
+  /** 응답을 손으로 푸는 가짜 KIS — 넘긴 호출이 전부 EGW00201 로 돌아온다 */
+  const overflowing = (c: KisClient) => {
+    const internals = c as unknown as Internals;
+    const pending: (() => void)[] = [];
+    internals.http.get = () =>
+      new Promise((_, reject) => {
+        pending.push(() => reject({ response: { status: 500, data: { rt_cd: "1", msg_cd: "EGW00201", msg1: "초당 거래건수를 초과하였습니다." } } }));
+      });
+    const send = () => internals.send("/x", "FHKST01010100", {}, "t", 2, "").catch((e: { msgCode?: string }) => e.msgCode);
+    return { internals, pending, send };
+  };
+
+  it("감속 전에 이미 떠 있던 호출의 초과는 쉬기를 다시 늘리지 않는다 — 감속 뒤 나간 호출의 초과는 늘린다", async () => {
+    const c = new KisClient({ appKey: "k", appSecret: "s", baseUrl: "http://127.0.0.1:9", requestsPerSecond: 1_000 });
+    const { internals, pending, send } = overflowing(c);
+    // 둘이 같이 떠 있다가 둘 다 초과 — 예전엔 쉬기 1 → 2 → 4초로 두 번 늘었다
+    const a = send();
+    const b = send();
+    while (pending.length < 2) await new Promise((r) => setImmediate(r));
+    pending.shift()!();
+    pending.shift()!();
+    assert.deepEqual(await Promise.all([a, b]), ["EGW00201", "EGW00201"]);
+    assert.equal(internals.cooldownMs, 2_000);
+
+    // 쉬기(1초)가 끝난 뒤 나간 호출이 또 초과 — 새 신호라 한 번 더 늘어난다
+    const later = send();
+    while (pending.length < 1) await new Promise((r) => setTimeout(r, 50));
+    pending.shift()!();
+    assert.equal(await later, "EGW00201");
+    assert.equal(internals.cooldownMs, 4_000);
+  });
+
+  it("감속 창은 설정으로만 켠다 — 꺼져 있으면 10분 줄에 간격이 없고, 켜면 지금 간격(초과 뒤 2배)이 실린다", async () => {
+    const off = new KisClient({ appKey: "k", appSecret: "s", baseUrl: "http://127.0.0.1:9" });
+    assert.equal(off.drainMetrics().pacingIntervalMs, undefined);
+
+    const on = new KisClient({ appKey: "k", appSecret: "s", baseUrl: "http://127.0.0.1:9", requestsPerSecond: 1_000, adaptivePacing: "window" });
+    assert.equal(on.drainMetrics().pacingIntervalMs, 1);
+    const { pending, send } = overflowing(on);
+    const a = send();
+    while (pending.length < 1) await new Promise((r) => setImmediate(r));
+    pending.shift()!();
+    assert.equal(await a, "EGW00201");
+    assert.equal(on.drainMetrics().pacingIntervalMs, 2);
+  });
+});
+
 
 describe("부가 조회 응답 해석 (슬라이스 6)", () => {
   const withBody = (body: unknown) => {

@@ -40,16 +40,50 @@ import { setTimeout as delay } from "node:timers/promises";
  * (같으면 먼저 선 것). 같은 순간에 선 요청끼리는 예전과 똑같이 우선순위 순이고, 낮은 우선순위는 한 단계당 `agingMs` 를 더
  * 기다리면 높은 쪽의 새 요청과 같은 줄에 선다 — 높은 쪽이 줄을 영원히 채워도 낮은 쪽 대기는 `(차이) × agingMs` + 앞선 몇 건으로
  * 묶인다. 우선순위를 다 0 으로 쓰는 쪽(Upbit)은 마감 = 선 시각이라 FIFO 그대로다.
+ *
+ * ## 간격을 상대에 맞춘다 — 적응 간격(AIMD, `SRV-REQ-071`)
+ *
+ * 고정 간격은 상대 한도의 **가장자리**에 선다. KIS 모의는 1건/s 간격에서도 초과가 장중 매일 0.1 ~ 4.9%(11-16 ~ 12-02) 남았고,
+ * 평균 속도와 무관했다(10분 0.1건/s 창도 4.5%, 0.9건/s 창 2.5%) — 줄이 차는 순간엔 늘 1초 간격이고, 초과는 몰려 온다(첫 재시도가 또
+ * 초과할 확률이 기저의 약 4배). `adaptive` 를 주면 새 초과 신호(`slowDown`)마다 간격을 `increaseFactor` 배로 넓히고, 출발 한 건마다
+ * `recoverMsPerStart` 씩 기본 간격(`1000 / perSecond`)으로 돌아온다. 기본 간격보다 **빠르게는 절대 안 간다**. 주지 않으면 지금과 같은
+ * 고정 간격이다(KIS 는 설정 `KIS_ADAPTIVE_PACING` 으로만 켠다 — 받는 양과 맞바꾸는 판단이라서).
+ *
+ * 넓힌 뒤 도착하는 초과 중 **넓히기 전에 이미 나간 호출**의 것은 같은 신호다(TCP 가 왕복 한 번에 한 번만 줄이는 것과 같다) —
+ * 세면 동시에 떠 있던 2 ~ 3건이 간격을 연달아 넓혀 받는 양을 깎는다. 그래서 `slowDown` 은 그 호출이 나간 시각을 받는다.
  */
 export interface RatePacer {
-  run<T>(operation: () => Promise<T>, priority?: number): Promise<T>;
+  /** `operation` 은 출발 시각(`now()`)을 받는다 — 초과가 오면 그 시각을 `slowDown` 에 넘긴다 */
+  run<T>(operation: (startedAt: number) => Promise<T>, priority?: number): Promise<T>;
   /**
    * 이 시각까지 아무것도 출발시키지 않는다 — 상대가 한도 초과를 알렸을 때(KIS EGW00201). 쉬는 동안 줄은 그대로 쌓이고,
    * 끝나면 **간격대로** 다시 나간다. 예전엔 쉬기를 출발한 호출 안에서 했다 — 페이서는 그동안에도 자리를 내줘
    * 쉬기가 끝나는 순간 줄 전체가 한꺼번에 나가 다시 초과했다(2026-11-11, `SRV-REQ-057` FR-3)
    */
   pauseUntil(at: number): void;
+  /**
+   * 상대가 한도 초과를 알렸다 — `startedAt` 은 그 호출이 나간 시각. 마지막 감속 **뒤에** 나간 호출이면 새 신호라 `true`
+   * (적응 간격이면 간격을 넓힌다). 그 전에 나간 호출이면 이미 반영한 신호라 `false` — 부르는 쪽도 쉬기를 더 늘리지 않는다
+   */
+  slowDown(startedAt: number): boolean;
+  /** 지금 출발 간격(ms) — 관측용(KIS 10분 줄) */
+  intervalMs(): number;
 }
+
+/** 적응 간격 — 위 "간격을 상대에 맞춘다" */
+export interface AdaptivePacing {
+  /** 넓힐 수 있는 간격 상한(ms) — 상대가 오래 막혀도 이보다 느려지지 않는다 */
+  maxIntervalMs: number;
+  /** 새 초과 신호 한 번에 간격을 몇 배로 — 기본 `DEFAULT_ADAPTIVE_INCREASE` */
+  increaseFactor?: number;
+  /** 출발 한 건마다 간격을 몇 ms 줄이나 — 기본 `기본 간격 / DEFAULT_ADAPTIVE_RECOVER_STARTS` */
+  recoverMsPerStart?: number;
+}
+
+/** 적응 간격 기본 — 넓히는 배수 */
+export const DEFAULT_ADAPTIVE_INCREASE = 1.25;
+/** 적응 간격 기본 — 기본 간격만큼 돌아오는 데 드는 출발 수(1.25배에서 약 125건) */
+export const DEFAULT_ADAPTIVE_RECOVER_STARTS = 500;
 
 export interface RatePacerOptions {
   /** 초당 출발 건수. 출발 간격은 `1000 / perSecond` ms 다. */
@@ -68,6 +102,8 @@ export interface RatePacerOptions {
    * 회차째 막지는 못한다
    */
   agingMs?: number;
+  /** 주면 적응 간격(AIMD) — 없으면 고정 간격(Upbit) */
+  adaptive?: AdaptivePacing;
 }
 
 /** `agingMs` 기본 — 위 주석 */
@@ -78,7 +114,7 @@ interface Waiting {
   deadline: number;
   /** 같은 마감이면 먼저 선 것 */
   seq: number;
-  start: () => void;
+  start: (startedAt: number) => void;
 }
 
 export const createRatePacer = ({
@@ -87,9 +123,21 @@ export const createRatePacer = ({
   sleep = delay,
   maxInFlight = Number.POSITIVE_INFINITY,
   agingMs = DEFAULT_PACER_AGING_MS,
+  adaptive,
 }: RatePacerOptions): RatePacer => {
   if (!(agingMs > 0 && Number.isFinite(agingMs))) throw new Error(`agingMs 는 양의 유한수여야 한다: ${agingMs}`);
-  const intervalMs = 1_000 / perSecond;
+  const baseIntervalMs = 1_000 / perSecond;
+  const maxIntervalMs = adaptive ? Math.max(baseIntervalMs, adaptive.maxIntervalMs) : baseIntervalMs;
+  const increaseFactor = adaptive?.increaseFactor ?? DEFAULT_ADAPTIVE_INCREASE;
+  const recoverMsPerStart = adaptive?.recoverMsPerStart ?? baseIntervalMs / DEFAULT_ADAPTIVE_RECOVER_STARTS;
+  // 1 이하 배수 · 0 회복이면 한 번 넓힌 간격이 영영 안 돌아오거나 넓혀지지 않는다
+  if (adaptive && !(increaseFactor > 1 && Number.isFinite(maxIntervalMs) && recoverMsPerStart > 0)) {
+    throw new Error("adaptive 는 increaseFactor > 1 · 유한한 maxIntervalMs · recoverMsPerStart > 0 이어야 한다");
+  }
+  let intervalMs = baseIntervalMs;
+  /** 마지막 감속 시각 — 이보다 먼저 나간 호출의 초과는 같은 신호 */
+  let lastSlowDownAt = Number.NEGATIVE_INFINITY;
+  let lastStart = Number.NEGATIVE_INFINITY;
   let nextStart = 0;
   let pausedUntil = 0;
   let inFlight = 0;
@@ -122,8 +170,12 @@ export const createRatePacer = ({
           continue;
         }
         const start = takeNext();
-        nextStart = Math.max(now(), nextStart) + intervalMs;
-        start();
+        const startedAt = now();
+        nextStart = Math.max(startedAt, nextStart) + intervalMs;
+        lastStart = startedAt;
+        // 한 건 나갈 때마다 기본 간격 쪽으로 — 기본보다 빠르게는 안 간다
+        if (intervalMs > baseIntervalMs) intervalMs = Math.max(baseIntervalMs, intervalMs - recoverMsPerStart);
+        start(startedAt);
       }
     } finally {
       pumping = false;
@@ -138,10 +190,10 @@ export const createRatePacer = ({
           inFlight--;
           void pump();
         };
-        const start = () => {
+        const start = (startedAt: number) => {
           inFlight++;
           try {
-            operation().then(
+            operation(startedAt).then(
               (value) => {
                 settle();
                 resolve(value);
@@ -163,5 +215,16 @@ export const createRatePacer = ({
     pauseUntil(at) {
       pausedUntil = Math.max(pausedUntil, at);
     },
+    slowDown(startedAt) {
+      if (startedAt < lastSlowDownAt) return false;
+      lastSlowDownAt = now();
+      if (adaptive) {
+        intervalMs = Math.min(maxIntervalMs, intervalMs * increaseFactor);
+        // 이미 잡아 둔 다음 출발도 새 간격으로 — 마지막 출발에서 잰다
+        nextStart = Math.max(nextStart, lastStart + intervalMs);
+      }
+      return true;
+    },
+    intervalMs: () => intervalMs,
   };
 };

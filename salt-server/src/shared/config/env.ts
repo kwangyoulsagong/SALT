@@ -53,6 +53,12 @@ const envSchema = z.object({
    * 2 → 초과 2.6% · 폴링 112건, 1 → 초과 0 · 폴링이 매분 밀림. 초과는 줄지만 받는 양이 줄어 무제한을 둔다 — 실 키에서 다시 잰다
    */
   KIS_MAX_IN_FLIGHT: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().positive().max(20).optional()),
+  /**
+   * KIS 초과 뒤 감속 창(`SRV-REQ-071`) — `window` 면 초과가 몰린 구간만 간격을 2배로 넓혔다가 약 10건에 걸쳐 설정값으로 돌아온다.
+   * 기본 `off`(지금과 같다): 재생 시뮬레이션에서 초과 ≤ 1% 를 받는 양을 안 깎고 내는 안이 모형마다 달라(spec 결정 표) 실측으로 정한다.
+   * 켜면 `KIS 10분` 줄 끝에 지금 간격이 붙는다
+   */
+  KIS_ADAPTIVE_PACING: z.enum(["off", "window"]).default("off"),
   KIS_UNIVERSE_TOP_N: z.coerce.number().int().min(0).max(200).default(50),
   /**
    * 시간외 단일가 수집(F011 FR-27 · `SRV-REQ-040` FR-52)을 돌릴지. 기본 끔 — 앱 키가 모의투자용이라 KIS 가 시간외 단일가를

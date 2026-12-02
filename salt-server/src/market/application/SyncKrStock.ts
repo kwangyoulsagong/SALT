@@ -571,12 +571,14 @@ export class ReportKrProviderMetrics {
   constructor(private readonly health: KrProviderHealthPort) {}
 
   execute() {
-    const { byTr, tokensIssuedToday } = this.health.drainMetrics();
+    const { byTr, tokensIssuedToday, pacingIntervalMs } = this.health.drainMetrics();
     const snapshot = this.health.snapshot();
     const parts = Object.entries(byTr).map(([tr, m]) => `${tr} ${m.calls}/${m.failures}/${m.rateLimited}`);
     const rateLimitRatio = krRateLimitRatio(byTr);
+    // 간격은 맨 끝 — 수집 모니터(`ops/collect-monitor` logtail)가 앞 칸을 읽는다
+    const pacing = pacingIntervalMs === undefined ? "" : ` · 간격 ${(pacingIntervalMs / 1_000).toFixed(2)}s`;
     logger.info(
-      `📊 KIS 10분(호출/실패/초과): ${parts.join(" · ") || "호출 없음"} · 초과율 ${(rateLimitRatio * 100).toFixed(1)}% · 상태 ${snapshot.status} · 연속 실패 ${snapshot.consecutiveFailures} · 오늘 토큰 ${tokensIssuedToday}`
+      `📊 KIS 10분(호출/실패/초과): ${parts.join(" · ") || "호출 없음"} · 초과율 ${(rateLimitRatio * 100).toFixed(1)}% · 상태 ${snapshot.status} · 연속 실패 ${snapshot.consecutiveFailures} · 오늘 토큰 ${tokensIssuedToday}${pacing}`
     );
     if (tokensIssuedToday > KR_TOKEN_ISSUE_WARN_PER_DAY) {
       logger.warn(`KIS 접근 토큰이 오늘 ${tokensIssuedToday}회 발급됐다 — DB 캐시를 확인한다`);

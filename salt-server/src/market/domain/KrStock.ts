@@ -895,6 +895,8 @@ export interface KrProviderHealthPort {
   drainMetrics(): {
     byTr: Record<string, { calls: number; failures: number; rateLimited: number }>;
     tokensIssuedToday: number;
+    /** 지금 출발 간격(ms) — 적응 간격이 설정값에서 얼마나 물러났나(`SRV-REQ-071`). 모르면 없음 */
+    pacingIntervalMs?: number;
   };
 }
 
