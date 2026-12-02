@@ -44,4 +44,5 @@ source: "사용자 2026-12-01 \"4일 출근을 못했어 — 수집 잘되고 �
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-02 | FR-4 확인 — 구멍 0행 · 11-30 3,010건. 쪽 입력이 `krNewsPageCursor`(자정 → 전날 235959)로 바뀜 — `SRV-REQ-065` |
 | 2026-12-01 | 신규 — 맥 수면 4일 뒤 수집 점검에서 찾음. 루트 `requirements/specs/in-progress/F016-kr-news-title-gap-slice.md` |

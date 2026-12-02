@@ -124,3 +124,4 @@ source: pm/requirements/specs/in-progress/FEATURE-016-why-moved.md
 | 2026-11-18 | `SRV-REQ-057` FR-9 짝(`fix/kis-pacer-aging`) — `KisClient.ts`(머리 주인) `KIS_PRIORITY.bulk` · `dayMinuteCandles` `history` 선택. 이 REQ 기능 변경 없음 |
 | 2026-11-20 | 시세 등락 기준 바로잡기(`fix/crypto-change-basis`, `SRV-REQ-061` · `FE-REQ-075`)가 걸침 — 업비트 등락 · 고저는 당일(오전 9시) 전일 종가 대비라 "24시간" 이름표 · 프롬프트 줄 · 주석을 "전일 대비 · 당일"로. 값 · 계약 필드 이름 변화 0 |
 | 2026-12-01 | 국내 제목 구멍(`fix/kr-news-title-gap`, `SRV-REQ-064`) — 매분 수집이 못 닿고 멈추면 구간을 적고(`krNewsGapAfterPoll`) `FillKrNewsTitleGaps` 가 메운다. `KR_NEWS_MAX_PAGES` 의 "그 앞은 버린다" 정정(1년 표본 뒤로 버린 구간은 결함) |
+| 2026-12-02 | 1년 제목 백필 헛돌기(`fix/kr-news-backfill-floor`, `SRV-REQ-065`) — 원천이 시각 `000000` 을 그날 맨 끝으로 읽어 자정에서 위치가 저녁으로 되돌아갔다. 쪽 입력은 `krNewsPageCursor`(자정 → 전날 235959) 한 곳 · 백필 위치는 뒤로만 |
