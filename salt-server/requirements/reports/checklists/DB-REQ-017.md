@@ -395,3 +395,9 @@
 
 - 파일만 걸침 — Express app.ts 경로 등록 한 줄 삭제. 검증은 루트 체크리스트(`./gradlew check` · Express · BFF 시험)
 - 미검증: 없음(이 몫 안)
+
+## 2026-12-02 실행 원장(`SRV-REQ-066`)
+
+- `src/app.ts` `startWorkers` 첫 줄에 실행 원장 시작(배치 풀 맥락 안 — 원장 쓰기도 배치 풀). 서버 시험 2046 통과
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-066.md`

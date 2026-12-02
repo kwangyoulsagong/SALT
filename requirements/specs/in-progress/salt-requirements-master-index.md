@@ -404,6 +404,7 @@ BFF `AppError` 선택 `code`(차트 주기 422 `MARKET_CHART_PERIOD_UNSUPPORTED`
 예측 실행 트리(2026-11-17, `OPS-005` **done**) — launchd 예측 배치는 개발 트리가 아니라 머지된 main 고정 `~/.salt-run` 에서 · 매시 live 끝에 따라감 · `ops/salt.sh sync`.
 수집 모니터(2026-12-02, `OPS-006` **to-do**) — 서비스 밖 로컬 웹 앱 `ops/collect-monitor/`(127.0.0.1:4090). 실시간 수집기 약 40 + 백필 9 를 그라파나 같은 판정 띠 → 묶음 표 → 상세로. 기대 시각 신선도 · 백필 헛돌기 멈춤 · 공통 원인 억제 · 상태가 바뀔 때만 알림. 도구는 자체 앱(그라파나 비교는 `requirements/reports/research/reports/SALT 수집 모니터링 대시보드 설계.md`). 로그 회전 결함은 `OPS-007`(#240 done).
 로그 회전(2026-12-02, `OPS-007` **done**) — `ops/lib-run.sh` 가 날짜 파일(`<이름>.log.YYYY-MM-DD`)에 이어 쓰고 `<이름>.log` 는 오늘 파일 링크 · 보관 14일. 옛 `rotatelogs -n 5 … 20M` 은 재기동마다 `.1` 을 비워 11-20 ~ 12-02 서버 로그가 없었다.
+실행 원장(2026-12-02, `SRV-REQ-066` · `DB-REQ-047` in-progress, 루트 `OPS-collector-run-slice.md`) — 서버 스케줄러 락 · 뉴스 워커가 회차마다 `collector_run` 한 행(ok · failed · skipped · 백필 위치 전/후 · 남음). 30초 모아 쓰기 · 30일. 수집 모니터의 바닥.
 
 **돈 관리 앱 S2d — 금융 팁 내 숫자로 다시 읽기 · 고정비 증가 → 월세 세액공제 (서버 · BFF · FE, 2026-11-05, `feat/srv-req-047-s2d-tips-my-numbers`) — done** — 사용자 "새브랜치 파고 다음 파이프라인 진행". 3a 다음 칸 둘 중 금융 팁 S2d(기능 먼저 — S2b 와 같은 판단). S2b 가 남긴 셋 중 홈 카드(S3)를 뺀 둘.
 범위 `MONEY-S2d-tips-my-numbers-slice.md`, 검증 `checklists/MONEY-S2d-tips-my-numbers.md`. 서비스를 넘는 읽기는 BFF 순서(저축 목표 · 가계부 급여 → content 계산 · 저장 0) · 못 읽은 원천 · 앱이 모르는 요건은 늘 "모름" · 숫자는 제도 파라미터 표에서만 · 칸은 로그인일 때만 부르는 지연 청크(글 HTML 은 사람마다 같다). DB 변경 없음.
@@ -1229,3 +1230,4 @@ ACL** 로 바뀌었다. 남은 것은 FR-33(`auth`·`goal`·`notification`·동�
 | 2026-12-02 | **`OPS-006` 백필 모니터 — 신규 to-do** — 사용자 "백필 모니터링 · 웹으로 · 서비스에 넣지 말고 같은 레포 다른 앱으로". 백필 아홉 목록 · 멈춤 판정(회차는 도는데 위치가 그대로 — 11-20 헛돌기) · 읽기 전용 · `ops/salt.sh` 상시. 발견: `salt-server.log` 11-20 에서 멈추고 `.log.1` 이 재기동마다 새로 시작해 11-20 ~ 12-02 서버 로그가 없음(별도 `SRV-REQ` 후보) |
 | 2026-12-02 | **`OPS-006` 개정 — 전체 수집 모니터**(`docs/ops-006-collect-monitor`) — 사용자 "모든 수집 · 그라파나 디자인처럼 · 딥리서치". 딥리서치 넷(수집기 전수 · 데이터 관측 · 대시보드 UX · 그라파나 대 자체 앱) → 자체 앱 결정. 실측 결함: 로그 회전(`ops/lib-run.sh`) · 예측 `target_weight_live` LedgerMismatch · `market_sentiments` 11-16 뒤 멈춤 · `price_history` 크기 정정(1.5GB, 12GB 는 `forecast.price_bar`) |
 | 2026-12-02 | **`OPS-007` 로그 회전 결함 done**(`fix/ops-007-log-rotation`) — `OPS-006` 수집기 전수 조사에서 발견. 날짜 파일 + 링크 · 옛 기준 파일 보관 · 14일. 시험 `ops/lib-run.test.sh` 8/8 · 변이 6/8 실패 · 뉴스 · 서버 재기동 실측(옛 20 MB · 4 MB 보관) |
+| 2026-12-02 | **실행 원장**(`feat/srv-req-066-collector-run`, 신규 `SRV-REQ-066` · `DB-REQ-047`) — 사용자 "베스트케이스로". 스케줄 회차마다 한 행 · 진척 보고 · 모아 쓰기 · 30일. 실측 `kr-news-backfill` 위치 전/후 · skipped. 짝(파일만) `DB-REQ-017` · `040` · `SRV-REQ-040` · `051` · `057` |

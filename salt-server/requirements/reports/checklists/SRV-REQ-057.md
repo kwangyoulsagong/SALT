@@ -113,3 +113,9 @@
 - `salt-server/src/news/infrastructure/PrismaArticleRepository.ts` — `sentimentCounts` 쿼리를 더했다(7일 창 · 1.5ms). 기존 시험 전부 통과(서버 1895 · BFF 533 · FE check-types · lint)
 - 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: 루트 체크리스트 `requirements/reports/checklists/F006-position-overview.md`
+
+## 2026-12-02 실행 원장(`SRV-REQ-066`)
+
+- `SyncMarketData.ts` 코인 5분봉 따라잡기 끝에 `reportRun`(남음 · 봉) — 동작 변경 0. 서버 시험 2046 통과
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-066.md`

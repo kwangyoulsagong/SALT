@@ -1,6 +1,18 @@
 import { contextUseCases } from "../composition";
 import { logger } from "../shared/config/logger";
 import { onWake, startWakeWatch } from "../shared/infrastructure/wake";
+import { recordRun, startRunLedger } from "../shared/infrastructure/runLedger";
+import { prismaRunLedgerDeps } from "../shared/infrastructure/runLedgerStore";
+import { reportRun } from "../shared/lib/runReport";
+
+/** 회차 하나를 실행 원장에 남기며 돌고 결과를 돌려준다(`SRV-REQ-066`) — 실패는 원장에 남긴 뒤 다시 던진다 */
+const recorded = async <T>(name: string, task: () => Promise<T>): Promise<T> => {
+  let out!: T;
+  await recordRun(name, async () => {
+    out = await task();
+  });
+  return out;
+};
 
 /**
  * 워커는 **스케줄만** 갖는다 (FR-5). 수집 절차는 `news` 컨텍스트의 유스케이스이고,
@@ -23,9 +35,12 @@ class NewsCrawlerWorker {
   private crawlInterval: NodeJS.Timeout | null = null;
   private aiBodyInterval: NodeJS.Timeout | null = null;
   private aiBodyRunning = false;
+  stopLedger: (() => Promise<void>) | null = null;
 
   async start() {
     logger.info('📰 News Crawler Worker started');
+    // 실행 원장 — 회차 행을 30초마다 모아 쓴다(`SRV-REQ-066`). 서버와 같은 표, process = news
+    this.stopLedger = startRunLedger(prismaRunLedgerDeps, 'news');
 
     // 시작 시 한번 실행
     await this.crawlNews();
@@ -58,7 +73,11 @@ class NewsCrawlerWorker {
     });
     try {
       logger.info('🔄 Starting news crawling...');
-      const result = await crawlNewsUseCase.execute();
+      const result = await recorded('news-crawl', async () => {
+        const r = await crawlNewsUseCase.execute();
+        reportRun({ rows: r.savedCount });
+        return r;
+      });
       logger.info(
         `✅ News crawling completed: ${result.savedCount} saved, ${result.skippedCount} skipped`
       );
@@ -71,7 +90,7 @@ class NewsCrawlerWorker {
 
   private async fillGap(days: string[], startedAt: Date) {
     try {
-      const result = await refillNewsGap.fill(days, startedAt);
+      const result = await recorded('news-gap-refill', () => refillNewsGap.fill(days, startedAt));
       if (result) logger.info('[news] 빈 날 메우기 끝', result);
     } catch (error: any) {
       logger.error('[news] 빈 날 메우기 실패 — 다음 회차에 다시', { message: String(error?.message ?? '').slice(0, 200) });
@@ -83,24 +102,24 @@ class NewsCrawlerWorker {
     this.aiBodyRunning = true;
     try {
       // 공시 먼저(1차 원천) — 실패해도 기사 회차는 간다
-      const dart = await collectDartDisclosures.execute().catch((error: any) => {
+      const dart = await recorded('news-dart', () => collectDartDisclosures.execute()).catch((error: any) => {
         logger.warn('[news] dart tick failed', { code: error?.code ?? null, message: String(error?.message ?? '').slice(0, 120) });
         return null;
       });
       if (dart?.enabled) logger.info('[news] dart tick', dart);
       // 실적 이력 · 일정(F008 슬라이스 24 2단계) — 실패해도 기사 회차는 간다
-      const earnings = await collectDartEarnings.execute().catch((error: any) => {
+      const earnings = await recorded('news-dart-earnings', () => collectDartEarnings.execute()).catch((error: any) => {
         logger.warn('[news] dart earnings tick failed', { code: error?.code ?? null, message: String(error?.message ?? '').slice(0, 120) });
         return null;
       });
       if (earnings?.enabled) logger.info('[news] dart earnings tick', earnings);
       // 깨진 DART 본문 다시 받기(2026-11-17 디코더 고침) — 남은 것이 없으면 호출 0
-      const refetch = await refetchDartBodies.execute().catch((error: any) => {
+      const refetch = await recorded('news-dart-refetch', () => refetchDartBodies.execute()).catch((error: any) => {
         logger.warn('[news] dart refetch tick failed', { message: String(error?.message ?? '').slice(0, 120) });
         return null;
       });
       if (refetch && refetch.refetched + refetch.failed > 0) logger.info('[news] dart refetch tick', refetch);
-      const tick = await collectAiBodies.execute();
+      const tick = await recorded('news-ai-body', () => collectAiBodies.execute());
       logger.info('[news] ai-body tick', tick);
     } catch (error: any) {
       logger.error('[news] ai-body tick failed', { message: String(error?.message ?? '').slice(0, 200) });
@@ -127,11 +146,13 @@ worker.start();
 process.on('SIGTERM', () => {
   logger.info('SIGTERM: Stopping News Crawler Worker');
   worker.stop();
-  process.exit(0);
+  // 남은 원장 행을 쓰고 나간다 — 2초 넘으면 버린다
+  void Promise.race([worker.stopLedger?.() ?? Promise.resolve(), new Promise((r) => setTimeout(r, 2000))]).finally(() => process.exit(0));
 });
 
 process.on('SIGINT', () => {
   logger.info('SIGINT: Stopping News Crawler Worker');
   worker.stop();
-  process.exit(0);
+  // 남은 원장 행을 쓰고 나간다 — 2초 넘으면 버린다
+  void Promise.race([worker.stopLedger?.() ?? Promise.resolve(), new Promise((r) => setTimeout(r, 2000))]).finally(() => process.exit(0));
 });

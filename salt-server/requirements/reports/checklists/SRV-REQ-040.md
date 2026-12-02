@@ -647,3 +647,9 @@
 - 서버 코드 무변경 — 예측 `store/prices.py` 가 이 REQ 를 머리에 적어 걸림. 검증은 `FC-REQ-009` 체크리스트
 - 위 표의 "예측 쪽 고정 장 시간" 미충족 → 이 브랜치로 닫음(머지 뒤 실데이터 고침은 `FC-REQ-009` 표)
 - 2026-12-01 `kr-news-backfill` 회차 순서(`SRV-REQ-064` FR-3) — 검증은 `SRV-REQ-064` 체크리스트
+
+## 2026-12-02 실행 원장(`SRV-REQ-066`)
+
+- `SyncKrStock.ts` 전 종목 일봉 · 5분봉 보정 · 큰 백필 건너뜀에 `reportRun`(남음 · 봉 · 시세 창) 한 줄씩 — 동작 변경 0. 서버 시험 2046 통과
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-066.md`

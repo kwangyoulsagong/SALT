@@ -1069,6 +1069,31 @@ model KrMarketAction {
 /// 국내 시황/공시 제목(F016 단계 B · DB-REQ-041 FR-1) — KIS 시장 전체 제목. 본문 · 링크 열 없음 · 보관 30일
 /// 받지 못한 국내 제목 구간(`SRV-REQ-064`) — 매분 수집이 이미 받은 시각까지 못 닿고 멈추면 남고(맥 수면 · 쪽 상한 · 한도 초과),
 /// 메우는 회차가 `to_at` 을 앞당기다 `from_at` 에 닿으면 지운다. 시각은 `kr_news_title` 과 같이 UTC 벽시계
+/// 실행 원장(`DB-REQ-047` · `SRV-REQ-066`) — 스케줄 회차마다 한 행(서버 · 뉴스 워커). 수집 모니터가 읽는다.
+/// 버퍼에 모아 30초마다 한 문장으로 쓴다 · 보존 30일. 사람 행 아님(user_id 없음)
+model CollectorRun {
+  id           String   @id @default(uuid())
+  job          String
+  /// server | news
+  process      String
+  startedAt    DateTime @map("started_at") @db.Timestamptz(3)
+  finishedAt   DateTime @map("finished_at") @db.Timestamptz(3)
+  /// ok | failed | skipped(이전 회차가 아직 돌아 락에 막힘)
+  status       String
+  durationMs   Int      @map("duration_ms")
+  /// 이 회차가 새로 쓴 행 · 백필 위치(회차 시작 · 끝) · 남은 양 — 유스케이스가 `reportRun` 으로 얹은 것만
+  rows         Int?
+  cursorBefore String?  @map("cursor_before")
+  cursorAfter  String?  @map("cursor_after")
+  remaining    Int?
+  note         String?
+  error        String?
+
+  @@index([job, finishedAt(sort: Desc)], map: "collector_run_job_finished_idx")
+  @@index([finishedAt], map: "collector_run_finished_idx")
+  @@map("collector_run")
+}
+
 model KrNewsTitleGap {
   id        String   @id @default(uuid())
   fromAt    DateTime @map("from_at")

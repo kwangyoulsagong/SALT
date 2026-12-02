@@ -1,3 +1,4 @@
+import { reportRun } from "../../shared/lib/runReport";
 import { logger } from "../../shared/config/logger";
 import {
   isKrNewsPollMinute,
@@ -172,6 +173,8 @@ export class BackfillKrNewsTitles {
     }
     const shown = krNewsPageCursor(position);
     if (pages > 0) logger.info(`🇰🇷 국내 제목 백필: ${pages}쪽 · 새 ${saved}건 · 위치 ${shown.date} ${shown.hhmmss}`);
+    // 실행 원장(SRV-REQ-066) — 위치가 회차 시작과 같으면 제자리(수집 모니터의 헛돌기 판정)
+    reportRun({ rows: saved, cursorBefore: earliest.toISOString(), cursorAfter: position.toISOString(), note: `${pages}쪽 · 목표 ${target.toISOString().slice(0, 10)}` });
     return { done: reached, pages, saved };
   }
 }

@@ -2,6 +2,7 @@ import cron, { ScheduledTask } from "node-cron";
 
 import { logger } from "../config/logger";
 
+import { recordRun, recordSkipped } from "./runLedger";
 import { onWake, type WakeEvent } from "./wake";
 
 /**
@@ -33,11 +34,13 @@ const CATCH_UP_COALESCE_MS = 60_000;
 const guarded = (name: string, task: () => Promise<void> | void) => async () => {
   if (running.has(name)) {
     logger.warn(`스케줄 중복 실행을 건너뛴다: ${name}`);
+    recordSkipped(name);
     return;
   }
   running.add(name);
   try {
-    await task();
+    // 회차마다 실행 원장 한 행(`SRV-REQ-066`) — 쓰기는 30초마다 모아서 한 문장
+    await recordRun(name, task);
   } catch (error) {
     logger.error(`스케줄 실패: ${name}`, error);
   } finally {
