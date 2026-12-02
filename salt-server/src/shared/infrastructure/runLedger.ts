@@ -1,5 +1,5 @@
 import { logger } from "../config/logger";
-import { runWithProgress, type RunProgress } from "../lib/runReport";
+import { reportRun, runWithProgress, type RunProgress } from "../lib/runReport";
 
 /**
  * 실행 원장(`SRV-REQ-066` · `DB-REQ-047`) — 스케줄 회차마다 한 행: 언제 돌았나 · 끝났나 · 건너뛰었나 · 얼마나 왔나.
@@ -119,7 +119,11 @@ export const runLedger = createRunLedger();
 
 /**
  * 회차 하나를 원장에 남기며 돈다. 실패는 기록하고 다시 던진다(부른 쪽의 로그 · 처리는 그대로).
- * 스케줄러의 락 안에서, 그리고 cron 밖 주기 작업(뉴스 워커 `setInterval`)이 부른다
+ * 스케줄러의 락 안에서, 그리고 cron 밖 주기 작업(뉴스 워커 `setInterval`)이 부른다.
+ *
+ * **회차 안의 회차** — 스케줄 이름이 다른 락을 빌려 돌면(`kr-minute-backfill-after-close` → `runGuarded("kr-minute-bars")`)
+ * 진척은 안쪽 행에만 얹혀 바깥 스케줄 행은 늘 남은 양이 비었다 — 수집 모니터가 그 이름으로 읽는다(`SRV-REQ-073`, 2026-12-02).
+ * 안쪽이 끝나면 그 진척을 바깥 회차에도 얹는다(바깥이 없으면 아무 일 없음). 두 행 모두 남는다 — 안쪽 행은 그대로
  */
 export const recordRun = async (
   name: string,
@@ -135,6 +139,7 @@ export const recordRun = async (
     });
     const finishedAt = now();
     ledger.record({ job: name, startedAt, finishedAt, status: "ok", durationMs: finishedAt.getTime() - startedAt.getTime(), ...progress });
+    reportRun(progress);
   } catch (error) {
     const finishedAt = now();
     const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
@@ -147,6 +152,7 @@ export const recordRun = async (
       ...progress,
       error: message.slice(0, ERROR_MAX),
     });
+    reportRun({ ...progress, note: [`${name} 실패`, progress.note].filter(Boolean).join(" · ") });
     throw error;
   }
 };
@@ -155,6 +161,8 @@ export const recordRun = async (
 export const recordSkipped = (name: string, ledger: RunLedger = runLedger, now: () => Date = () => new Date()) => {
   const at = now();
   ledger.record({ job: name, startedAt: at, finishedAt: at, status: "skipped", durationMs: 0, note: "이전 회차가 아직 돈다" });
+  // 바깥 회차가 빌린 락이 막혔다 — 바깥 행에 "돌지 않았다"를 남긴다(아니면 빈 ok 로 읽힌다)
+  reportRun({ note: `${name} 이전 회차가 아직 돈다 — 건너뜀` });
 };
 
 /** 주기 쓰기를 켠다 — 서버 `startWorkers` · 뉴스 워커 기동에서 한 번 */

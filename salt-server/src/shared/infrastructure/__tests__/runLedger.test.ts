@@ -128,6 +128,48 @@ describe("recordSkipped · 스케줄러 락", () => {
   });
 });
 
+describe("회차 안의 회차 — 빌린 락의 진척을 바깥 스케줄 행에도 (SRV-REQ-073)", () => {
+  const rowsOf = async (ledger: ReturnType<typeof createRunLedger>) => {
+    const s = sink();
+    ledger.attach(s.deps(() => new Date()), "server");
+    await ledger.flush();
+    return Object.fromEntries(s.written[0].map((r) => [r.job, r]));
+  };
+
+  it("안쪽이 얹은 남은 양 · 행이 바깥 행에도 실린다 — 안쪽 행은 그대로", async () => {
+    const ledger = createRunLedger();
+    await recordRun("kr-minute-backfill-after-close", () => recordRun("kr-minute-bars", async () => reportRun({ rows: 4385, remaining: 0, note: "종목·일 60" }), ledger), ledger);
+    const rows = await rowsOf(ledger);
+    assert.deepEqual([rows["kr-minute-bars"].rows, rows["kr-minute-bars"].remaining], [4385, 0]);
+    assert.deepEqual([rows["kr-minute-backfill-after-close"].rows, rows["kr-minute-backfill-after-close"].remaining, rows["kr-minute-backfill-after-close"].note], [4385, 0, "종목·일 60"]);
+  });
+
+  it("안쪽이 실패하면 바깥 행 메모에 실패를 · 안쪽이 락에 막히면 '건너뜀'을 남긴다", async () => {
+    const ledger = createRunLedger();
+    await recordRun("outer-fail", async () => {
+      await recordRun("inner", async () => {
+        reportRun({ remaining: 7 });
+        throw new Error("boom");
+      }, ledger).catch(() => undefined);
+    }, ledger);
+    await recordRun("outer-skip", async () => recordSkipped("inner", ledger), ledger);
+    const rows = await rowsOf(ledger);
+    assert.equal(rows["outer-fail"].status, "ok");
+    assert.equal(rows["outer-fail"].remaining, 7);
+    assert.equal(rows["outer-fail"].note, "inner 실패");
+    assert.equal(rows["outer-skip"].note, "inner 이전 회차가 아직 돈다 — 건너뜀");
+  });
+
+  it("바깥이 없으면(부팅 · 깸의 runGuarded) 안쪽 행만 — 아무 데도 새지 않는다", async () => {
+    const ledger = createRunLedger();
+    await recordRun("solo", async () => reportRun({ remaining: 3 }), ledger);
+    await recordRun("next", async () => undefined, ledger);
+    const rows = await rowsOf(ledger);
+    assert.equal(rows.solo.remaining, 3);
+    assert.equal(rows.next.remaining, undefined);
+  });
+});
+
 describe("모아 쓰기", () => {
   it("버퍼를 한 번에 한 문장으로 쓰고 비운다", async () => {
     const ledger = createRunLedger();
