@@ -229,6 +229,8 @@ export interface MarketAssetRepository {
   activeSymbols(assetType?: MarketAssetType): Promise<string[]>;
   /** 24시간 거래대금 상위 n 활성 심볼(저장된 값). 대형 체결 수집 범위다. */
   topByTradeValue(assetType: MarketAssetType, n: number): Promise<string[]>;
+  /** 활성 종목의 이름(심볼 · 한글명 · 영문명). 시세 열을 읽지 않는다 — 기사 종목 태그 사전(`SRV-REQ-072`) */
+  activeNames(assetType: MarketAssetType): Promise<Array<{ symbol: string; koreanName: string; englishName: string }>>;
   /**
    * 심리 계산에 쓰는 저장 시세(`SRV-REQ-069`) — 매분 시세 갱신(`market-price-update`)이 거래소 시세 그대로 쓴 값이라 거래소를
    * 다시 부르지 않는다. 값이 없는 칸은 `null`

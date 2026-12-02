@@ -95,11 +95,11 @@ describe("LLM 상한 — 세 배치 몫(해설 → 한 줄 → 사실 추출)", 
     assert.equal(reservedCallsBehind("moveSummary"), LLM_RESERVED_CALLS.factExtract);
     assert.equal(reservedCallsBehind("factExtract"), 0);
   });
-  it("경계 — 해설은 510 에서 멈추고, 한 줄은 540, 추출은 600(2026-11-26 상한 600 — SRV-REQ-063 FR-5 해설 날마다 한 벌)", () => {
+  it("경계 — 해설은 690 에서 멈추고, 한 줄은 720, 추출은 780(2026-12-02 상한 780 — SRV-REQ-072 결정 D · 코인 유니버스 해설 + 매체 RSS 추출)", () => {
     const at = (calls: number, batch: Parameters<typeof reservedCallsBehind>[0]) =>
       llmBudgetVerdict({ calls, tokens: 0 }, DEFAULT_LLM_BUDGET, reservedCallsBehind(batch)).allowed;
-    assert.deepEqual([at(509, "explanation"), at(510, "explanation")], [true, false]);
-    assert.deepEqual([at(539, "moveSummary"), at(540, "moveSummary")], [true, false]);
-    assert.deepEqual([at(599, "factExtract"), at(600, "factExtract")], [true, false]);
+    assert.deepEqual([at(689, "explanation"), at(690, "explanation")], [true, false]);
+    assert.deepEqual([at(719, "moveSummary"), at(720, "moveSummary")], [true, false]);
+    assert.deepEqual([at(779, "factExtract"), at(780, "factExtract")], [true, false]);
   });
 });

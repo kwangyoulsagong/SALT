@@ -12,6 +12,9 @@ import type { ArticleDraft } from "../domain";
  *
  * 소스 하나가 실패해도 **빈 배열**을 준다(원문 그대로). 한 곳의 장애가 회차 전체를
  * 날리지 않게 하는 것이 이 계약의 목적이다.
+ *
+ * 종목 태그는 달지 않는다 — 저장 직전 유스케이스가 코인 마스터 사전으로 단다(`TagCoinArticles` · `SRV-REQ-072`).
+ * 옛 사전은 10개 이름에 영문명을 앞 세 글자로 잘라("Bitcoin" → `BIT`) 30일 311건이 없는 심볼로 태그됐다.
  */
 class EnglishNewsFeed {
   private rssParser = new Parser();
@@ -38,7 +41,7 @@ class EnglishNewsFeed {
         imageUrl: article.metadata?.image || undefined,
         source: "cryptopanic",
         author: article.source?.title || "CryptoPanic",
-        symbols: this.extractSymbols(article.currencies || []),
+        symbols: [],
         sentiment: this.analyzeSentiment(article.votes || {}),
         publishedAt: new Date(article.published_at),
       }));
@@ -65,9 +68,7 @@ class EnglishNewsFeed {
         imageUrl: item.enclosure?.url || undefined,
         source: "coindesk",
         author: item.creator || "CoinDesk",
-        symbols: this.detectSymbolsFromText(
-          item.title + " " + item.contentSnippet
-        ),
+        symbols: [],
         publishedAt: item.pubDate ? new Date(item.pubDate) : new Date(),
       }));
     } catch (error: any) {
@@ -93,9 +94,7 @@ class EnglishNewsFeed {
         imageUrl: item.enclosure?.url || undefined,
         source: "cointelegraph",
         author: item.creator || "Cointelegraph",
-        symbols: this.detectSymbolsFromText(
-          item.title + " " + item.contentSnippet
-        ),
+        symbols: [],
         publishedAt: item.pubDate ? new Date(item.pubDate) : new Date(),
       }));
     } catch (error: any) {
@@ -121,9 +120,7 @@ class EnglishNewsFeed {
         imageUrl: undefined,
         source: "cryptoslate",
         author: item.creator || "CryptoSlate",
-        symbols: this.detectSymbolsFromText(
-          item.title + " " + item.contentSnippet
-        ),
+        symbols: [],
         publishedAt: item.pubDate ? new Date(item.pubDate) : new Date(),
       }));
     } catch (error: any) {
@@ -155,56 +152,6 @@ class EnglishNewsFeed {
 
     logger.info(`✅ Fetched ${allNews.length} news articles`);
     return allNews;
-  }
-
-  /**
-   * 텍스트에서 암호화폐 심볼 감지
-   */
-  private detectSymbolsFromText(text: string): string[] {
-    const symbols = new Set<string>();
-    const commonCryptos = [
-      "BTC",
-      "Bitcoin",
-      "ETH",
-      "Ethereum",
-      "XRP",
-      "Ripple",
-      "SOL",
-      "Solana",
-      "ADA",
-      "Cardano",
-      "DOGE",
-      "Dogecoin",
-      "DOT",
-      "Polkadot",
-      "MATIC",
-      "Polygon",
-      "LINK",
-      "Chainlink",
-      "UNI",
-      "Uniswap",
-    ];
-
-    for (const crypto of commonCryptos) {
-      const regex = new RegExp(`\\b${crypto}\\b`, "gi");
-      if (regex.test(text)) {
-        // 심볼만 추출 (BTC, ETH 등)
-        const symbol =
-          crypto.length <= 5
-            ? crypto.toUpperCase()
-            : crypto.substring(0, 3).toUpperCase();
-        symbols.add(symbol);
-      }
-    }
-
-    return Array.from(symbols);
-  }
-
-  /**
-   * CryptoPanic currencies 배열에서 심볼 추출
-   */
-  private extractSymbols(currencies: any[]): string[] {
-    return currencies.map((c) => c.code.toUpperCase()).slice(0, 5);
   }
 
   /**

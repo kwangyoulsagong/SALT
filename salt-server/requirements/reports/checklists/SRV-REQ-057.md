@@ -120,6 +120,11 @@
 - 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: `salt-server/requirements/reports/checklists/SRV-REQ-066.md`
 
+## 2026-12-02 코인 기사 종목 태그 · 매체 RSS 제목(SRV-REQ-072)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 걸친 변경 | 충족 | 빈 날 메우기 저장도 정기 수집과 같은 태그(`RefillNewsGap` 넷째 인자) — 시험은 태그를 그대로 넘기는 가짜로 · `npm test` 2,087 통과 · 판단과 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md` |
 ## 2026-12-02 KIS 한도(`SRV-REQ-071`)
 
 - FR-3 ≤ 1% 를 `SRV-REQ-071` 이 이어받았다 — 원인 증거 · 재생 결과 · 결정 표는 그 스펙. 이 REQ 의 기본 동작(1건/s · 동시 무제한) 무변경

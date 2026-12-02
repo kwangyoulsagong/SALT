@@ -64,6 +64,11 @@ const fakeBookmarks = (
   ...overrides,
 });
 
+const COIN_NAMES = [
+  { symbol: "BTC", koreanName: "비트코인", englishName: "Bitcoin" },
+  { symbol: "HYPE", koreanName: "하이퍼리퀴드", englishName: "Hyperliquid" },
+];
+
 const build = (deps: {
   articles?: ArticleRepository;
   bookmarks?: BookmarkRepository;
@@ -73,6 +78,7 @@ const build = (deps: {
     articles: deps.articles ?? fakeArticles(),
     bookmarks: deps.bookmarks ?? fakeBookmarks(),
     feed: deps.feed ?? fakeFeed([], []),
+    coinNames: { coinNames: async () => COIN_NAMES },
     gap: { feed: { fetchKoreanDay: async () => ({ items: [], failed: 0 }) }, ledger: { lastKoreanFetchedAt: async () => null } },
     body: {
       search: { enabled: false, search: async () => [] },
@@ -130,6 +136,29 @@ describe("CrawlNews", () => {
     assert.equal(result.savedCount, 2);
     assert.equal(result.skippedCount, 0);
     assert.equal(result.total, 3);
+  });
+});
+
+describe("CrawlNews — 종목 태그는 저장 직전 코인 마스터 사전으로(SRV-REQ-072)", () => {
+  it("수집기가 준 태그는 버리고 제목 · 요약으로 다시 단다 — 마스터에 없는 대문자 낱말(ETF)은 태그가 아니다", async () => {
+    const saved: ArticleDraft[] = [];
+    const articles = fakeArticles({
+      saveIfNew: async (d) => {
+        saved.push(d);
+        return true;
+      },
+    });
+    const { useCases } = build({
+      articles,
+      feed: fakeFeed(
+        [{ ...draft("en"), title: "Hyperliquid volume jumps", summary: "ETF talk", symbols: ["BIT"] }],
+        [{ ...draft("ko"), title: "비트코인 ETF 승인 기대", source: "GoogleNews(비트코인)", symbols: ["ETF"] }]
+      ),
+    });
+
+    await useCases.crawlNews.execute();
+
+    assert.deepEqual(saved.map((d) => [d.url, d.symbols]), [["en", ["HYPE"]], ["ko", ["BTC"]]]);
   });
 });
 

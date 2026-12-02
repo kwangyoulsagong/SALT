@@ -398,6 +398,11 @@
 - 2026-11-26 — 해설 지문에 거래일 · 재료에 최근 흐름 · 보존 30일 날마다 1 · 지난 날 읽기 경로(`SRV-REQ-063`) — 4단 · 요청 경로 LLM 0 그대로
 - 2026-12-01 `fillNewsTitleGaps` 조립(`SRV-REQ-064`) — 검증은 `SRV-REQ-064` 체크리스트
 
+## 2026-12-02 코인 기사 종목 태그 · 매체 RSS 제목(SRV-REQ-072)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 걸친 변경 | 충족 | `market/application/api` `cryptoNames()` 하나. 11-14 체크리스트의 "코인 회사 사정 3/100 — 코인 원천 확대는 다음 원천 작업" 원인 절반은 태그였다 → `SRV-REQ-072` · `npm test` 2,087 통과 · 판단과 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md` |
 ## 2026-12-02 코인 판단 입력 셋(`fix/srv-req-067-069-coin-judgment-inputs`)
 
 - `salt-server/src/market/application/api/index.ts` — 공개 API `cryptoJudgmentUniverse` · 심리 읽기 신선도(`latestSentiments` · `latestSentiment`) · 유스케이스 `refreshCryptoSentiments` 조립(`SRV-REQ-068` · `069`). 기존 시험 전부 통과(서버 `npm test` 2073 · `lint` · `build` · `test:layer-check`)

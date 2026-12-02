@@ -456,6 +456,10 @@ LLM 해설이 `expectedReturn.lowPercent/highPercent` 를 만든다. 전 영역 
 
 - 시세 등락 기준 바로잡기(`fix/crypto-change-basis`, `SRV-REQ-061` · `FE-REQ-075`)가 걸침 — 업비트 등락 · 고저는 당일(오전 9시) 전일 종가 대비라 "24시간" 이름표 · 프롬프트 줄 · 주석을 "전일 대비 · 당일"로. 값 · 계약 필드 이름 변화 0. 새 할 일 없음
 
+## 2026-12-02 코인 기사 종목 태그 · 매체 RSS 제목(SRV-REQ-072)
+
+- 파일만 걸침 — 판단은 `salt-server/requirements/reports/retrospects/SRV-REQ-072.md`
+- **Action**: 없음(이 몫 안)
 ## 2026-12-02 KIS 한도(`SRV-REQ-071`)
 
 - 다른 기능이 이 파일을 지나갔다 — 이 REQ 의 동작은 바뀌지 않았다. Action 없음

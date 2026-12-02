@@ -19,6 +19,7 @@ import type {
   ArticleSummary,
   ArticleText,
   BookmarkRepository,
+  CoinNameSource,
   NewsFeedPort,
   NewsGapFeedPort,
   NewsGapLedger,
@@ -32,6 +33,7 @@ import { RefetchDartBodies } from "../RefetchDartBodies";
 import { CrawlKoreanNews, CrawlNews } from "../CrawlNews";
 import { GetArticleBody, ReadArticleBody } from "../ReadArticleBody";
 import { RefillNewsGap } from "../RefillNewsGap";
+import { TagCoinArticles } from "../TagCoinArticles";
 import {
   FindArticlesBySymbol,
   FindArticlesForSentiment,
@@ -93,6 +95,8 @@ export interface NewsDependencies {
   articles: ArticleRepository;
   bookmarks: BookmarkRepository;
   feed: NewsFeedPort;
+  /** 코인 마스터 이름 — 기사 종목 태그 사전(`SRV-REQ-072`) */
+  coinNames: CoinNameSource;
   /** 잠든 동안 빈 날 메우기(`SRV-REQ-057` FR-8) — 한글 검색 날짜 다시 검색 · 마지막 성공 기록 */
   gap: { feed: NewsGapFeedPort; ledger: NewsGapLedger };
   /** 기사 본문 — 포털 검색 · 페이지 추출 · 캐시(`SRV-REQ-054`) */
@@ -149,11 +153,13 @@ export const createNewsApplication = (deps: NewsDependencies) => {
   const readArticleBody = new ReadArticleBody(deps.body);
   const searchArticleTitles = new SearchArticleTitles(deps.articles);
   const listSymbolTagLists = new ListSymbolTagLists(deps.articles);
+  // 기사 종목 태그 — 저장 경로 셋이 한 인스턴스(사전 캐시 하나)
+  const tagCoinArticles = new TagCoinArticles(deps.coinNames);
 
   const useCases: NewsUseCases = {
-    crawlNews: new CrawlNews(deps.articles, deps.feed),
-    crawlKoreanNews: new CrawlKoreanNews(deps.articles, deps.feed),
-    refillNewsGap: new RefillNewsGap(deps.articles, deps.gap.ledger, deps.gap.feed),
+    crawlNews: new CrawlNews(deps.articles, deps.feed, tagCoinArticles),
+    crawlKoreanNews: new CrawlKoreanNews(deps.articles, deps.feed, tagCoinArticles),
+    refillNewsGap: new RefillNewsGap(deps.articles, deps.gap.ledger, deps.gap.feed, tagCoinArticles),
     listArticles: new ListArticles(deps.articles),
     getArticle: new GetArticle(deps.articles),
     listTrendingArticles: new ListTrendingArticles(deps.articles),

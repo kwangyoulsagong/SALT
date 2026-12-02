@@ -3,7 +3,11 @@ import { describe, it } from "node:test";
 
 import type { ArticleDraft, ArticleRepository, NewsDayResult } from "../../domain";
 import { NEWS_GAP_CAP_DAYS, newsGapDays } from "../../domain";
+import type { ArticleTagger } from "../CrawlNews";
 import { RefillNewsGap } from "../RefillNewsGap";
+
+/** 태그는 이 파일이 보지 않는다(`tagCoinArticles.test.ts`) — 그대로 넘긴다 */
+const asIs: ArticleTagger = { execute: async (drafts) => drafts };
 
 /**
  * 잠든 동안 빈 날 메우기(`SRV-REQ-057` FR-8).
@@ -76,7 +80,7 @@ describe("RefillNewsGap — 정기 저장 경로로 흐른다 · 마지막 성�
       },
     };
     const lastOk = new Date("2026-11-16T09:00:00Z");
-    const refill = new RefillNewsGap(repo, { lastKoreanFetchedAt: async () => lastOk }, feed);
+    const refill = new RefillNewsGap(repo, { lastKoreanFetchedAt: async () => lastOk }, feed, asIs);
     const now = new Date("2026-11-17T00:30:00Z");
 
     const days = await refill.due(now);
@@ -92,7 +96,7 @@ describe("RefillNewsGap — 정기 저장 경로로 흐른다 · 마지막 성�
   it("실패가 있으면 옮기지 않는다 — 다음 회차가 같은 구간을 다시", async () => {
     const { repo } = memoryArticles();
     const feed = { fetchKoreanDay: async (): Promise<NewsDayResult> => ({ items: [], failed: 1 }) };
-    const refill = new RefillNewsGap(repo, { lastKoreanFetchedAt: async () => new Date("2026-11-16T09:00:00Z") }, feed);
+    const refill = new RefillNewsGap(repo, { lastKoreanFetchedAt: async () => new Date("2026-11-16T09:00:00Z") }, feed, asIs);
     const now = new Date("2026-11-17T00:30:00Z");
     const days = await refill.due(now);
     await refill.fill(days, now);
@@ -109,7 +113,7 @@ describe("RefillNewsGap — 정기 저장 경로로 흐른다 · 마지막 성�
         return { items: [], failed: 1 };
       },
     };
-    const refill = new RefillNewsGap(repo, { lastKoreanFetchedAt: async () => new Date("2026-11-16T09:00:00Z") }, feed);
+    const refill = new RefillNewsGap(repo, { lastKoreanFetchedAt: async () => new Date("2026-11-16T09:00:00Z") }, feed, asIs);
     const now = new Date("2026-11-17T00:30:00Z");
     const days = await refill.due(now);
     const running = refill.fill(days, now);
@@ -123,7 +127,7 @@ describe("RefillNewsGap — 정기 저장 경로로 흐른다 · 마지막 성�
 
   it("첫 수집(기록 없음) → 메우지 않고 · 정기 회차 성공이 기준점이 된다", async () => {
     const { repo } = memoryArticles();
-    const refill = new RefillNewsGap(repo, { lastKoreanFetchedAt: async () => null }, { fetchKoreanDay: async () => ({ items: [], failed: 0 }) });
+    const refill = new RefillNewsGap(repo, { lastKoreanFetchedAt: async () => null }, { fetchKoreanDay: async () => ({ items: [], failed: 0 }) }, asIs);
     const t0 = new Date("2026-11-17T00:00:00Z");
     assert.deepEqual(await refill.due(t0), []);
     refill.markLive(t0);
@@ -137,7 +141,7 @@ describe("RefillNewsGap — 정기 저장 경로로 흐른다 · 마지막 성�
     const refill = new RefillNewsGap(
       repo,
       { lastKoreanFetchedAt: async () => (reads++, new Date("2026-11-17T00:00:00Z")) },
-      { fetchKoreanDay: async () => ({ items: [], failed: 0 }) }
+      { fetchKoreanDay: async () => ({ items: [], failed: 0 }) }, asIs
     );
     await refill.due(new Date("2026-11-17T00:10:00Z"));
     await refill.due(new Date("2026-11-17T01:10:00Z"));

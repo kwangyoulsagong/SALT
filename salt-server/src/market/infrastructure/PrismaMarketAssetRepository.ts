@@ -154,6 +154,14 @@ export class PrismaMarketAssetRepository implements MarketAssetRepository {
     return rows.map((row) => row.symbol);
   }
 
+  async activeNames(assetType: MarketAssetType) {
+    return prisma.marketAsset.findMany({
+      where: { isActive: true, assetType },
+      select: { symbol: true, koreanName: true, englishName: true },
+      orderBy: { symbol: "asc" },
+    });
+  }
+
   async findSentimentQuotes(symbols: string[]): Promise<SentimentQuote[]> {
     if (symbols.length === 0) return [];
     const rows = await prisma.marketAsset.findMany({

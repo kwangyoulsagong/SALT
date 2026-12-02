@@ -191,6 +191,11 @@
 - `pruneMinuteCandlesOutside` — 실 DB `EXPLAIN`: `price_history_symbol_timeframe_timestamp_key` Index Scan(종목 · 5m · KST 하루 범위)
 - 미충족: 없음(표 · 열 변경 0). 실데이터 복구 확인은 `SRV-REQ-040` 체크리스트
 
+## 2026-12-02 코인 기사 종목 태그 · 매체 RSS 제목(SRV-REQ-072)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 걸친 변경 | 충족 | `market/domain/ports.ts` `MarketAssetRepository.activeNames`(활성 코인 이름 — 기사 종목 태그 사전). 표 · 마이그레이션 무변경 · `npm test` 2,087 통과 · 판단과 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md` |
 ## 2026-12-02 코인 판단 입력 셋(`fix/srv-req-067-069-coin-judgment-inputs`)
 
 - `salt-server/src/market/domain/ports.ts` — Port `SentimentQuote` · `findSentimentQuotes` · 심리 `saveMany` · `findLatestMany(…, since)` 선언(`SRV-REQ-069`). 기존 시험 전부 통과(서버 `npm test` 2073 · `lint` · `build` · `test:layer-check`)

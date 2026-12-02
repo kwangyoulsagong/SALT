@@ -51,7 +51,8 @@ describe("fetchKoreanDay", () => {
     assert.equal(got.failed, 1);
     assert.equal(got.items.length, 100);
     assert.equal(got.items[0].source, "GoogleNews(비트코인)");
-    assert.deepEqual(got.items[0].symbols, ["BTC"]);
+    // 수집기는 태그를 달지 않는다 — 저장 직전 유스케이스가 단다(SRV-REQ-072 `TagCoinArticles`)
+    assert.deepEqual(got.items[0].symbols, []);
     assert.equal(got.items[0].sentiment, "positive");
     assert.equal(got.items[0].publishedAt.toISOString(), "2026-11-10T20:00:00.000Z");
   });
