@@ -49,3 +49,4 @@ msa §1: ① `market`(유니버스) + `coach`(추적 자산 ACL) — 코치가 m
 | 날짜 | 변경 |
 |---|---|
 | 2026-12-02 | 신규 · FR-1~6 구현 · 실데이터 확인(`fix/srv-req-067-069-coin-judgment-inputs`, 루트 `requirements/specs/in-progress/F010-coin-judgment-inputs-slice.md`) |
+| 2026-12-02 | 스테이블코인을 유니버스에서 뺌(설정 `CRYPTO_JUDGMENT_EXCLUDE` 기본 USDT · USDC · USDS · USDE · DAI · FDUSD · TUSD · PYUSD · USD1) — 실데이터 거래대금 1위가 USDT · 상위 30 에 USDS. 판단 · 심리가 뜻이 없고 라이브 IC 표본에 잡음. `rule-ic@1` 은 라이브 표본 유니버스를 정하지 않아 어긋나지 않음. 관심 · 보유로 넣은 종목은 그대로 |

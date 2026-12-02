@@ -32,6 +32,14 @@ describe("코인 판단 유니버스 선택", () => {
     assert.deepEqual(selectCryptoJudgmentUniverse(candidates, bars, { topN: 30, minDailyBars: 1000 }), []);
   });
 
+  it("스테이블코인은 빼고 다음 종목으로 N 을 채운다 · 소문자 설정도 같다", () => {
+    const b = new Map([["USDT", 900], ["BTC", 900], ["usds", 900], ["ETH", 900], ["XRP", 900]]);
+    const picked = selectCryptoJudgmentUniverse(["USDT", "BTC", "usds", "ETH", "XRP"], b, { topN: 3, minDailyBars: 60, exclude: ["usdt", "USDS"] });
+    assert.deepEqual(picked, ["BTC", "ETH", "XRP"]);
+    // 빼는 목록이 없으면 그대로(옛 동작)
+    assert.deepEqual(selectCryptoJudgmentUniverse(["USDT", "BTC"], b, { topN: 2, minDailyBars: 60 }), ["USDT", "BTC"]);
+  });
+
   it("대문자 · 중복 제거", () => {
     const picked = selectCryptoJudgmentUniverse(["btc", "BTC", "eth"], new Map([["btc", 100], ["eth", 100]]), { topN: 5, minDailyBars: 60 });
     assert.deepEqual(picked, ["BTC", "ETH"]);

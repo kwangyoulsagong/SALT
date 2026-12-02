@@ -154,6 +154,11 @@ const envSchema = z.object({
   CRYPTO_JUDGMENT_UNIVERSE_TOP_N: z.coerce.number().int().min(0).max(100).default(30),
   /** 유니버스에 드는 최소 일봉 수 — `rule-ic@1` 의 "상장 60일이 지난 종목"(`salt-forecast` `MIN_AGE_DAYS`)과 같은 문턱 */
   CRYPTO_JUDGMENT_MIN_DAILY_BARS: z.coerce.number().int().min(1).max(400).default(60),
+  /** 코인 판단 유니버스에서 빼는 종목(쉼표) — 스테이블코인. 가격이 묶여 판단 · 심리가 뜻이 없다(`SRV-REQ-068`, 2026-12-02) */
+  CRYPTO_JUDGMENT_EXCLUDE: z
+    .string()
+    .default("USDT,USDC,USDS,USDE,DAI,FDUSD,TUSD,PYUSD,USD1")
+    .transform((v) => v.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean)),
   /**
    * 저장된 시장 심리를 판단 재료로 쓰는 최대 나이(분, `SRV-REQ-069`). 넘으면 **없는 재료**(`missing: sentiment`) — 옛 값을 쓰지 않는다.
    * 심리는 매시 계산하니(`crypto-sentiment-refresh`) 120 = 한 회차를 놓쳐도 이어지고 두 회차를 놓치면 빈다. 정기 계산도 이보다

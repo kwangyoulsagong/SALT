@@ -246,7 +246,7 @@ const market = createMarketApplication({
   },
   // 코인 판단 대상 고정 유니버스(SRV-REQ-068) · 심리 신선도 · 국면 기준 심볼(SRV-REQ-069) — 설정 한 곳
   judgment: {
-    cryptoUniverse: { topN: env.CRYPTO_JUDGMENT_UNIVERSE_TOP_N, minDailyBars: env.CRYPTO_JUDGMENT_MIN_DAILY_BARS },
+    cryptoUniverse: { topN: env.CRYPTO_JUDGMENT_UNIVERSE_TOP_N, minDailyBars: env.CRYPTO_JUDGMENT_MIN_DAILY_BARS, exclude: env.CRYPTO_JUDGMENT_EXCLUDE },
     sentimentMaxAgeMs: env.SENTIMENT_MAX_AGE_MINUTES * 60_000,
     sentimentPinned: [LEDGER_REGIME_SYMBOL],
   },
