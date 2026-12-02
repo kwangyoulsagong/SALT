@@ -216,8 +216,12 @@ export const createRatePacer = ({
       pausedUntil = Math.max(pausedUntil, at);
     },
     slowDown(startedAt) {
-      if (startedAt < lastSlowDownAt) return false;
+      // 감속 시각과 **같은** 밀리초에 나간 호출도 감속 전부터 떠 있던 것이다 — `<` 로 비교하면 같은 밀리초에 함께 나간 두 호출의
+      // 초과가 쉬기를 두 번 키웠다(통합 검증에서 느린 환경일 때만 드러남, 2026-12-02). 같은 시각 = 옛 신호가 참이 되게
+      // 감속 뒤 첫 출발은 적어도 1ms 뒤로 미룬다
+      if (startedAt <= lastSlowDownAt) return false;
       lastSlowDownAt = now();
+      nextStart = Math.max(nextStart, lastSlowDownAt + 1);
       if (adaptive) {
         intervalMs = Math.min(maxIntervalMs, intervalMs * increaseFactor);
         // 이미 잡아 둔 다음 출발도 새 간격으로 — 마지막 출발에서 잰다

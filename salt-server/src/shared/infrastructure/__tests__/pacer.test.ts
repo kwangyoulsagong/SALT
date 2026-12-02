@@ -255,9 +255,22 @@ describe("createRatePacer — 초과 신호 · 적응 간격 (SRV-REQ-071)", () 
     assert.equal(pacer.intervalMs(), 2_000);
     // 4,500 에 나간 호출의 초과가 늦게 도착 — 감속(5,000) 전 출발이라 다시 넓히지 않는다
     assert.equal(pacer.slowDown(4_500), false);
+    // 감속과 같은 밀리초(5,000)에 나간 호출도 감속 전부터 떠 있던 것 — 같은 신호
+    assert.equal(pacer.slowDown(5_000), false);
     // 감속 뒤에 나간 호출의 초과는 새 신호 — 상한(2,000)에서 멈춘다
-    assert.equal(pacer.slowDown(5_000), true);
+    assert.equal(pacer.slowDown(5_001), true);
     assert.equal(pacer.intervalMs(), 2_000);
+  });
+
+  it("감속 뒤 첫 출발은 감속 시각보다 늦다 — 그래서 같은 시각 출발은 늘 감속 전 것이다", async () => {
+    const clock = fakeClock();
+    // 초당 1,000건(간격 1ms) · 쉬기 없음 — 가장 촘촘한 경우
+    const pacer = createRatePacer({ perSecond: 1_000, now: clock.now, sleep: clock.sleep });
+    await clock.sleep(10);
+    assert.equal(pacer.slowDown(10), true);
+    const [first] = await starts(pacer, 1, clock);
+    assert.ok(first > 10, `감속(10) 뒤 첫 출발 ${first}`);
+    assert.equal(pacer.slowDown(first), true);
   });
 
   it("넓힌 간격은 출발마다 줄어 기본 간격으로 돌아오고, 기본보다 빨라지지 않는다", async () => {
