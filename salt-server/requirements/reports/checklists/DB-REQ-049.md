@@ -13,3 +13,4 @@
 | 항목 | 사유 | 언제 닫히나 |
 |---|---|---|
 | 적용(`npx prisma migrate deploy`) · 실 DB `EXPLAIN` | 작업 조건 — DB 쓰기 금지 | 머지 뒤 · 서버 재기동 전 |
+| 마이그레이션 적용 | 충족 | 2026-12-02 머지 전 `prisma migrate deploy`(새 표 하나 — 옛 코드는 이 표를 읽지 않아 순서 문제 0). main 트리 `migrate status` up to date |
