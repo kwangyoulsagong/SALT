@@ -119,3 +119,9 @@
 - `SyncMarketData.ts` 코인 5분봉 따라잡기 끝에 `reportRun`(남음 · 봉) — 동작 변경 0. 서버 시험 2046 통과
 - 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: `salt-server/requirements/reports/checklists/SRV-REQ-066.md`
+
+## 2026-12-02 코인 기사 종목 태그 · 매체 RSS 제목(SRV-REQ-072)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 걸친 변경 | 충족 | 빈 날 메우기 저장도 정기 수집과 같은 태그(`RefillNewsGap` 넷째 인자) — 시험은 태그를 그대로 넘기는 가짜로 · `npm test` 2,087 통과 · 판단과 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md` |

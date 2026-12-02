@@ -92,3 +92,9 @@
 - `salt-server/src/news/application/api/index.ts` — 공개 API `sentimentCounts`(종목별 감성 기사 수 · 부정 수)를 더했다. 기존 시험 전부 통과(서버 1895 · BFF 533 · FE check-types · lint)
 - 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: 루트 체크리스트 `requirements/reports/checklists/F006-position-overview.md`
+
+## 2026-12-02 코인 기사 종목 태그 · 매체 RSS 제목(SRV-REQ-072)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 걸친 변경 | 충족 | `news/application/api` — 의존 `coinNames` · 저장 경로 셋에 `TagCoinArticles`. 사람용 본문 경로 무변경 · `npm test` 2,087 통과 · 판단과 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md` |

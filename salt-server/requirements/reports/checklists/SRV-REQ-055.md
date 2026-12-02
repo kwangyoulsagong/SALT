@@ -125,3 +125,9 @@
 - `salt-server/src/news/domain/ports.ts` — Port `sentimentCounts` 선언을 더했다. 기존 시험 전부 통과(서버 1895 · BFF 533 · FE check-types · lint)
 - 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: 루트 체크리스트 `requirements/reports/checklists/F006-position-overview.md`
+
+## 2026-12-02 코인 기사 종목 태그 · 매체 RSS 제목(SRV-REQ-072)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 걸친 변경 | 충족 | `news/domain/ports.ts` `CoinNameSource` 포트 하나 · `npm test` 2,087 통과 · 판단과 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md` |

@@ -40,3 +40,8 @@
 ## 2026-11-18 F006 포지션 1단계
 
 - 다른 기능이 이 파일을 지나갔다 — 이 REQ 의 동작은 바뀌지 않았다. Action 없음
+
+## 2026-12-02 코인 기사 종목 태그 · 매체 RSS 제목(SRV-REQ-072)
+
+- 파일만 걸침 — 판단은 `salt-server/requirements/reports/retrospects/SRV-REQ-072.md`
+- **Action**: 없음(이 몫 안)

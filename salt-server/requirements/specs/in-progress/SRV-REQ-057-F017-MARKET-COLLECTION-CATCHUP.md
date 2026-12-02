@@ -112,3 +112,4 @@ source: pm/requirements/specs/in-progress/FEATURE-017-ai-coach-best-case.md (v2 
 | 2026-11-18 | **FR-9 KIS 굶는 요청 0**(`fix/kis-pacer-aging`) — 11-17 국내 장기 3종 결함 50 원인 사슬: 5분봉 1년 백필(분봉 줄 3)이 전 종목 일봉(5) · 시황 제목(4) · 제목 백필(5)을 몇 시간 굶김(18:40~18:50 일봉 3회 · 분봉 1,003회 · 17~18시 시황 제목 회차 105번 건너뜀). 같은 종류 2회차(1회차 `17d54c69`) → 호출처 수리 대신 페이서 규칙(나이 들이기) + 지난 날 분봉 백필 줄. 머리 주석 "겹쳐도 처리량을 나눌 뿐" 정정 |
 | 2026-11-18 | F006 포지션 1단계 짝(`feat/f006-position-overview`) — 이 REQ 머리의 `salt-server/src/news/infrastructure/PrismaArticleRepository.ts` 에 `sentimentCounts` 쿼리를 더했다(7일 창 · 1.5ms). 이 REQ 의 동작 변경 0. 루트 `requirements/specs/in-progress/F006-position-overview-slice.md` |
 | 2026-12-02 | 실행 원장 짝(`feat/srv-req-066-collector-run`) — `SyncMarketData.ts` 코인 5분봉 따라잡기 끝에 `reportRun`(남음 · 봉) — 동작 변경 0. 근거 `SRV-REQ-066` |
+| 2026-12-02 | 파일만 걸침(`SRV-REQ-072` 코인 기사 종목 태그 · 매체 RSS 제목) — 빈 날 메우기 저장도 정기 수집과 같은 태그(`RefillNewsGap` 넷째 인자) — 시험은 태그를 그대로 넘기는 가짜로 |

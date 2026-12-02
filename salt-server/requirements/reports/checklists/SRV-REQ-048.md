@@ -244,3 +244,9 @@
 - 미검증: 없음(이 몫 안)
 
 - 2026-11-26 — 코치 포트 파일에 해설 스냅샷 `listDaily` · `prune(…, historyDays)` 추가(`SRV-REQ-063`) — identity 와 무관, 파일 머리 주인이라 기록
+
+## 2026-12-02 코인 기사 종목 태그 · 매체 RSS 제목(SRV-REQ-072)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 걸친 변경 | 충족 | `composition.ts` — `CoinNameAdapter` 조립(뉴스 태그 · 매체 RSS 제목이 같은 사전) · `AiTitleAdapter` 인자 · `npm test` 2,087 통과 · 판단과 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md` |

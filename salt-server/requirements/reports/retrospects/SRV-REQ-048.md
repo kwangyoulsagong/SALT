@@ -150,3 +150,8 @@
 - **Action**: 없음(이 몫 안)
 
 - 2026-11-26 — 코치 포트 파일에 해설 스냅샷 `listDaily` · `prune(…, historyDays)` 추가(`SRV-REQ-063`) — identity 와 무관, 파일 머리 주인이라 기록
+
+## 2026-12-02 코인 기사 종목 태그 · 매체 RSS 제목(SRV-REQ-072)
+
+- 파일만 걸침 — 판단은 `salt-server/requirements/reports/retrospects/SRV-REQ-072.md`
+- **Action**: 없음(이 몫 안)
