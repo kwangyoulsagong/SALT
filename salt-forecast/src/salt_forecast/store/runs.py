@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import zlib
-from collections.abc import Generator
+from collections.abc import Generator, Sequence
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -11,6 +11,7 @@ from typing import Any
 from sqlalchemy import Engine, insert, text, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 
+from salt_forecast.domain.source_status import SourceResult, source_result
 from salt_forecast.store.tables import job_run, source_status
 
 
@@ -54,15 +55,26 @@ def finish_run(engine: Engine, run_id: int, *, ok: bool, rows: int | None = None
 
 
 def mark_source(engine: Engine, source: str, *, ok: bool, error: str | None = None) -> None:
+    """성공이면 `last_success_at` + `last_error` = 이번 회차 메모(부분 실패 문구, 깨끗하면 비움). 실패면 시각 + 오류.
+
+    판정(`ok` · 문구)은 `domain.source_status.source_result` 한 곳 — 항목을 세는 작업은 `mark_attempts` 로 부른다.
+    """
     now = datetime.now(UTC)
-    values: dict[str, Any] = {"source": source}
-    values.update({"last_success_at": now} if ok else {"last_failure_at": now, "last_error": error})
+    values: dict[str, Any] = {"source": source, "last_error": error}
+    values.update({"last_success_at": now} if ok else {"last_failure_at": now})
     stmt = pg_insert(source_status).values(**values)
     stmt = stmt.on_conflict_do_update(
         index_elements=["source"], set_={k: v for k, v in values.items() if k != "source"}
     )
     with engine.begin() as conn:
         conn.execute(stmt)
+
+
+def mark_attempts(engine: Engine, source: str, *, attempted: int, failed: Sequence[str]) -> SourceResult:
+    """항목 단위 수집 — 전부 실패했을 때만 실패로 적는다(FC-REQ-030 FR-3)."""
+    res = source_result(attempted, failed)
+    mark_source(engine, source, ok=res.ok, error=res.error)
+    return res
 
 
 def close_interrupted(engine: Engine, job: str, older_than_hours: int = 6) -> int:

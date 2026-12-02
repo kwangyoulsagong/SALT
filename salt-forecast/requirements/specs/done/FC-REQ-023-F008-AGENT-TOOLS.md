@@ -40,3 +40,4 @@ Python 상시 서버를 띄우지 않는다. 이 REQ 의 forecast 몫은 **도�
 | 2026-10-30 | 신규(to-do) |
 | 2026-11-18 | **구현**(`feat/fc-req-023-agent-tools` · 루트 `requirements/specs/done/F008-O3-agent-tools-slice.md`) — to-do → in-progress. FR-1 · 2 정정(함수 · 반응 인자 · 출처) · FR-6 기준 더함(운영 해설 대비). 예측 몫: O2 관문 표 쓰기 · 도구 계약 시험(누수 1,000회 · 관문 · 백필 공시 · 허브 성능). 서버 몫 `SRV-REQ-059` · DDL `DB-REQ-045` |
 | 2026-11-18 | **done** — FR-6 판정: 켜지 않음. 원인 분리에서 도구 사실을 더한 해설이 더하지 않은 해설에 10:6 으로 졌다(평가자 셋). 계약 · 측정 경로는 남긴다. 루트 `requirements/specs/done/F008-O3-agent-tools-slice.md` |
+| 2026-12-02 | 허브 성능 시험(계약 시험 `test_neighbors_on_hub_assets_stay_fast`)이 데이터가 늘며 깨짐 → `FC-REQ-031` 로 고침(`get_neighbors` 계약 함수 본문만 · 열 · 결과 같음, `DB-REQ-048`). 시험을 `f_neighbors` 로 넓힘 |

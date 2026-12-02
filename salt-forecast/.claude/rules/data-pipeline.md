@@ -30,6 +30,9 @@ class DartBuybackSource(Source):
 - 재시도: 429 · 5xx · 연결 오류만, 지수 백오프 + 지터, 최대 3회. 4xx 는 재시도하지 않는다.
 - 소스별 요청 간격(pacer)을 둔다. 무료 API 한도를 `security-sources.md` 표에 적고 그 80% 로 설정.
 - 부분 실패: 종목 하나 실패가 작업 전체를 죽이지 않는다. 실패 목록을 `job_run` 에 기록.
+- `source_status` 는 **전부 실패했을 때만 실패**다 — 항목을 세는 작업은 `store.runs.mark_attempts`(판정 `domain/source_status`).
+  부분 실패는 성공 시각 + `last_error` "부분 실패 n/m", 깨끗한 성공은 `last_error` 비움. `ok=not failed` 로 적으면 항목 하나에
+  `last_success_at` 이 영영 빈다(바이낸스 · 데이터랩, `FC-REQ-030`)
 
 ## 4. 신선도
 

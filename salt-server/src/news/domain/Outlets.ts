@@ -6,6 +6,7 @@
  * 막힌 매체도 목록에 남긴다 — 덮임률 리포트가 "막혀서 못 덮는 몫"을 따로 센다(FR-6).
  *
  * `aliases` = 우리 원장이 그 매체를 부르는 이름들: 국내 시황 제목의 제공처 이름(KIS) · 구글 뉴스 제목 꼬리(" - 매체") · 코인 원장 `source`.
+ * **이름이 같아도 같은 원천이 아니다** — 여러 매체 기사 · 자동 속보를 한 이름으로 섞어 내는 제공처는 매체가 아니라 `AGGREGATE_SOURCES` 에 둔다(`SRV-REQ-070`).
  */
 
 /** AI 경로 본문이 어디서 왔나 — `portal` 행은 AI 가 읽지 않는다(`isAiReadable`) */
@@ -35,7 +36,7 @@ const KR_BLOCKED_ROBOTS = "robots — AI 봇(ClaudeBot · GPTBot 등) 전부 막
 export const OUTLETS: readonly OutletDef[] = [
   // ── 국내 — 켜짐(약관에 자동 수집 · AI 금지 명시 없음, 2026-11-14 원문 확인)
   {
-    id: "infostock", name: "인포스탁데일리", market: "kr", aliases: ["인포스탁", "인포스탁데일리"],
+    id: "infostock", name: "인포스탁데일리", market: "kr", aliases: ["인포스탁데일리"],
     feeds: ["https://www.infostockdaily.co.kr/rss/allArticle.xml"], via: "rss_direct",
     terms: { verdict: "ok", note: "service.html · copy.html — 일반 저작권 조항뿐, 자동 수집 · AI 금지 없음", checkedOn: "2026-11-14" },
   },
@@ -100,6 +101,58 @@ export const OUTLETS: readonly OutletDef[] = [
   { id: "blockchaintoday", name: "블록체인투데이", market: "coin", aliases: ["블록체인투데이"], feeds: [], via: "rss_direct",
     terms: { verdict: "blocks", note: KR_BLOCKED_ROBOTS, checkedOn: "2026-11-14" } },
 ];
+
+/**
+ * 모음 원천(`SRV-REQ-070`) — 한 제공처 이름 아래 매체 기사 일부와 매체 RSS 에 영영 나오지 않는 자동 항목(순위표 · VI 발동 · 공시 요약 ·
+ * 모닝 브리핑 · 다른 매체 기사)을 섞어 낸다. 이름표로 매체에 묶지 않고, **후보 매체 RSS 에서 같은 기사가 나올 때만** 그 매체 행이 된다.
+ * 못 찾으면 매체 없음(`outlet_id` 비움) — 켜진 매체 덮임률의 분모에 들지 않는다.
+ *
+ * 근거(2026-12-02 실측): KIS 제공처 '인포스탁'(코드 7)은 하루 500~900건, 인포스탁데일리 RSS 는 하루 약 20건. 14일 동안 이어진 92건은
+ * 전부 RSS 와 같은 제목이었고(잇기 판정 그대로), 나머지 6,354건은 RSS 에 없었다. 제공처 코드 · 분류 코드로는 둘을 가를 수 없다(둘 다 7 · 01/02).
+ */
+export interface AggregateSourceDef {
+  id: string;
+  name: string;
+  market: "kr" | "coin";
+  /** 원장이 부르는 이름 — 매체 `aliases` 와 겹치면 안 된다(시험이 본다) */
+  aliases: string[];
+  /** 같은 기사를 찾아볼 매체(그 RSS) */
+  outletIds: string[];
+  note: string;
+}
+
+export const AGGREGATE_SOURCES: readonly AggregateSourceDef[] = [
+  {
+    id: "kis_infostock", name: "인포스탁(KIS 제공처)", market: "kr", aliases: ["인포스탁"], outletIds: ["infostock"],
+    note: "KIS 국내 시황 제공처 7 — 인포스탁데일리 기사(하루 약 10~15건)와 자동 속보 · 공시 요약 · 다른 매체 기사가 섞인다",
+  },
+];
+
+/** 제목의 원천 — 매체 하나 · 모음(후보 매체들) · 모름 */
+export type TitleSource =
+  | { kind: "outlet"; outlet: OutletDef }
+  | { kind: "aggregate"; source: AggregateSourceDef; outlets: OutletDef[] }
+  | { kind: "unknown" };
+
+/** 원장 이름 → 원천. 매체 이름이 먼저고, 모음 원천 이름은 매체 목록에 없을 때만(겹치면 목록이 틀린 것) */
+export const titleSourceResolver = (
+  outlets: readonly OutletDef[],
+  aggregates: readonly AggregateSourceDef[] = AGGREGATE_SOURCES,
+): ((name: string | null) => TitleSource) => {
+  const byAlias = outletByAlias(outlets);
+  const byId = new Map(outlets.map((o) => [o.id, o]));
+  const byAggregate = new Map<string, AggregateSourceDef>();
+  for (const a of aggregates) for (const n of a.aliases) byAggregate.set(n.toLowerCase(), a);
+  return (name) => {
+    if (!name) return { kind: "unknown" };
+    const key = name.toLowerCase();
+    const outlet = byAlias.get(key);
+    if (outlet) return { kind: "outlet", outlet };
+    const source = byAggregate.get(key);
+    if (source) return { kind: "aggregate", source, outlets: source.outletIds.flatMap((id) => byId.get(id) ?? []) };
+    return { kind: "unknown" };
+  };
+};
 
 /** 이름 → 매체. 같은 이름이 두 매체에 있으면 목록이 틀린 것(시험이 본다) */
 export const outletByAlias = (outlets: readonly OutletDef[]): Map<string, OutletDef> => {

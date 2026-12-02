@@ -1,0 +1,6 @@
+prereg_key,universe,target,rebalance_at,week_end,status,returns,strategy_log_return,btc_log_return,cost,recorded_at
+target-weight@2,core,0.1,2026-11-23 09:00:00+09,2026-11-30 09:00:00+09,missing_bar,{},,,,2026-12-01 08:34:30.318788+09
+target-weight@2,core,0.15,2026-11-23 09:00:00+09,2026-11-30 09:00:00+09,missing_bar,{},,,,2026-12-01 08:34:30.318788+09
+target-weight@2,core,0.2,2026-11-23 09:00:00+09,2026-11-30 09:00:00+09,missing_bar,{},,,,2026-12-01 08:34:30.318788+09
+target-weight@2,core,0.3,2026-11-23 09:00:00+09,2026-11-30 09:00:00+09,missing_bar,{},,,,2026-12-01 08:34:30.318788+09
+target-weight@2,core,0.5,2026-11-23 09:00:00+09,2026-11-30 09:00:00+09,missing_bar,{},,,,2026-12-01 08:34:30.318788+09

@@ -20,7 +20,7 @@ from salt_forecast.ingest.upbit import Pacer as UpbitPacer
 from salt_forecast.ingest.upbit import UpbitDaily
 from salt_forecast.jobs._common import base_parser, logger, parse_as_of, run_job, symbols_arg
 from salt_forecast.store.db import engine
-from salt_forecast.store.runs import mark_source
+from salt_forecast.store.runs import mark_attempts, mark_source
 from salt_forecast.store.series import SeriesPoint, points_by_series, upsert_points
 
 JOB = "ingest_search"
@@ -48,6 +48,7 @@ def main(argv: list[str] | None = None) -> int:
         failed: list[str] = []
         unlinked: list[str] = []
         requests = 0
+        auth_failed = False
         total = 0
         with httpx.Client(headers={"User-Agent": "salt-forecast/0.1"}) as client:
             names = UpbitDaily(client, cfg.upbit_base_url, UpbitPacer(cfg.upbit_requests_per_second)).krw_market_names()
@@ -74,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
                     failed.append(market)
                     log.warning("요청 실패", extra={"fields": {"job": JOB, "symbol": market, "error": str(e)}})
                     if not e.retryable and ("401" in str(e) or "403" in str(e)):
+                        auth_failed = True
                         break  # 키 · 권한 문제 — 나머지 종목도 같다
                     continue
                 new = chain_link(stored, fresh) if stored else fresh
@@ -86,7 +88,10 @@ def main(argv: list[str] | None = None) -> int:
                 ]
                 total += len(pts) if args.dry_run else upsert_points(eng, pts)
         if not args.dry_run:
-            mark_source(eng, dl.SOURCE, ok=not failed, error=", ".join(failed[:10]) if failed else None)
+            if auth_failed:  # 키 · 권한 — 앞 종목이 받혔어도 나머지는 시도조차 못 했다. 전체 실패
+                mark_source(eng, dl.SOURCE, ok=False, error=f"키 · 권한 실패: {failed[-1]}")
+            else:  # 전부 실패했을 때만 실패(FC-REQ-030 FR-3)
+                mark_attempts(eng, dl.SOURCE, attempted=requests, failed=failed)
         log.info(
             "수집",
             extra={

@@ -35,3 +35,8 @@
 ## 2026-11-19 F003 v2 순서 1 짝
 
 - 다른 기능이 이 파일을 지나갔다. Action 없음
+
+## 2026-12-02 FC-REQ-030 걸침
+
+- 파일만 걸침 — 판단 · 실수는 `salt-forecast/requirements/reports/retrospects/FC-REQ-030.md`
+- **Action**: 없음(이 몫 안)

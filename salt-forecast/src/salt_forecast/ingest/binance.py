@@ -64,6 +64,23 @@ class Binance:
             if s.get("contractType") == "PERPETUAL" and s.get("quoteAsset") == "USDT" and s.get("status") == "TRADING"
         }
 
+    def spot_bases(self) -> set[str]:
+        """현물 USDT 로 지금 거래되는 종목. 선물에만 있는 종목(AKT · ARX · BSV …)에 현물 일봉을 물으면 400 이다 —
+        매일 234 중 44 가 그랬다(FC-REQ-030). `symbolStatus=TRADING` 으로 응답을 18MB → 2.6MB 로 줄이고,
+        거르기는 여기서 한 번 더."""
+        info = get_json(
+            self.client,
+            f"{self.spot}/api/v3/exchangeInfo",
+            {"symbolStatus": "TRADING", "showPermissionSets": "false"},
+            self.pacer,
+            label="spotExchangeInfo",
+        )
+        return {
+            str(s["baseAsset"])
+            for s in info["symbols"]
+            if s.get("quoteAsset") == "USDT" and s.get("status") == "TRADING" and s.get("isSpotTradingAllowed", True)
+        }
+
     def open_interest(self, base: str, now: datetime) -> Iterator[SeriesPoint]:
         """최근 30일 1시간 스냅샷(USD 가치)."""
         start = now - OI_HISTORY + timedelta(hours=1)

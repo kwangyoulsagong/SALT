@@ -1,0 +1,41 @@
+{
+  "timezone": "UTC",
+  "serverTime": 1796173261702,
+  "symbols": [
+    {
+      "symbol": "BTCUSDT",
+      "status": "TRADING",
+      "contractType": "PERPETUAL",
+      "baseAsset": "BTC",
+      "quoteAsset": "USDT"
+    },
+    {
+      "symbol": "ETHUSDT",
+      "status": "TRADING",
+      "contractType": "PERPETUAL",
+      "baseAsset": "ETH",
+      "quoteAsset": "USDT"
+    },
+    {
+      "symbol": "AKTUSDT",
+      "status": "TRADING",
+      "contractType": "PERPETUAL",
+      "baseAsset": "AKT",
+      "quoteAsset": "USDT"
+    },
+    {
+      "symbol": "BSVUSDT",
+      "status": "TRADING",
+      "contractType": "PERPETUAL",
+      "baseAsset": "BSV",
+      "quoteAsset": "USDT"
+    },
+    {
+      "symbol": "ARXUSDT",
+      "status": "TRADING",
+      "contractType": "PERPETUAL",
+      "baseAsset": "ARX",
+      "quoteAsset": "USDT"
+    }
+  ]
+}
