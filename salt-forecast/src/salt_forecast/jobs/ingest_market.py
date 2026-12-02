@@ -24,7 +24,7 @@ from salt_forecast.store.db import engine
 from salt_forecast.store.market_warning import insert_snapshot
 from salt_forecast.store.personal_projection import kr_cpi_releases
 from salt_forecast.store.prices import Bar, latest_open, symbols, upsert_bars
-from salt_forecast.store.runs import mark_source
+from salt_forecast.store.runs import mark_attempts
 from salt_forecast.store.series import SeriesPoint, latest_observed, replace_series, upsert_points
 
 JOB = "ingest_market"
@@ -70,6 +70,7 @@ def main(argv: list[str] | None = None) -> int:
             return save_bars(d.bar for d in ds) + save_points(d.taker_buy_ratio for d in ds if d.taker_buy_ratio)
 
         def guarded(source: str, label: str, fn: Callable[[], int]) -> int:
+            attempts[source] = attempts.get(source, 0) + 1
             try:
                 return fn()
             except SourceError as e:
@@ -80,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
                 return 0
 
         failed: dict[str, list[str]] = {}
+        attempts: dict[str, int] = {}
         with httpx.Client(headers={"Accept": "application/json"}) as client:
             if "binance" in only:
                 api = binance.Binance(
@@ -220,8 +222,8 @@ def main(argv: list[str] | None = None) -> int:
                         )
         if not args.dry_run:
             for source in only:
-                errs = failed.get(source)
-                mark_source(eng, source, ok=not errs, error=", ".join(errs[:10]) if errs else None)
+                # 전부 실패했을 때만 실패 — 항목 하나 때문에 소스 전체가 '성공 기록 없음'이 되지 않게(FC-REQ-030 FR-3)
+                mark_attempts(eng, source, attempted=attempts.get(source, 0), failed=failed.get(source, []))
         log.info("수집", extra={"fields": {"job": JOB, "failed": {k: v[:10] for k, v in failed.items()}}})
         return total
 
