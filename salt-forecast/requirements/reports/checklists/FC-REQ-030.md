@@ -47,3 +47,11 @@ DELETE FROM forecast.source_status WHERE source = 'kis_hourly';
 -- (선택) 수집을 끈 데이터랩 행 — 모니터 F2 에서 빼려면
 -- DELETE FROM forecast.source_status WHERE source = 'naver_datalab';
 ```
+
+## 2026-12-02 사용자 승인 뒤 DB 정리 · 실회차
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 지우기 전 백업 | 6행 | `salt-forecast/reports/ledger-fix-2026-12-02-target-weight-outcome.csv`(5) · `…-source-status-kis-hourly.csv`(1) |
+| 삭제 | 충족 | 사용자 "다해줘" — outcome 11-23 `missing_bar` 5행 · `source_status` kis_hourly 1행. 뒤 조회 0 · 0 |
+| `target_weight_live` 실회차(실행 트리 · 옛 코드) | 통과 | rows 15 — 11-23 결과 5행 `late`(0.1 → −0.00661 … 0.5 → −0.03347, 읽기 전용 재계산과 같음) · 11-30 비중 5행. 이 브랜치의 가드는 같은 일이 다시 박히지 않게 하는 몫 |
