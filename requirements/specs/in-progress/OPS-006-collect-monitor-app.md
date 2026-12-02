@@ -198,3 +198,4 @@ UX 는 그라파나 패턴을 빌린다: Stat + 스파크라인, Status history(
 | 2026-12-02 | to-do → in-progress — 구현(`feat/ops-006-collect-monitor`). `ops/collect-monitor/` 판정 · 목록 59줄 · 신호 SQL · 로그 꼬리 · JSONL 이력 · 알림 · 화면 · `salt.sh` 연결 · 읽기 전용 역할. 시험 21(경계 · 헛돌기 · 억제 · 실 DB 계획 · UTC · 쓰기 거부). 구현 메모 표에 스펙과 다르게 정한 것. 첫 알림 = 예측 F1 · F2 · F3 중단(기존 결함) |
 | 2026-12-02 | 검증 보강 — 변이 17/17(첫 판 15 → 경계 시험 2) · 로딩 · 실패 화면(route) · 소비처 · **D5 결함 고침**(작업당 30회 원장으로 1시간을 세 매분 작업이 반만 잡힘 → `ledger_hour.sql`). 시험 24 |
 | 2026-12-02 | F2 판정을 원천별로(`fix/ops-006-source-status-rule`) — 조사 결과 `kis_hourly` 는 11-16 시제품의 죽은 줄 · `naver_datalab` 은 수집 꺼짐(FC-REQ-017 결정) · `binance` 는 부분 실패를 전체 실패로 적는 예측 기록 결함(`FC-REQ-030`). 규칙: 실패가 성공보다 나중이면 중단 · 원천별 문턱(`sourceWarnMin`) · 폐기 · 꺼짐은 뺌. 시험 25 |
+| 2026-12-02 | C9 코인 시장 심리 줄(서버 `crypto-sentiment-refresh` — `SRV-REQ-069`, 문턱 130분) · "주인 없는 표" 줄 지움(`market_sentiments` 에 정기 계산이 생김). 실측: 16:26~16:30 맥 수면 → 깬 직후 10분은 C9 가 중단 대신 지연(깬 직후 유예가 실제로 동작) |

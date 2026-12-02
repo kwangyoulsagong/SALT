@@ -50,7 +50,6 @@ export const createMonitor = ({ db, history, list, io, notify = null, clock = Da
     const sigs = {};
     if (!dbDown) {
       for (const c of list.collectors) for (const n of sqlNames(c)) if (!sigs[n]) sigs[n] = await querySql(n, !!c.signal.heavy, now);
-      if (!sigs.orphan) sigs.orphan = await querySql("orphan", true, now);
     }
 
     // 3) launchd · 실행 트리(10분)
@@ -192,7 +191,6 @@ export const createMonitor = ({ db, history, list, io, notify = null, clock = Da
         kisBad: kisRow?.state === "warn" || kisRow?.state === "crit",
         runTree: rows.find((r) => r.id === "P11")?.detail ?? "?",
       },
-      orphan: orphanOf(sigs.orphan),
       queries: Object.fromEntries([...cache].map(([k, v]) => [k, { ms: v.ms ?? null, error: v.error ?? null, at: v.at }])),
       fired,
     };
@@ -310,10 +308,4 @@ const judgeBackfillRow = (row, c, s, sigs, runs, now, ctx, hist) => {
   const merged = [...hist, ...points].sort((a, b) => a.t - b.t);
   const j = judgeBackfill(c, { pos, target, start, points: merged, runs: runs.map((r) => ({ t: r.t, status: r.status })) }, now, ctx);
   Object.assign(row, j, { pos, target, detail, lastAt: runs.at(-1)?.t ?? null });
-};
-
-const orphanOf = (q) => {
-  const r = first(q);
-  if (!r) return null;
-  return { table: "market_sentiments", lastAt: toMs(r.last_at), rows: r.total, note: "11-16 뒤 쓰는 곳 없음 — 폐기 또는 재연결(서버 REQ)" };
 };

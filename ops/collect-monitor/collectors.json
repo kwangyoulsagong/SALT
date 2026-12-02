@@ -39,6 +39,8 @@
     { "id": "C7", "group": "coin", "name": "추적 목록 스냅샷", "procs": ["server"], "signal": { "sql": "c7", "ledger": ["universe-snapshot"] }, "calendar": "crypto24", "periodMin": 1440, "warnMin": 1560, "critMin": 2880 },
     { "id": "C8", "group": "coin", "name": "마켓 목록", "procs": ["server"], "signal": { "ledger": ["market-sync"] }, "calendar": "crypto24", "periodMin": 360, "warnMin": 420 },
 
+    { "id": "C9", "group": "coin", "name": "코인 시장 심리", "procs": ["server"], "signal": { "sql": "c9", "ledger": ["crypto-sentiment-refresh"] }, "calendar": "crypto24", "periodMin": 60, "warnMin": 130, "todo": "매시 :07 판단 대상마다 — 120분 넘으면 코치가 재료로 안 쓴다" },
+
     { "id": "K1", "group": "kr", "name": "국내 현재가", "procs": ["server"], "kis": true, "signal": { "sql": "k1", "ledger": ["kr-quote-poll"] }, "calendar": "krx_session", "periodMin": 1, "warnMin": 5 },
     { "id": "K2", "group": "kr", "name": "국내 지수 · 분 기록", "procs": ["server"], "kis": true, "signal": { "sql": "k2" }, "calendar": "krx_session", "periodMin": 1, "warnMin": 5 },
     { "id": "K3", "group": "kr", "name": "VI · 시장 조치", "procs": ["server"], "kis": true, "signal": { "ledger": ["kr-quote-poll"], "detail": "k3" }, "calendar": "krx_session", "periodMin": 1, "warnMin": 10, "todo": "행은 VI 가 걸릴 때만 생긴다 — 하트비트는 현재가 폴링 원장" },
