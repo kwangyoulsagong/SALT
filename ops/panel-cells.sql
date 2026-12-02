@@ -1,4 +1,5 @@
 -- 패널 칸 채움 점검(OPS-004) — 마지막 실측 회차(`panel_cell_check`, 하루 두 번 서버 워커)만 읽는다. 읽기 전용 · 표 하나 · 5초 안.
+-- 문턱 :panel_stale_h · :body_target_pct 는 ops/collect-monitor/collectors.json 한 곳(OPS-006 — cli.mjs psql-vars).
 -- 줄 = 이름 | 코인 | 국내. 칸마다 "지금 n · 평소 n · 대체 n · 결함 n", 결함 > 0 이면 앞에 ✗ (FR-1).
 -- 회사 사정은 추출 사실(DART 공시 · 켜진 매체 본문 — F017 v4 2b · 2c)이 없는 종목이면 결함 — 숨기지 않는다.
 with last as (select max(run_at) as at from panel_cell_check),
@@ -24,7 +25,7 @@ select * from (
 select 0 as k, '마지막 실측',
        coalesce(to_char((select at from last) at time zone 'utc' at time zone 'Asia/Seoul', 'MM-DD HH24:MI'), '없음'),
        case when (select at from last) is null then '✗ 실측 없음'
-            when (select at from last) < now() at time zone 'utc' - interval '26 hours' then '✗ 26시간 넘게 안 돎'
+            when (select at from last) < now() at time zone 'utc' - make_interval(hours => :panel_stale_h) then '✗ ' || :panel_stale_h || '시간 넘게 안 돎'
             else 'ok ' || (select count(distinct symbol) from cur) || '종목' end
 union all
 select ord, label, max(v) filter (where market = 'crypto'), max(v) filter (where market = 'kr')
@@ -70,7 +71,7 @@ select 22, '본문 덮임', cov.coin, cov.kr from (
   fmt as (
     select market,
            case when n = 0 then '? 제목 0'
-                else (case when allowed_n = 0 or allowed_c * 100 < allowed_n * 90 then '✗ ' else 'ok ' end)
+                else (case when allowed_n = 0 or allowed_c * 100 < allowed_n * :body_target_pct then '✗ ' else 'ok ' end)
                      || round(c * 100.0 / n) || '% · 허용 ' || coalesce(round(allowed_c * 100.0 / nullif(allowed_n, 0)) || '%', '-')
                      || ' · 막힘 ' || round(blocked_n * 100.0 / n) || '%' end as v
       from agg)

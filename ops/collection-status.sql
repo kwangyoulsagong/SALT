@@ -1,5 +1,6 @@
 -- 수집 점검 쿼리(OPS-003) — `ops/salt.sh status` 가 부른다. 읽기 전용 · 줄마다 (이름 | 코인 | 국내).
--- 변수 :kr_top_n = KIS_UNIVERSE_TOP_N. 결함 주입 시험은 BEGIN … 이 파일 … ROLLBACK 으로 한다(ops/collection-status.test.sh)
+-- 변수 :kr_top_n = KIS_UNIVERSE_TOP_N · 문턱 :crypto_stale_min · :kr_stale_min · :fill_lag_min · :kr_min_bars 는 ops/collect-monitor/collectors.json 한 곳(OPS-006 —
+-- `node ops/collect-monitor/src/cli.mjs psql-vars` 가 -v 로 넘긴다). 결함 주입 시험은 BEGIN … 이 파일 … ROLLBACK 으로 한다(ops/collection-status.test.sh)
     with now_kst as (select (now() at time zone 'Asia/Seoul') t),
     kr_open as (select extract(isodow from t) between 1 and 5 and t::time between '09:05' and '15:30' o from now_kst),
     top50 as (select symbol from market_assets where asset_type='crypto' and is_active order by trade_value_24h desc nulls last limit 50),
@@ -21,11 +22,11 @@
                   (select max(timestamp) from technical_indicators t where t.symbol=u.symbol and t.timeframe='m5') m5,
                   (select count(*) from price_history p where p.symbol=u.symbol and p.timeframe='1d') n1d from uni u)
     select '5분봉 마지막',
-      (select case when max(l.ts) < now() at time zone 'utc' - interval '15 minutes' then '✗' else 'ok' end || ' ' ||
+      (select case when max(l.ts) < now() at time zone 'utc' - make_interval(mins => :crypto_stale_min) then '✗' else 'ok' end || ' ' ||
               round(extract(epoch from now() at time zone 'utc' - max(l.ts))/60) || '분 전'
          from top50 t cross join lateral (select max(timestamp) ts from price_history p where p.symbol=t.symbol and p.timeframe='5m') l),
       (select case when not (select o from kr_open) then '· 장 밖'
-                   when max(l.ts) < now() at time zone 'utc' - interval '15 minutes' then '✗ ' || round(extract(epoch from now() at time zone 'utc' - max(l.ts))/60) || '분 전'
+                   when max(l.ts) < now() at time zone 'utc' - make_interval(mins => :kr_stale_min) then '✗ ' || round(extract(epoch from now() at time zone 'utc' - max(l.ts))/60) || '분 전'
                    else 'ok ' || round(extract(epoch from now() at time zone 'utc' - max(l.ts))/60) || '분 전' end
          from uni u cross join lateral (select max(timestamp) ts from price_history p where p.symbol=u.symbol and p.timeframe='5m') l)
     union all
@@ -34,8 +35,8 @@
       (select case when count(*) filter (where t.symbol in (select symbol from top50)) > 0 then '✗' else 'ok' end
               || ' 위치 밀림 상위50 ' || count(*) filter (where t.symbol in (select symbol from top50)) || ' · 전체 ' || count(*)
          from market_assets t left join price_fill_mark m on m.asset_type='crypto' and m.symbol=t.symbol and m.timeframe='5m'
-         where t.asset_type='crypto' and t.is_active and (m.filled_through is null or m.filled_through < now() - interval '20 minutes')),
-      (select case when count(*) > 0 then '✗' else 'ok' end || ' 지난 5개장일 (종목, 날) 70봉 미만 ' || count(*) from kr_cov where n < 70)
+         where t.asset_type='crypto' and t.is_active and (m.filled_through is null or m.filled_through < now() - make_interval(mins => :fill_lag_min))),
+      (select case when count(*) > 0 then '✗' else 'ok' end || ' 지난 5개장일 (종목, 날) ' || :kr_min_bars || '봉 미만 ' || count(*) from kr_cov where n < :kr_min_bars)
     union all
     select '지표 없음 · 묵음',
       (select case when count(*) > 0 then '✗' else 'ok' end || ' 일봉 15+ 인데 d1 RSI 없음 ' || count(*) from d1 where n1d >= 15 and rsi is null),

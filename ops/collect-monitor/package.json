@@ -1,0 +1,15 @@
+{
+  "name": "salt-collect-monitor",
+  "private": true,
+  "description": "수집 모니터 (OPS-006) — 서비스 밖 로컬 앱. 서비스 영역 코드를 import 하지 않는다",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "test": "node --test test/*.test.mjs",
+    "status": "node src/cli.mjs status"
+  },
+  "dependencies": {
+    "pg": "^8.13.1"
+  }
+}

@@ -6,10 +6,12 @@ ROOT=${0:A:h:h}
 url=$(sed -n 's/^DATABASE_URL="\{0,1\}\([^"?]*\).*/\1/p' "$ROOT/salt-server/.env" | head -1)
 n=$(sed -n 's/^KIS_UNIVERSE_TOP_N=\([0-9]*\).*/\1/p' "$ROOT/salt-server/.env" | head -1); n=${n:-50}
 fail=0
+# 문턱은 수집 모니터 목록 한 곳(OPS-006)
+VARS=(${=$(node "$ROOT/ops/collect-monitor/src/cli.mjs" psql-vars)})
 
 run() { # $1 이름  $2 주입 SQL  $3 기대 줄(정규식)  $4 칸(2 코인 · 3 국내)  $5 기대 표시(ok|✗)
   local out
-  out=$(psql "$url" -At -F '|' -v kr_top_n="$n" -v ON_ERROR_STOP=1 <<SQL 2>&1
+  out=$(psql "$url" -At -F '|' $VARS -v kr_top_n="$n" -v ON_ERROR_STOP=1 <<SQL 2>&1
 BEGIN;
 $2
 \i $ROOT/ops/collection-status.sql
