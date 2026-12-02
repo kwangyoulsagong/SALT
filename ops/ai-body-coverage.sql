@@ -18,7 +18,7 @@ select t.market, t.name || coalesce(' → ' || b.outlet_id, '') as outlet,
        case when b.outlet_id is null then '목록 없음' when o.enabled then '켜짐'
             when o.terms_verdict = 'blocks' then '약관 막힘' else 'robots ' || o.robots_verdict end as verdict,
        count(*) as titles,
-       count(*) filter (where exists (select 1 from news_ai_body s where s.item_url = b.item_url and s.status = 'ok' and s.fetched_at <= b.title_published_at + interval '1 hour')) as covered_1h,
+       count(*) filter (where ((b.status = 'ok' and b.fetched_at <= b.title_published_at + interval '1 hour') or exists (select 1 from news_ai_body s where s.item_url = b.item_url and s.status = 'ok' and s.fetched_at <= b.title_published_at + interval '1 hour'))) as covered_1h,
        string_agg(distinct coalesce(b.status, '미판정'), ',') as statuses
   from titles t left join news_ai_body b on b.key = t.key left join news_outlet o on o.id = b.outlet_id
  group by 1, 2, 3

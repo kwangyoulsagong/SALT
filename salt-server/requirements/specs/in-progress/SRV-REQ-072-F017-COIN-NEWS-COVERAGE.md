@@ -58,3 +58,4 @@ source: "사용자 2026-12-02 \"베스트케이스로 · 결함 다 고치고 �
 | 날짜 | 변경 |
 |---|---|
 | 2026-12-02 | 신규 in-progress(`fix/srv-req-072-coin-news-coverage`) — 원인 넷 실측 · FR-1~5 done. 루트 `requirements/specs/in-progress/F017-coin-news-coverage-slice.md`. 짝(파일만) `DB-REQ-033` · `SRV-REQ-006` · `048` · `053` · `054` · `055` · `057` · `058` · `OPS-004` |
+| 2026-12-02 | 통합 검증에서 찾은 결함 고침 — 덮임을 "같은 원문 주소의 다른 행"으로만 세어 원문 주소가 빈 행은 자기 행이 받아도 0% 였다(`ops/panel-cells.test.sh` 본문 덮임 1시간 안 · 모음 두 줄 실패 — 구현 때 이 시험을 안 돌렸다). 판정 = 자기 행이 1시간 안 **또는** 같은 주소 다른 행. 세 곳(panel-cells · ai-body-coverage · 모니터 n6) |

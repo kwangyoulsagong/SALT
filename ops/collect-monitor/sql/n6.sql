@@ -10,7 +10,7 @@ titles as (
   union all
   select 'coin:' || a.id from news_articles a, win
    where a.published_at >= (win.lo at time zone 'utc') and a.published_at < (win.hi at time zone 'utc') and cardinality(a.symbols) between 1 and 2),
-on_ as (select exists (select 1 from news_ai_body s where s.item_url = b.item_url and s.status = 'ok' and s.fetched_at <= b.title_published_at + interval '1 hour') as covered from titles t join news_ai_body b on b.key = t.key join news_outlet o on o.id = b.outlet_id where o.enabled)
+on_ as (select ((b.status = 'ok' and b.fetched_at <= b.title_published_at + interval '1 hour') or exists (select 1 from news_ai_body s where s.item_url = b.item_url and s.status = 'ok' and s.fetched_at <= b.title_published_at + interval '1 hour')) as covered from titles t join news_ai_body b on b.key = t.key join news_outlet o on o.id = b.outlet_id where o.enabled)
 select now() as last_at,
        case when count(*) = 0 then null else count(*) filter (where covered)::float / count(*) end as value,
        '켜진 매체 1시간 안 ' || count(*) filter (where covered) || '/' || count(*) || ' (24시간)' as detail

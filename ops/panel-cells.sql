@@ -62,7 +62,7 @@ select 22, '본문 덮임', cov.coin, cov.kr from (
        and cardinality(a.symbols) between 1 and 2),
   joined as (
     select t.market, b.status, o.enabled,
-           exists (select 1 from news_ai_body s where s.item_url = b.item_url and s.status = 'ok' and s.fetched_at <= b.title_published_at + interval '1 hour') as covered
+           ((b.status = 'ok' and b.fetched_at <= b.title_published_at + interval '1 hour') or exists (select 1 from news_ai_body s where s.item_url = b.item_url and s.status = 'ok' and s.fetched_at <= b.title_published_at + interval '1 hour')) as covered
       from titles t left join news_ai_body b on b.key = t.key left join news_outlet o on o.id = b.outlet_id),
   agg as (
     select market, count(*) as n, count(*) filter (where covered) as c,
