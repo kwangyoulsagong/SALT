@@ -460,7 +460,8 @@ case "${1:-status}" in
       else say "  $name — launchd 에 없다. 'ops/salt.sh up' 먼저"; fi
     done ;;
   logs)
-    valid "${2:-}"; tail -n 50 -f "${LOG[$2]}" ;;
+    # -F — 서버 · 뉴스 · BFF 로그는 오늘 날짜 파일의 링크라 자정에 바뀐다(OPS-007). -f 는 어제 파일에 머문다
+    valid "${2:-}"; tail -n 50 -F "${LOG[$2]}" ;;
   plist)
     valid "${2:-}"; is_dev "$2" && { say "$2 은 launchd 가 아니다(dev)"; exit 2; }
     write_plist "$2" /dev/stdout ;;
