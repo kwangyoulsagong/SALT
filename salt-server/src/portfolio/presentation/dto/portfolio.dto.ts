@@ -1,5 +1,13 @@
 import { z } from 'zod';
 
+import { livePriceRowBase } from '../../../shared/presentation/livePriceBatch';
+
+/**
+ * BFF 보유 평가 갱신 행(`POST /api/portfolio/internal/update-prices`) — 관심 목록 시세 반영과 같은 경계(`SRV-REQ-067`).
+ * 가격이 양의 유한수가 아닌 행은 건너뛴다 — `null` 가격으로 평가금이 0 이 되거나 배치가 깨지지 않게
+ */
+export const holdingPriceRowSchema = livePriceRowBase;
+
 export const createTransactionSchema = z.object({
   // 주지 않으면 코인 — 기존 호출 그대로(F011 슬라이스 3b). 국내 주식 코드 형식 · 마스터 확인은 유스케이스
   assetType: z.enum(['crypto', 'kr_stock']).optional().default('crypto'),

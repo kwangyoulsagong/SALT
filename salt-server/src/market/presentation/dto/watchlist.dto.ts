@@ -1,5 +1,7 @@
 import { z } from "zod";
 
+import { livePriceRowBase } from "../../../shared/presentation/livePriceBatch";
+
 /**
  * 관심 목록 DTO. **Zod 는 `presentation` 에만 있다** — `domain` 이 zod 를 import 하면
  * 훅이 막는다 (`server-architecture.md` §3).
@@ -31,5 +33,13 @@ export const queryWatchlistSchema = z.object({
   limit: z.string().transform(Number).optional(),
 });
 
-export type AddToWatchlistDto = z.infer<typeof addToWatchlistSchema>;
+/**
+ * BFF 시세 반영 행(`POST /api/investment/internal/update-prices`) — 경계 규칙은 `shared/presentation/livePriceBatch`(`SRV-REQ-067`).
+ * 체결 전 신규 상장 코인은 가격 · 변동률이 `null` 로 온다 — 그 행만 건너뛴다
+ */
+export const watchlistPriceRowSchema = livePriceRowBase.extend({
+  priceChange24h: z.number().finite(),
+});
+
+export type AddToWatchlistDto =z.infer<typeof addToWatchlistSchema>;
 export type QueryWatchlistDto = z.infer<typeof queryWatchlistSchema>;
