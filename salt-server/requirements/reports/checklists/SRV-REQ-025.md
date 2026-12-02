@@ -582,3 +582,7 @@ Swagger `failOnErrors` 생성 — `/api/ai-coach/explain` 파라미터 `X-Salt-C
 - [x] 시세 등락 기준 바로잡기(`fix/crypto-change-basis`, `SRV-REQ-061` · `FE-REQ-075`)가 걸침 — 업비트 등락 · 고저는 당일(오전 9시) 전일 종가 대비라 "24시간" 이름표 · 프롬프트 줄 · 주석을 "전일 대비 · 당일"로. 값 · 계약 필드 이름 변화 0 — 확인은 `salt-server` 짝 REQ 체크리스트(`SRV-REQ-061` · `FE-REQ-075`)
 
 - 2026-11-26 — 해설 사실에 근거 '최근 흐름'(닫힌 일봉) 추가 — 서버가 조립하는 원칙 그대로(`SRV-REQ-063` FR-2)
+
+## 2026-12-02 SRV-REQ-072 걸침
+
+- 상한 값만 바뀜 — 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md`(경계 690 · 720 · 780)
