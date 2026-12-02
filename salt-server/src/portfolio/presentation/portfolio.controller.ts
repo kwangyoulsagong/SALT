@@ -1,8 +1,10 @@
 import { NextFunction, Request, Response } from "express";
 
+import { partitionLivePrices } from "../../shared/presentation/livePriceBatch";
 import { ResponseUtil } from "../../shared/presentation/ResponseUtil";
 import type { PortfolioUseCases } from "../application/api";
 import {
+  holdingPriceRowSchema,
   createTransactionSchema,
   positionFlowQuerySchema,
   queryHoldingsSchema,
@@ -199,9 +201,12 @@ export class PortfolioController {
     next: NextFunction
   ) => {
     try {
-      await this.useCases.updateHoldingPrices.execute(req.body.priceData);
+      // 값이 숫자가 아닌 행은 건너뛰고 나머지를 반영한다(SRV-REQ-067 — 관심 목록 시세 반영과 같은 경계)
+      const { rows, skipped } = partitionLivePrices(req.body?.priceData, holdingPriceRowSchema, "holdings");
+      await this.useCases.updateHoldingPrices.execute(rows);
       return ResponseUtil.success(res, {
         message: "Prices updated successfully",
+        skipped,
       });
     } catch (error) {
       next(error);

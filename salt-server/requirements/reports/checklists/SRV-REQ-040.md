@@ -653,3 +653,9 @@
 - `SyncKrStock.ts` 전 종목 일봉 · 5분봉 보정 · 큰 백필 건너뜀에 `reportRun`(남음 · 봉 · 시세 창) 한 줄씩 — 동작 변경 0. 서버 시험 2046 통과
 - 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: `salt-server/requirements/reports/checklists/SRV-REQ-066.md`
+
+## 2026-12-02 KIS 한도(`SRV-REQ-071`)
+
+- KIS 한도 짝(`fix/srv-req-071-kis-rate-limit`) — `SyncKrStock.ts` `KIS 10분` 줄 끝에 감속 창을 켰을 때만 ` · 간격 N.NNs`. 기본 줄 무변경. 근거 `SRV-REQ-071`
+- 서버 시험 2,061 통과 · 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-071.md`

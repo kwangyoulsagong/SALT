@@ -83,3 +83,5 @@ source: pm/requirements/specs/in-progress/FEATURE-015-shell-home-onboarding.md
 | 2026-11-26 | S4a 파일만 걸침 — identity 요청 제한 부품을 support 로 옮김(FixedWindowLimit · @Qualifier). 이 REQ 의 동작 변경 0. 루트 `requirements/specs/in-progress/MONEY-S4a-portfolio-plan-slice.md` |
 | 2026-11-26 | 코치 포트 파일에 해설 스냅샷 `listDaily` · `prune(…, historyDays)` 추가(`SRV-REQ-063`) — identity 와 무관, 파일 머리 주인이라 기록 |
 | 2026-12-02 | 파일만 걸침(`SRV-REQ-072` 코인 기사 종목 태그 · 매체 RSS 제목) — `composition.ts` — `CoinNameAdapter` 조립(뉴스 태그 · 매체 RSS 제목이 같은 사전) · `AiTitleAdapter` 인자 |
+| 2026-12-02 | `composition.ts`(머리 주인) KIS 클라이언트에 `adaptivePacing: env.KIS_ADAPTIVE_PACING`(`SRV-REQ-071`, 기본 off) — identity 와 무관, 파일 머리 주인이라 기록 |
+| 2026-12-02 | 코인 판단 입력 셋 짝(`fix/srv-req-067-069-coin-judgment-inputs`) — 이 REQ 머리의 `salt-server/src/composition.ts` 에 market 조립에 `judgment`(코인 유니버스 · 심리 최대 나이 · 국면 기준 심볼) 설정 한 덩어리(`SRV-REQ-068` · `069`) — identity 와 무관, 파일 머리 주인이라 기록. 이 REQ 의 동작 변경 0. 루트 `requirements/specs/in-progress/F010-coin-judgment-inputs-slice.md` |

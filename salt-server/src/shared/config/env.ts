@@ -53,6 +53,12 @@ const envSchema = z.object({
    * 2 → 초과 2.6% · 폴링 112건, 1 → 초과 0 · 폴링이 매분 밀림. 초과는 줄지만 받는 양이 줄어 무제한을 둔다 — 실 키에서 다시 잰다
    */
   KIS_MAX_IN_FLIGHT: z.preprocess((v) => (v === "" ? undefined : v), z.coerce.number().int().positive().max(20).optional()),
+  /**
+   * KIS 초과 뒤 감속 창(`SRV-REQ-071`) — `window` 면 초과가 몰린 구간만 간격을 2배로 넓혔다가 약 10건에 걸쳐 설정값으로 돌아온다.
+   * 기본 `off`(지금과 같다): 재생 시뮬레이션에서 초과 ≤ 1% 를 받는 양을 안 깎고 내는 안이 모형마다 달라(spec 결정 표) 실측으로 정한다.
+   * 켜면 `KIS 10분` 줄 끝에 지금 간격이 붙는다
+   */
+  KIS_ADAPTIVE_PACING: z.enum(["off", "window"]).default("off"),
   KIS_UNIVERSE_TOP_N: z.coerce.number().int().min(0).max(200).default(50),
   /**
    * 시간외 단일가 수집(F011 FR-27 · `SRV-REQ-040` FR-52)을 돌릴지. 기본 끔 — 앱 키가 모의투자용이라 KIS 가 시간외 단일가를
@@ -146,6 +152,25 @@ const envSchema = z.object({
    * 낮추면 이미 넘은 사용자의 관심 종목을 지우지 않고 새 등록만 막는다(FR-85)
    */
   TRACKED_ASSET_LIMIT: z.coerce.number().int().positive().default(10),
+  /**
+   * 코인 판단 대상 고정 유니버스(`SRV-REQ-068`) — 그날(UTC) 처음 고른 **거래대금 상위 N**(일봉 `CRYPTO_JUDGMENT_MIN_DAILY_BARS` 이상)을
+   * 관심 · 보유와 합쳐 판단 원장 · 스냅샷 · 심리 계산 대상으로 쓴다. 관심 · 보유만 보던 때 둘 다 비자 원장 코인 행이 11-20 뒤로 0 이었다.
+   * 30 = `rule-ic@1` 사전등록의 업비트 체결 대리 유니버스(거래대금 상위 30) · 라이브 IC 의 날짜당 최소 20 종목보다 크게. 0 이면 끔(관심 · 보유만)
+   */
+  CRYPTO_JUDGMENT_UNIVERSE_TOP_N: z.coerce.number().int().min(0).max(100).default(30),
+  /** 유니버스에 드는 최소 일봉 수 — `rule-ic@1` 의 "상장 60일이 지난 종목"(`salt-forecast` `MIN_AGE_DAYS`)과 같은 문턱 */
+  CRYPTO_JUDGMENT_MIN_DAILY_BARS: z.coerce.number().int().min(1).max(400).default(60),
+  /** 코인 판단 유니버스에서 빼는 종목(쉼표) — 스테이블코인. 가격이 묶여 판단 · 심리가 뜻이 없다(`SRV-REQ-068`, 2026-12-02) */
+  CRYPTO_JUDGMENT_EXCLUDE: z
+    .string()
+    .default("USDT,USDC,USDS,USDE,DAI,FDUSD,TUSD,PYUSD,USD1")
+    .transform((v) => v.split(",").map((s) => s.trim().toUpperCase()).filter(Boolean)),
+  /**
+   * 저장된 시장 심리를 판단 재료로 쓰는 최대 나이(분, `SRV-REQ-069`). 넘으면 **없는 재료**(`missing: sentiment`) — 옛 값을 쓰지 않는다.
+   * 심리는 매시 계산하니(`crypto-sentiment-refresh`) 120 = 한 회차를 놓쳐도 이어지고 두 회차를 놓치면 빈다. 정기 계산도 이보다
+   * 오래된 저장 시세로는 계산하지 않는다
+   */
+  SENTIMENT_MAX_AGE_MINUTES: z.coerce.number().int().min(10).max(1440).default(120),
   /**
    * 포트폴리오 리스크 레이더(F006 G절 FR-73 · `SRV-REQ-028` FR-82) — 축 정의 · 상한은 여기 한 곳(코드 상수 0).
    * 점수는 0~100. 집중도 · 뉴스는 % 그대로, 변동성 · 낙폭은 "만점 기준" 대비. 상한 = 그 점수 이상이면 넘음.

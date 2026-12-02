@@ -1,4 +1,6 @@
+import json
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import httpx
 import respx
@@ -7,6 +9,7 @@ from salt_forecast.ingest import binance, defillama, fear_greed, fred
 from salt_forecast.ingest.http import Pacer
 
 NOW = datetime(2026, 9, 23, 6, 0, tzinfo=UTC)
+FIX = Path(__file__).parent / "fixtures" / "binance"
 
 
 @respx.mock
@@ -121,6 +124,26 @@ def test_binance_spot_drops_open_bar_and_oi_lag() -> None:
     assert closed.taker_buy_ratio.series_id == "taker_buy_ratio:BTC"
     assert next(d for d in bars if not d.bar.volume).taker_buy_ratio is None  # 거래량 0 은 비율 없음(0 이 아니다)
     assert len(oi) == 1  # 2분 전 스냅샷은 공개 지연(5분) 전이라 아직 없다
+
+
+@respx.mock
+def test_binance_spot_bases_exclude_perp_only_and_non_trading() -> None:
+    """FC-REQ-030 FR-5 — 선물에만 있는 종목(AKT · ARX · BSV)에 현물 일봉을 물으면 400. 녹화 응답(필요한 칸만 남김)."""
+    spot = json.loads((FIX / "spot_exchange_info.json").read_text())
+    fut = json.loads((FIX / "futures_exchange_info.json").read_text())
+    spot_route = respx.get("https://api.binance.com/api/v3/exchangeInfo").mock(
+        return_value=httpx.Response(200, json=spot)
+    )
+    respx.get("https://fapi.binance.com/fapi/v1/exchangeInfo").mock(return_value=httpx.Response(200, json=fut))
+    with httpx.Client() as c:
+        api = binance.Binance(c, "https://fapi.binance.com", "https://api.binance.com", Pacer(1000))
+        spot_ok = api.spot_bases()
+        perp = api.perpetual_bases()
+    # USDT 호가 · 거래 중만 — ETHBTC(BTC 호가) · BTCUSDC · BCCUSDT(BREAK)는 이름이 겹쳐도 판정에 안 들어간다
+    assert spot_ok == {"BTC", "ETH", "XRP"}
+    assert spot_route.calls.last.request.url.params["symbolStatus"] == "TRADING"
+    assert perp == {"BTC", "ETH", "AKT", "BSV", "ARX"}
+    assert perp & spot_ok == {"BTC", "ETH"}  # 현물 일봉을 묻는 종목 — 선물 전용 셋은 빠진다
 
 
 @respx.mock

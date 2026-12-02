@@ -100,3 +100,8 @@
 | 항목 | 결과 | 근거 |
 |---|---|---|
 | 걸친 변경 | 충족 | **FR-3 확장** — 켜진 코인 매체 RSS 항목도 제목(`coin:rss:` · `AiTitleAdapter`) · **사실 추출은 원문 주소당 한 번**(겹친 주소 57곳 · 사실 695건) · RSS 행은 원장 제목 뒤 · **FR-6 셈** = 이어진 주소 본문 1시간 안(`ai-body-coverage.sql`). 토큰포스트 지연 원인 = 구글 뉴스가 늦게 싣는다(우리 RSS +11분 · 구글 +611분, 7일 중앙) · `npm test` 2,087 통과 · 판단과 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md` |
+## 2026-12-02 — KIS '인포스탁' 모음 원천(`SRV-REQ-070`)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 위 2a 표 '인포스탁 제목 잇기' 줄 | 닫음 | 덮임 리포트가 그 몫을 켜진 매체로 세던 것을 고침 — `salt-server/requirements/reports/checklists/SRV-REQ-070.md` |

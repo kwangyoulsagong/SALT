@@ -1,0 +1,48 @@
+{
+  "timezone": "UTC",
+  "serverTime": 1796195375614,
+  "symbols": [
+    {
+      "symbol": "BTCUSDT",
+      "status": "TRADING",
+      "baseAsset": "BTC",
+      "quoteAsset": "USDT",
+      "isSpotTradingAllowed": true
+    },
+    {
+      "symbol": "ETHUSDT",
+      "status": "TRADING",
+      "baseAsset": "ETH",
+      "quoteAsset": "USDT",
+      "isSpotTradingAllowed": true
+    },
+    {
+      "symbol": "XRPUSDT",
+      "status": "TRADING",
+      "baseAsset": "XRP",
+      "quoteAsset": "USDT",
+      "isSpotTradingAllowed": true
+    },
+    {
+      "symbol": "ETHBTC",
+      "status": "TRADING",
+      "baseAsset": "ETH",
+      "quoteAsset": "BTC",
+      "isSpotTradingAllowed": true
+    },
+    {
+      "symbol": "BTCUSDC",
+      "status": "TRADING",
+      "baseAsset": "BTC",
+      "quoteAsset": "USDC",
+      "isSpotTradingAllowed": true
+    },
+    {
+      "symbol": "BCCUSDT",
+      "status": "BREAK",
+      "baseAsset": "BCC",
+      "quoteAsset": "USDT",
+      "isSpotTradingAllowed": true
+    }
+  ]
+}

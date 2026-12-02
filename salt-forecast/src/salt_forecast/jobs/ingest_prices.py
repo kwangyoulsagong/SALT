@@ -19,7 +19,7 @@ from salt_forecast.ingest.upbit import FIVE, HOUR, INTERVAL, SOURCE, Pacer, Sour
 from salt_forecast.jobs._common import base_parser, logger, parse_as_of, run_job, symbols_arg
 from salt_forecast.store.db import engine
 from salt_forecast.store.prices import Bar, earliest_open, latest_open, upsert_bars
-from salt_forecast.store.runs import mark_source
+from salt_forecast.store.runs import mark_attempts
 
 JOB = "ingest_prices"
 
@@ -71,12 +71,7 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     total += len(bars)
             if not args.dry_run:
-                mark_source(
-                    eng,
-                    SOURCE,
-                    ok=not failed or len(failed) < len(symbols),
-                    error=f"{len(failed)}종목 실패" if failed else None,
-                )
+                mark_attempts(eng, SOURCE, attempted=len(symbols), failed=failed)
             log.info(
                 "수집",
                 extra={"fields": {"job": job, "symbols": len(symbols), "failed": failed[:20], "at": datetime.now(UTC)}},

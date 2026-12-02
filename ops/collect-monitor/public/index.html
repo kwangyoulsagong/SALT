@@ -155,7 +155,7 @@ function render(){
   const D=[["F3","예측 점검 ops_check"],["F1","예측 작업"],["F2","예측 원천 source_status"],["D1","3종 결함"],["D2","패널 칸 결함"],["N6","본문 덮임(켜진 매체)"],["W1","BFF 시세 워커 실패 줄"],["K13","KIS 한도"]];
   $("defs").innerHTML=D.map(([id,label])=>{const x=by(id);const val=id==="N6"&&x.value!=null?`${Math.round(x.value*100)}%`:id==="K13"&&x.value!=null?`${x.value.toFixed(1)}%`:x.value??"—";
     return`<div class="def" data-id="${id}"><div>${esc(label)}<small>${esc(x.cause?`원인: ${x.cause}`:x.detail||x.note||"")}</small></div><span class="v k-${KC[x.state]||"unk"}">${esc(val)}</span></div>`}).join("")
-    +(snap.orphan?`<div class="def"><div>주인 없는 표 ${esc(snap.orphan.table)}<small>마지막 ${kst(snap.orphan.lastAt)} · ${esc(snap.orphan.note)}</small></div><span class="v k-warn">${esc(ago(snap.orphan.lastAt))}</span></div>`:"");
+;
   $("stat").innerHTML=[["뉴스 받음",by("N1").total],["국내 제목(오늘)",by("K10").total],["대형 체결",by("C5").total],["프로그램 매매 행",by("K4").total]].map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b??"—")}</b></div>`).join("");
   const slow=Object.entries(snap.queries).filter(([,v])=>v.error||v.ms>1000);
   $("foot").textContent=`판정 · 문턱: ops/collect-monitor/collectors.json · src/judge.mjs — 읽기 전용 역할 collect_monitor_ro(UTC) · 이력 data/ 30일.`+(slow.length?` 느리거나 실패한 쿼리: ${slow.map(([k,v])=>`${k} ${v.error||v.ms+"ms"}`).join(", ")}`:"");

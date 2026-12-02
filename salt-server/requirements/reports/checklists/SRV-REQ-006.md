@@ -756,3 +756,8 @@ FK 자체는 고치지 않았다. 선택지가 셋이고 **전부 이 REQ 밖**�
 | 항목 | 결과 | 근거 |
 |---|---|---|
 | 걸친 변경 | 충족 | `news/application/__tests__/news.test.ts` — 조립에 `coinNames` · `CrawlNews` 저장 직전 태그 시험 하나 · `npm test` 2,087 통과 · 판단과 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md` |
+## 2026-12-02 KIS 한도(`SRV-REQ-071`)
+
+- `pacer.ts` — 초과 신호 `slowDown(startedAt)`(마지막 감속 뒤에 나간 호출만 새 신호) · 선택 `adaptive`(감속 창, `SRV-REQ-071`). `adaptive` 를 안 주면 간격 · 우선순위 · 나이 들이기 · 쉬기 · 동시 상한 그대로(기존 시험 그대로 통과) · Upbit 무변경
+- 서버 시험 2,061 통과 · 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-071.md`

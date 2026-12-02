@@ -126,3 +126,4 @@ source: pm/requirements/specs/in-progress/FEATURE-016-why-moved.md
 | 2026-12-01 | 국내 제목 구멍(`fix/kr-news-title-gap`, `SRV-REQ-064`) — 매분 수집이 못 닿고 멈추면 구간을 적고(`krNewsGapAfterPoll`) `FillKrNewsTitleGaps` 가 메운다. `KR_NEWS_MAX_PAGES` 의 "그 앞은 버린다" 정정(1년 표본 뒤로 버린 구간은 결함) |
 | 2026-12-02 | 1년 제목 백필 헛돌기(`fix/kr-news-backfill-floor`, `SRV-REQ-065`) — 원천이 시각 `000000` 을 그날 맨 끝으로 읽어 자정에서 위치가 저녁으로 되돌아갔다. 쪽 입력은 `krNewsPageCursor`(자정 → 전날 235959) 한 곳 · 백필 위치는 뒤로만 |
 | 2026-12-02 | 실행 원장 짝(`feat/srv-req-066-collector-run`) — `SyncKrMoveSources.ts` 제목 1년 백필 끝에 `reportRun`(위치 전 · 후 · 새 건수) — 동작 변경 0. 근거 `SRV-REQ-066` |
+| 2026-12-02 | KIS 한도 짝(`fix/srv-req-071-kis-rate-limit`) — `KisClient.ts` 가 새 초과 신호일 때만 쉬고 쉬기를 늘림 · 감속 창 스위치(기본 꺼짐). 등락 원천 동작 무변경. 근거 `SRV-REQ-071` |

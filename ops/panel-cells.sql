@@ -48,6 +48,7 @@ union all
 -- FR-6 — AI 경로 본문 덮임(SRV-REQ-058 FR-6). 지난 24시간(1시간 전까지) 종목에 묶인 제목 중 1시간 안에 본문이 생긴 비율.
 -- 앞 숫자 = 제목 전체 기준 · '허용' = 약관 · robots 가 허락한 매체 제목만(목표 90% — 미만 ✗) · '막힘' = 매체가 막아 못 덮는 몫
 -- 덮음 = 그 제목이 이어진 원문 주소의 본문이 게시 1시간 안에 있다 — 어느 행이 받았든(SRV-REQ-072: 매체 RSS 항목 행이 원장 제목보다 먼저 받는다)
+-- '모음' = 모음 원천(KIS '인포스탁' 등) 제목 중 어느 매체 RSS 에도 없는 몫(매체 없이 unmatched — SRV-REQ-070). 매체가 아니라 허용 분모 밖
 -- 매체별 · 빠진 매체 상위는 ops/ai-body-coverage.sql
 select 22, '본문 덮임', cov.coin, cov.kr from (
   with win as (select now() - interval '25 hours' as lo, now() - interval '1 hour' as hi),
@@ -61,20 +62,21 @@ select 22, '본문 덮임', cov.coin, cov.kr from (
      where a.published_at >= (win.lo at time zone 'utc') and a.published_at < (win.hi at time zone 'utc')
        and cardinality(a.symbols) between 1 and 2),
   joined as (
-    select t.market, b.status, o.enabled,
+    select t.market, b.status, o.enabled, (b.status = 'unmatched' and b.outlet_id is null) as aggregate_miss,
            ((b.status = 'ok' and b.fetched_at <= b.title_published_at + interval '1 hour') or exists (select 1 from news_ai_body s where s.item_url = b.item_url and s.status = 'ok' and s.fetched_at <= b.title_published_at + interval '1 hour')) as covered
       from titles t left join news_ai_body b on b.key = t.key left join news_outlet o on o.id = b.outlet_id),
   agg as (
     select market, count(*) as n, count(*) filter (where covered) as c,
            count(*) filter (where enabled) as allowed_n, count(*) filter (where enabled and covered) as allowed_c,
-           count(*) filter (where status = 'blocked' or enabled is false) as blocked_n
+           count(*) filter (where status = 'blocked' or enabled is false) as blocked_n,
+           count(*) filter (where aggregate_miss) as aggregate_n
       from joined group by market),
   fmt as (
     select market,
            case when n = 0 then '? 제목 0'
                 else (case when allowed_n = 0 or allowed_c * 100 < allowed_n * :body_target_pct then '✗ ' else 'ok ' end)
                      || round(c * 100.0 / n) || '% · 허용 ' || coalesce(round(allowed_c * 100.0 / nullif(allowed_n, 0)) || '%', '-')
-                     || ' · 막힘 ' || round(blocked_n * 100.0 / n) || '%' end as v
+                     || ' · 막힘 ' || round(blocked_n * 100.0 / n) || '%' || ' · 모음 ' || round(aggregate_n * 100.0 / n) || '%' end as v
       from agg)
   select coalesce((select v from fmt where market = 'coin'), '? 제목 0') as coin,
          coalesce((select v from fmt where market = 'kr'), '? 제목 0') as kr

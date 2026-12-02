@@ -19,7 +19,7 @@ from salt_forecast.jobs._common import base_parser, logger, parse_as_of, run_job
 from salt_forecast.store.db import engine
 from salt_forecast.store.prices import symbols as bar_symbols
 from salt_forecast.store.prices import top_by_value
-from salt_forecast.store.runs import mark_source
+from salt_forecast.store.runs import mark_attempts
 from salt_forecast.store.series import SeriesPoint, observed_days, upsert_points
 
 JOB = "backfill_whale"
@@ -56,6 +56,7 @@ def main(argv: list[str] | None = None) -> int:
 
         total = 0
         failed: list[str] = []
+        attempted = 0
         with (
             httpx.Client(headers={"User-Agent": "salt-forecast"}) as client,
             ThreadPoolExecutor(max_workers=args.workers) as pool,
@@ -72,6 +73,7 @@ def main(argv: list[str] | None = None) -> int:
 
             for i, day in enumerate(days, 1):
                 todo = [b for b in bases if (b, day) not in done]
+                attempted += len(todo)
                 results = list(pool.map(one, todo, [day] * len(todo)))
                 pts = [pt for r in results if r for pt in r]
                 total += len(pts) if args.dry_run else upsert_points(eng, pts)
@@ -81,7 +83,7 @@ def main(argv: list[str] | None = None) -> int:
                         extra={"fields": {"job": JOB, "day": day, "done": i, "of": len(days), "rows": total}},
                     )
         if not args.dry_run:
-            mark_source(eng, binance_dumps.SOURCE, ok=not failed, error=f"{len(failed)}건 실패" if failed else None)
+            mark_attempts(eng, binance_dumps.SOURCE, attempted=attempted, failed=failed)
         log.info("수집", extra={"fields": {"job": JOB, "failed": failed[:20], "at": datetime.now(UTC)}})
         return total
 

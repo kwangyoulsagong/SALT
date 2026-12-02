@@ -165,6 +165,14 @@ const DEFAULT_REQUESTS_PER_SECOND = 3;
 const COOLDOWN_BASE_MS = 1_000;
 const COOLDOWN_MAX_MS = 8_000;
 
+/**
+ * 초과 뒤 감속 창(`KIS_ADAPTIVE_PACING=window`, `SRV-REQ-071`) — 새 초과 신호에 간격을 2배로, 출발마다 기본 간격의 1/10 씩 되돌린다
+ * (약 10건 · 15초 뒤 설정값). 초과는 몰려 온다 — 첫 재시도(1.5 ~ 2.5초 뒤)가 또 초과할 확률 7.8% 로 기저(1.65%)의 약 4배(11-16 ~ 11-20).
+ * 몰린 구간만 느리게 지나가 뒤따르는 초과를 덜어 낸다. **기본은 꺼짐** — 재생 시뮬레이션에서 모형 셋 중 둘(`second` · `busy`)은
+ * 포화 받는 양 −3 ~ −5% 에 초과 0.9 ~ 1.05%, `inflight` 모형에선 2.2%(못 미침)라 켤지는 실측으로 정한다(spec 결정 표)
+ */
+export const KIS_ADAPTIVE_WINDOW = { slowdown: 2, recoverStarts: 10 } as const;
+
 /** 만료 10분 전이면 새로 받는다(FR-2) */
 const TOKEN_REFRESH_MARGIN_MS = 10 * 60_000;
 
@@ -198,6 +206,8 @@ export interface KisClientOptions {
   requestsPerSecond?: number;
   /** 동시에 응답을 기다리는 호출 상한(`KIS_MAX_IN_FLIGHT`) — 없으면 무제한 */
   maxInFlight?: number;
+  /** 초과 뒤 감속 창(`KIS_ADAPTIVE_PACING`) — 없으면 고정 간격 */
+  adaptivePacing?: "off" | "window";
   now?: () => Date;
 }
 
@@ -206,6 +216,7 @@ export class KisClient
 {
   private readonly http;
   private readonly pacer: RatePacer;
+  private readonly adaptive: boolean;
   private readonly now: () => Date;
   /** 같은 프로세스에서 발급이 겹치지 않게 — 동시에 만료를 본 호출이 둘이어도 발급은 한 번 */
   private issuing: Promise<string> | null = null;
@@ -225,7 +236,12 @@ export class KisClient
     const byTr = this.metrics;
     this.metrics = {};
     const today = kstDateOf(this.now());
-    return { byTr, tokensIssuedToday: this.tokenIssues.date === today ? this.tokenIssues.count : 0 };
+    return {
+      byTr,
+      tokensIssuedToday: this.tokenIssues.date === today ? this.tokenIssues.count : 0,
+      // 감속 창을 켰을 때만 — 꺼져 있으면 늘 설정값이라 줄만 길어진다
+      pacingIntervalMs: this.adaptive ? this.pacer.intervalMs() : undefined,
+    };
   }
 
   private record(trId: string, outcome: "ok" | "fail" | "rate") {
@@ -254,9 +270,20 @@ export class KisClient
 
   constructor(private readonly options: KisClientOptions) {
     this.http = createHttpClient({ baseURL: options.baseUrl, timeoutMs: 10_000 });
+    const perSecond = options.requestsPerSecond ?? DEFAULT_REQUESTS_PER_SECOND;
+    const baseIntervalMs = 1_000 / perSecond;
+    this.adaptive = options.adaptivePacing === "window";
     this.pacer = createRatePacer({
-      perSecond: options.requestsPerSecond ?? DEFAULT_REQUESTS_PER_SECOND,
+      perSecond,
       maxInFlight: options.maxInFlight,
+      // 켜면 설정값은 상한이 된다 — 초과가 몰린 구간만 느리게, 조용하면 다시 설정값으로(`SRV-REQ-071`)
+      adaptive: this.adaptive
+        ? {
+            maxIntervalMs: baseIntervalMs * KIS_ADAPTIVE_WINDOW.slowdown,
+            increaseFactor: KIS_ADAPTIVE_WINDOW.slowdown,
+            recoverMsPerStart: baseIntervalMs / KIS_ADAPTIVE_WINDOW.recoverStarts,
+          }
+        : undefined,
     });
     this.now = options.now ?? (() => new Date());
   }
@@ -734,7 +761,7 @@ export class KisClient
     trCont: "" | "N"
   ): Promise<{ body: any; trCont: string }> {
     // 쉬기는 페이서가 한다(`pauseUntil`) — 출발한 호출 안에서 기다리면 쉬기가 끝날 때 줄이 한꺼번에 나간다
-    return this.pacer.run(async () => {
+    return this.pacer.run(async (startedAt) => {
       try {
         const response = await this.http.get(path, {
           params,
@@ -759,7 +786,9 @@ export class KisClient
       } catch (error) {
         const sanitized = this.sanitize(trId, error);
         this.record(trId, sanitized.msgCode === RATE_LIMITED ? "rate" : "fail");
-        if (sanitized.msgCode === RATE_LIMITED) {
+        // 새 신호일 때만 쉬고 · 쉬기를 늘린다 — 감속 전에 이미 떠 있던 호출(동시 2 ~ 3건)의 초과로 쉬기를 1 → 2 → 4초로
+        // 키우면 그동안 한도가 빈다. 같은 판정이 페이서 간격을 넓힌다(`SRV-REQ-071`)
+        if (sanitized.msgCode === RATE_LIMITED && this.pacer.slowDown(startedAt)) {
           this.cooldownUntil = Date.now() + this.cooldownMs;
           this.pacer.pauseUntil(this.cooldownUntil);
           this.cooldownMs = Math.min(this.cooldownMs * 2, COOLDOWN_MAX_MS);

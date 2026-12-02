@@ -567,6 +567,7 @@ export const createInvestmentRouter = (useCases: MarketUseCases): Router => {
    * /api/investment/internal/update-prices:
    *   post:
    *     summary: 관심목록 가격 일괄 업데이트 (내부 API)
+   *     description: 가격(양의 유한수) · 변동률(유한수)이 숫자가 아닌 행(체결 전 신규 상장 등)은 건너뛰고 나머지를 반영한다. 건너뛴 심볼은 `data.skipped`. priceData 가 배열이 아니면 400
    *     tags: [Investment - Internal]
    *     requestBody:
    *       required: true

@@ -185,4 +185,28 @@ describe("CollectAiBodies", () => {
     await h.uc.execute();
     assert.deepEqual(h.robotsCalls, ["https://a.example"]);
   });
+
+  it("KIS '인포스탁' 제목은 모음 원천 — RSS 에 있는 기사만 인포스탁데일리 행, 자동 속보는 매체 없이 (SRV-REQ-070)", async () => {
+    let tick = 0;
+    const article = { title: "LS머트리얼즈, 美 AIDC용 UC 첫 출하…연내 추가 계약 추진", url: "https://infostock.example/n/1", publishedAt: NOW };
+    const late = { title: "키움증권, 벤처펀드 출자 결정…스타트업 투자 확대", url: "https://infostock.example/n/2", publishedAt: NOW };
+    const h = harness({
+      outlets: [ok("infostock", { aliases: ["인포스탁데일리"], feeds: ["https://infostock.example/rss"] })],
+      titles: [
+        t("kr:1", article.title, "인포스탁"),
+        t("kr:2", "코스피 상승률 상위 20종목(직전 30분 기준)", "인포스탁"),
+        t("kr:3", late.title, "인포스탁"),
+      ],
+      feed: () => (tick === 0 ? [article] : [article, late]),
+    });
+    const first = await h.uc.execute();
+    assert.deepEqual([h.rows.get("kr:1")?.status, h.rows.get("kr:1")?.link.outletId], ["ok", "infostock"]);
+    assert.deepEqual([h.rows.get("kr:2")?.status, h.rows.get("kr:2")?.link.outletId], ["unmatched", null]);
+    assert.deepEqual([h.rows.get("kr:3")?.status, h.rows.get("kr:3")?.link.outletId], ["unmatched", null]);
+    assert.equal(first.linked.unmatched, 2);
+    tick = 1; // RSS 가 늦게 실은 기사는 다음 회차에 이어진다
+    await h.uc.execute();
+    assert.deepEqual([h.rows.get("kr:3")?.status, h.rows.get("kr:3")?.link.outletId], ["ok", "infostock"]);
+    assert.deepEqual([h.rows.get("kr:2")?.status, h.rows.get("kr:2")?.link.outletId], ["unmatched", null]);
+  });
 });

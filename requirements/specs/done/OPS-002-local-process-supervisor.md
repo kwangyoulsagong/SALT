@@ -75,3 +75,4 @@ source: 사용자 "전체 서버 다 키는 명령어가 필요하네 이거 보
 | 2026-11-26 | S4a 파일만 걸침 — run-platform.sh PORTFOLIO_DB_PASSWORD. 이 REQ 의 동작 변경 0. 루트 `requirements/specs/in-progress/MONEY-S4a-portfolio-plan-slice.md` |
 | 2026-12-02 | `ops/lib-run.sh` 로그 회전을 날짜 파일 + 링크로(`OPS-007`) — 머리 주석 한 줄. 이 REQ 의 동작(그룹 종료 · 옛 프로세스 정리)은 그대로 |
 | 2026-12-02 | 수집 모니터(`OPS-006`) — `ops/salt.sh` 이름 표에 `collect-monitor`(launchd 상시 · 4090 · health) · `up` 이 읽기 전용 역할을 맞춤 · `status` 의 옛 `latest()` 신선도 줄과 로그 줄(3종 결함 · KIS · 수면)을 모니터 판정으로 바꿈(문턱 한 곳) · `monitor` 명령. 이 REQ 의 동작(기동 · 재기동 · 로그)은 그대로 |
+| 2026-12-02 | 파일만 걸침(`fix/fc-req-030-ledger-pending-bar`, 주인 `FC-REQ-030`) — `salt-forecast/src/salt_forecast/jobs/ingest_prices.py`(머리 주인) — 업비트 원천 상태를 공용 `mark_attempts` 로(판정은 그대로 — 전부 실패일 때만 실패, 문구만 "부분 실패 n/m"). 이어 받기 무변경 |

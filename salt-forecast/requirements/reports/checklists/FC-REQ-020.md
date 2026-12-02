@@ -225,3 +225,9 @@
 
 - 이 REQ 머리 파일을 지나감 — 검증 표는 `FC-REQ-009` 체크리스트(pytest 780 · leakage 53). 평상일 결과 무변경
 - 미충족: 없음(이 REQ 몫)
+
+## 2026-12-02 KIS 한도(`SRV-REQ-071`)
+
+- 서버 `kisClient.test.ts`(머리에 이 REQ 언급)에 초과 신호 시험(`SRV-REQ-071`) — 같이 떠 있던 초과가 쉬기를 키우지 않음 · 감속 창 스위치. 예측 무변경
+- 서버 시험 2,061 통과 · 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-071.md`

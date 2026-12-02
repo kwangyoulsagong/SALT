@@ -77,7 +77,7 @@ source: pm/requirements/specs/in-progress/FEATURE-017-ai-coach-best-case.md (v2 
 
 | 항목 | 사유 | 언제 닫히나 |
 |---|---|---|
-| FR-3 초과 ≤ 1% | 모의 서버가 출발 수 · 동시 수 둘 다로 막음 — 받는 양을 줄이지 않고는 1% 아래로 못 감(측정 셋) | 실 키로 바꾸면 다시 잼(`KIS_MAX_IN_FLIGHT` · 기본값 근거 `env.ts`). 기준을 "받는 양 우선"으로 고칠지 = 이 표의 결정 4 로 대신 |
+| FR-3 초과 ≤ 1% | 모의 서버가 출발 수 · 동시 수 둘 다로 막음 — 받는 양을 줄이지 않고는 1% 아래로 못 감(측정 셋) | 실 키로 바꾸면 다시 잼(`KIS_MAX_IN_FLIGHT` · 기본값 근거 `env.ts`). 기준을 "받는 양 우선"으로 고칠지 = 이 표의 결정 4 로 대신. **2026-12-02 → `SRV-REQ-071` 로 넘김**(원인 · 재생 · 결정 표) |
 | 상태 점검 넷(코인 · 국내 구멍 · 지표 묵음 · 짧은 이력) | `OPS-003` 몫 | 단계 1c 다음 커밋 |
 | FR-8 실 수면 깸 → 메우기 로그(`[news] 빈 날 메우기 끝`) · 실제 저장 수 | 이 브랜치는 뉴스 워커를 재시작하지 않았다(운영 프로세스) | 머지 뒤 `ops/salt.sh restart news` → 다음 밤 수면 뒤 첫 깸 |
 | FR-8 메우기 도중 프로세스 재시작이면 남은 날을 잃을 수 있음 | 기동 신호가 `max(created_at)` 라 정기 회차가 넣은 기사가 덮는다(표를 새로 두지 않은 절충) | 재시작은 손으로만(드묾) — 한 번이라도 생기면 마지막 성공을 표에 두는 마이그레이션(`news_crawl_state`)으로 바꾼다 |
@@ -113,3 +113,4 @@ source: pm/requirements/specs/in-progress/FEATURE-017-ai-coach-best-case.md (v2 
 | 2026-11-18 | F006 포지션 1단계 짝(`feat/f006-position-overview`) — 이 REQ 머리의 `salt-server/src/news/infrastructure/PrismaArticleRepository.ts` 에 `sentimentCounts` 쿼리를 더했다(7일 창 · 1.5ms). 이 REQ 의 동작 변경 0. 루트 `requirements/specs/in-progress/F006-position-overview-slice.md` |
 | 2026-12-02 | 실행 원장 짝(`feat/srv-req-066-collector-run`) — `SyncMarketData.ts` 코인 5분봉 따라잡기 끝에 `reportRun`(남음 · 봉) — 동작 변경 0. 근거 `SRV-REQ-066` |
 | 2026-12-02 | 파일만 걸침(`SRV-REQ-072` 코인 기사 종목 태그 · 매체 RSS 제목) — 빈 날 메우기 저장도 정기 수집과 같은 태그(`RefillNewsGap` 넷째 인자) — 시험은 태그를 그대로 넘기는 가짜로 |
+| 2026-12-02 | FR-3 ≤ 1% 를 `SRV-REQ-071` 로 넘김(`fix/srv-req-071-kis-rate-limit`) — 로그 원인(다른 프로세스 0 · 평균 속도 무관 · 몰림) · 실제 페이서 재생(모형 셋) 결과 받는 양 · 대기를 안 깎는 ≤ 1% 안 없음. 이 REQ 의 `pacer.test.ts`(머리 주인)에 초과 신호 · 감속 창 시험을 더했고 기존 쉬기 · 동시 상한 · 굶는 요청 0 시험은 그대로 |

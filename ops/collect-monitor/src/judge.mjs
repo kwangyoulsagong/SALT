@@ -220,3 +220,32 @@ export const hysteresis = (prev, state) => {
   if (streak >= 2) return { next: { alerted: bad, streak: 0, state }, fire: bad ? "enter" : "leave" };
   return { next: { ...p, streak, state }, fire: null };
 };
+
+/**
+ * 예측 원천(F2) — 원천마다 판정하고 가장 나쁜 것을 줄 상태로. 폐기 · 꺼짐 원천은 세지 않고 따로 적는다.
+ * 실패 중 = 마지막 실패가 마지막 성공보다 나중(성공 기록이 없으면 실패가 있는 한 실패 중) → 중단.
+ * 성공이 원천 문턱(분, 없으면 cfg.warnMin)을 넘으면 지연, 두 배를 넘으면 중단.
+ * rows = [{ source, success: ms|null, failure: ms|null, error }]
+ */
+export const judgeSources = (cfg, rows, now) => {
+  const retired = new Set(cfg.retiredSources ?? []);
+  const disabled = new Set(cfg.disabledSources ?? []);
+  const per = rows
+    .filter((r) => !retired.has(r.source) && !disabled.has(r.source))
+    .map((r) => {
+      const lim = cfg.sourceWarnMin?.[r.source] ?? cfg.warnMin;
+      if (r.failure != null && (r.success == null || r.failure > r.success)) return { ...r, state: "crit", why: `실패 중 — ${r.error ?? ""}`.trim() };
+      if (r.success == null) return { ...r, state: "unk", why: "기록 없음" };
+      const age = (now - r.success) / 60_000;
+      return { ...r, age, state: age > lim * 2 ? "crit" : age > lim ? "warn" : "ok", why: age > lim ? `성공 ${Math.round(age / 60)}시간 전` : "" };
+    });
+  const bad = per.filter((p) => p.state !== "ok").sort((a, b) => RANK[a.state] - RANK[b.state]);
+  const off = [...retired, ...disabled].filter((s) => rows.some((r) => r.source === s));
+  const lastAt = per.filter((p) => p.success != null).reduce((m, p) => Math.min(m, p.success), Infinity);
+  return {
+    state: bad.length ? bad[0].state : per.length ? "ok" : "unk",
+    lastAt: Number.isFinite(lastAt) ? lastAt : null,
+    value: bad.length,
+    detail: `${per.length - bad.length}/${per.length} ok` + (bad.length ? ` · ${bad.slice(0, 4).map((b) => `${b.source} ${b.why}`).join(" · ")}` : "") + (off.length ? ` · 뺌(폐기 · 꺼짐): ${off.join(", ")}` : ""),
+  };
+};

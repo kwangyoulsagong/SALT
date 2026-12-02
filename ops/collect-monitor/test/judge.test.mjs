@@ -188,3 +188,25 @@ test("알림 — 걸린 뒤 쉼 · ? 가 이어져도 회복 알림을 보내지
   }
   assert.equal(st.alerted, true);
 });
+
+test("예측 원천 — 실패는 성공과 견준다 · 폐기 · 꺼짐은 뺀다 · 원천별 문턱", async () => {
+  const { judgeSources } = await import("../src/judge.mjs");
+  const now = k("2026-12-02 16:00");
+  const cfg = { warnMin: 1560, sourceWarnMin: { kis_minutes: 30 }, retiredSources: ["kis_hourly"], disabledSources: ["naver_datalab"] };
+  const r = (source, sMin, fMin, error) => ({ source, success: sMin == null ? null : now - sMin * M, failure: fMin == null ? null : now - fMin * M, error });
+  // 옛 실패 칸이 남아도 그 뒤 성공했으면 정상(fred 11-16 실패 · 오늘 성공)
+  assert.equal(judgeSources(cfg, [r("fred", 60, 16 * 1440)], now).state, "ok");
+  // 성공 기록 없이 실패만 — 실패 중(binance 부분 실패를 전체 실패로 적던 때)
+  assert.equal(judgeSources(cfg, [r("binance", null, 60, "spot:AKT")], now).state, "crit");
+  // 실패가 성공보다 나중
+  assert.equal(judgeSources(cfg, [r("x", 120, 30)], now).state, "crit");
+  // 폐기 · 꺼짐은 판정에서 뺀다
+  const off = judgeSources(cfg, [r("kis_hourly", 16 * 1440, null), r("naver_datalab", null, 16 * 1440, "KRW-META"), r("fred", 60, null)], now);
+  assert.equal(off.state, "ok");
+  assert.match(off.detail, /kis_hourly/);
+  // 원천별 문턱 — 5분 원천은 30분 넘으면 지연, 60분 넘으면 중단
+  assert.equal(judgeSources(cfg, [r("kis_minutes", 31, null)], now).state, "warn");
+  assert.equal(judgeSources(cfg, [r("kis_minutes", 61, null)], now).state, "crit");
+  assert.equal(judgeSources(cfg, [r("fred", 1500, null)], now).state, "ok");
+  assert.equal(judgeSources(cfg, [], now).state, "unk");
+});

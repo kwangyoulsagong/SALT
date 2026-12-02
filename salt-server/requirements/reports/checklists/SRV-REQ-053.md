@@ -403,3 +403,8 @@
 | 항목 | 결과 | 근거 |
 |---|---|---|
 | 걸친 변경 | 충족 | `market/application/api` `cryptoNames()` 하나. 11-14 체크리스트의 "코인 회사 사정 3/100 — 코인 원천 확대는 다음 원천 작업" 원인 절반은 태그였다 → `SRV-REQ-072` · `npm test` 2,087 통과 · 판단과 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md` |
+## 2026-12-02 코인 판단 입력 셋(`fix/srv-req-067-069-coin-judgment-inputs`)
+
+- `salt-server/src/market/application/api/index.ts` — 공개 API `cryptoJudgmentUniverse` · 심리 읽기 신선도(`latestSentiments` · `latestSentiment`) · 유스케이스 `refreshCryptoSentiments` 조립(`SRV-REQ-068` · `069`). 기존 시험 전부 통과(서버 `npm test` 2073 · `lint` · `build` · `test:layer-check`)
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: 주인 체크리스트 `salt-server/requirements/reports/checklists/SRV-REQ-067.md` · `068` · `069`

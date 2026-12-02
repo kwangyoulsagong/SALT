@@ -460,3 +460,6 @@ LLM 해설이 `expectedReturn.lowPercent/highPercent` 를 만든다. 전 영역 
 
 - 파일만 걸침 — 판단은 `salt-server/requirements/reports/retrospects/SRV-REQ-072.md`
 - **Action**: 없음(이 몫 안)
+## 2026-12-02 KIS 한도(`SRV-REQ-071`)
+
+- 다른 기능이 이 파일을 지나갔다 — 이 REQ 의 동작은 바뀌지 않았다. Action 없음

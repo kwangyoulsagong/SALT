@@ -51,7 +51,7 @@ from salt_forecast.store.kr_earnings import load_earnings_filings, save_windows
 from salt_forecast.store.kr_stock import kr_tracked_symbols, krx_closed_dates
 from salt_forecast.store.prices import load_ohlcv_series, top_by_value
 from salt_forecast.store.prices import symbols as price_symbols
-from salt_forecast.store.runs import mark_source
+from salt_forecast.store.runs import mark_attempts
 
 JOB = "events"
 SINCE = date(2021, 1, 1)
@@ -100,13 +100,15 @@ def main(argv: list[str] | None = None) -> int:
         rejected_cpi = 0
 
         if not args.skip_ingest:
-            failed: dict[str, str] = {}
+            failed: dict[str, list[str]] = {}
+            attempts: dict[str, int] = {}
 
             def guarded(source: str, fn: Callable[[], int]) -> int:
+                attempts[source] = attempts.get(source, 0) + 1
                 try:
                     return fn()
                 except SourceError as e:
-                    failed[source] = str(e)
+                    failed.setdefault(source, []).append(str(e))
                     log.warning("일정 수집 실패", extra={"fields": {"job": JOB, "source": source, "error": str(e)}})
                     return 0
 
@@ -115,7 +117,7 @@ def main(argv: list[str] | None = None) -> int:
 
             with httpx.Client(headers={"Accept": "application/json"}) as client:
                 if cfg.fred_api_key is None:
-                    failed["fred_release"] = "FORECAST_FRED_API_KEY 없음"
+                    failed["fred_release"] = ["FORECAST_FRED_API_KEY 없음"]
                 else:
                     key = cfg.fred_api_key.get_secret_value()
                     pacer = Pacer(1.5)
@@ -153,7 +155,8 @@ def main(argv: list[str] | None = None) -> int:
             if not args.dry_run:
                 names = ["fred_release", "federalreserve"] + ([] if args.skip_kr else ["bok", "mods"])
                 for source in names:
-                    mark_source(eng, source, ok=source not in failed, error=failed.get(source))
+                    # 발표 일정 둘(CPI · 고용) 중 하나만 실패해도 소스 전체를 실패로 적지 않는다(FC-REQ-030 FR-3)
+                    mark_attempts(eng, source, attempted=attempts.get(source, 0), failed=failed.get(source, []))
 
         known = [e for e in events_known(eng, as_of) if e.event_at <= as_of]
         all_reactions: list[Reaction] = []

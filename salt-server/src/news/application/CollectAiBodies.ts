@@ -11,12 +11,14 @@ import {
   type OutletFeedPort,
   type OutletRow,
   type RobotsSnapshot,
+  type TitleSource,
   cleanParagraphs,
+  linkAggregateTitle,
   linkTitle,
   needsLink,
   nextFetchAt,
-  outletByAlias,
   robotsVerdictFor,
+  titleSourceResolver,
 } from "../domain";
 import { logger } from "../../shared/config/logger";
 
@@ -44,7 +46,7 @@ export interface AiBodyTick {
  * 트랜잭션 없음(외부 I/O 뒤 짧은 쓰기 — `performance-server.md` §2)
  */
 export class CollectAiBodies {
-  private readonly byAlias: Map<string, OutletDef>;
+  private readonly sourceOf: (name: string | null) => TitleSource;
   private robotsMemo = new Map<string, Promise<RobotsSnapshot>>();
 
   constructor(
@@ -59,7 +61,7 @@ export class CollectAiBodies {
     private readonly now: () => Date = () => new Date(),
     private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
   ) {
-    this.byAlias = outletByAlias(deps.outlets);
+    this.sourceOf = titleSourceResolver(deps.outlets);
   }
 
   async execute(): Promise<AiBodyTick> {
@@ -153,7 +155,9 @@ export class CollectAiBodies {
     const todo = titles.filter((t) => needsLink(statuses.get(t.key) ?? null, t.publishedAt, now));
     const items = await this.deps.sources.recentItems([...enabled], new Date(now.getTime() - 3 * AI_LINK_WINDOW_MS));
     const links = todo.map((t) => {
-      const outlet = t.outletName ? this.byAlias.get(t.outletName.toLowerCase()) : undefined;
+      const source = this.sourceOf(t.outletName);
+      if (source.kind === "aggregate") return linkAggregateTitle(t, source.outlets.filter((o) => enabled.has(o.id)), items);
+      const outlet = source.kind === "outlet" ? source.outlet : undefined;
       return linkTitle(t, outlet, outlet ? enabled.has(outlet.id) : false, items);
     });
     await this.deps.bodies.saveLinks(links, now);

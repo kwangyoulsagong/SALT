@@ -1,7 +1,3 @@
--- F2 예측 원천 — 원천마다 마지막 성공. 성공이 NULL 인 원천은 판정하지 않고 ?(부분 실패를 전체 실패로 기록하는 결함 — 예측 REQ)
-select min(last_success_at) filter (where last_success_at is not null) as last_at,
-       count(*) filter (where last_success_at is null)::float as value,
-       coalesce(string_agg(source, ', ') filter (where last_success_at is null), '') as unknown,
-       '성공 기록 없음: ' || coalesce(string_agg(source, ', ') filter (where last_success_at is null), '없음')
-         || ' · 26시간 넘음: ' || coalesce(string_agg(source, ', ') filter (where last_success_at < now() - interval '26 hours'), '없음') as detail
-  from forecast.source_status
+-- F2 예측 원천 — 원천마다 마지막 성공 · 실패. 판정은 judge.mjs judgeSources(원천별 문턱 · 폐기 · 꺼짐은 collectors.json)
+-- 실패 칸은 성공해도 지워지지 않는다(store/runs.py mark_source) — 실패 시각만 보지 말고 성공 시각과 견준다
+select source, last_success_at, last_failure_at, left(last_error, 120) as last_error from forecast.source_status order by source

@@ -197,6 +197,17 @@ export interface HoldingProbe {
   heldAssets(userId: string): Promise<Array<{ assetType: MarketAssetType; symbol: string }>>;
 }
 
+/** 저장된 코인 시세 중 심리 계산 칸(`SRV-REQ-069`) — 단위는 거래소 시세(`Quote`)와 같다 */
+export interface SentimentQuote {
+  symbol: string;
+  currentPrice: number | null;
+  change24h: number | null;
+  high24h: number | null;
+  low24h: number | null;
+  tradeValue24h: number | null;
+  priceUpdatedAt: Date | null;
+}
+
 export interface MarketAssetRepository {
   /** 저장된 시세. 거래소를 부르지 않는다 — 판단용 조회는 DB 값을 쓴다. */
   findQuotes(symbols: string[]): Promise<AssetQuote[]>;
@@ -220,6 +231,11 @@ export interface MarketAssetRepository {
   topByTradeValue(assetType: MarketAssetType, n: number): Promise<string[]>;
   /** 활성 종목의 이름(심볼 · 한글명 · 영문명). 시세 열을 읽지 않는다 — 기사 종목 태그 사전(`SRV-REQ-072`) */
   activeNames(assetType: MarketAssetType): Promise<Array<{ symbol: string; koreanName: string; englishName: string }>>;
+  /**
+   * 심리 계산에 쓰는 저장 시세(`SRV-REQ-069`) — 매분 시세 갱신(`market-price-update`)이 거래소 시세 그대로 쓴 값이라 거래소를
+   * 다시 부르지 않는다. 값이 없는 칸은 `null`
+   */
+  findSentimentQuotes(symbols: string[]): Promise<SentimentQuote[]>;
   /** 가격이 `staleBefore` 보다 오래됐거나 없는 심볼만. 배경 갱신 대상을 좁힌다. */
   symbolsWithStalePrice(
     symbols: string[],
@@ -362,9 +378,14 @@ export interface SentimentForwardReturn {
 
 export interface SentimentRepository {
   save(record: SentimentRecord): Promise<StoredSentiment>;
+  /** 정기 계산 한 회차를 **한 문장**으로(`SRV-REQ-069`) — 행마다 쓰기를 흩지 않는다. 쓴 행 수 */
+  saveMany(records: SentimentRecord[]): Promise<number>;
   findLatest(symbol: string): Promise<StoredSentiment | null>;
-  /** 여러 심볼의 최신 심리를 한 번에. 심볼당 조회를 부르지 않게 하는 자리다. */
-  findLatestMany(symbols: string[]): Promise<StoredSentiment[]>;
+  /**
+   * 여러 심볼의 최신 심리를 한 번에 — `since` 이후 계산만(`SRV-REQ-069` 신선도). 심볼당 최신 한 행을 인덱스로 집는다
+   * (`(symbol, calculated_at)` · `LATERAL … LIMIT 1`) — 이력을 Node 로 옮기지 않는다
+   */
+  findLatestMany(symbols: string[], since: Date): Promise<StoredSentiment[]>;
   findHistorySince(
     symbol: string,
     since: Date

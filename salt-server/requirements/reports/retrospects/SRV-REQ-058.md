@@ -35,3 +35,6 @@
 
 - 파일만 걸침 — 판단은 `salt-server/requirements/reports/retrospects/SRV-REQ-072.md`
 - **Action**: 없음(이 몫 안)
+## 2026-12-02 — KIS '인포스탁' 모음 원천(`SRV-REQ-070`)
+
+- 2a 회고 "같은 이름 ≠ 같은 원천"을 적고도 별칭은 그대로 둬 덮임 리포트가 18일 틀렸다 — 판단은 `SRV-REQ-070` 회고

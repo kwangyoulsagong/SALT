@@ -196,3 +196,8 @@
 | 항목 | 결과 | 근거 |
 |---|---|---|
 | 걸친 변경 | 충족 | `market/domain/ports.ts` `MarketAssetRepository.activeNames`(활성 코인 이름 — 기사 종목 태그 사전). 표 · 마이그레이션 무변경 · `npm test` 2,087 통과 · 판단과 검증은 `salt-server/requirements/reports/checklists/SRV-REQ-072.md` |
+## 2026-12-02 코인 판단 입력 셋(`fix/srv-req-067-069-coin-judgment-inputs`)
+
+- `salt-server/src/market/domain/ports.ts` — Port `SentimentQuote` · `findSentimentQuotes` · 심리 `saveMany` · `findLatestMany(…, since)` 선언(`SRV-REQ-069`). 기존 시험 전부 통과(서버 `npm test` 2073 · `lint` · `build` · `test:layer-check`)
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: 주인 체크리스트 `salt-server/requirements/reports/checklists/SRV-REQ-067.md` · `068` · `069`

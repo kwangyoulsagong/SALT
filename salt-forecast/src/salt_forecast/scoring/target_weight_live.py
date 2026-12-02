@@ -37,6 +37,13 @@ def _at(epoch: int) -> datetime:
     return datetime.fromtimestamp(epoch, UTC)
 
 
+def _reached(panel: Panel, symbol: str, row: int | None) -> bool:
+    """그 종목 봉이 행 `row`(t+7)까지 들어왔나 — row 이후(같거나) 값이 있는 봉이 하나라도. 패널은 as_of 까지만이다."""
+    if row is None:
+        return False
+    return bool(np.isfinite(panel.close[row:, panel.column(symbol)]).any())
+
+
 def live_panel(ohlcv: Mapping[str, OhlcvSeries], as_of: datetime) -> Panel:
     first = min(int(ohlcv[s].available_at[0]) for s in CORE if s in ohlcv and ohlcv[s].available_at.size)
     return build_panel({s: ohlcv[s] for s in CORE if s in ohlcv}, first, int(as_of.timestamp()))
@@ -99,7 +106,15 @@ def outcome_rows(
             returns = {s: float(c1 / c0 - 1.0) for s, (c0, c1) in zip(CORE, closes, strict=True) if c0 > 0 and c1 > 0}
             needed = [s for i, s in enumerate(CORE) if vec[i] > 0] + [BTC]
             week_end = _at(t1)
-            if any(s not in returns for s in needed):
+            missing = [s for s in needed if s not in returns]
+            # 아직 안 들어온 봉과 진짜 구멍을 가른다. as_of 까지의 봉이 t+7 에 닿지 않았으면(그 종목의 마지막 봉 < t+7)
+            # 수집이 늦은 것이다 — 쓰지 않고 이 목표를 여기서 멈춘다(뒷주는 이 주의 흘러간 비중이 있어야 한다).
+            # 불변 원장에 missing_bar 를 박으면 봉이 들어온 뒤 다시 계산한 'ok/late' 와 갈려 매 실행 LedgerMismatch 다
+            # (2026-12-01 맥 수면으로 일봉이 40시간 늦어 11-23 주가 그랬다, FC-REQ-030 FR-1).
+            # t+7 뒤 봉이 이미 있는데 t+7 봉만 없을 때만 구멍이다 — 그때만 missing_bar.
+            if missing and any(not _reached(panel, s, i1) for s in missing):
+                break
+            if missing:
                 out.append(OutcomeRow(target, w.rebalance_at, week_end, "missing_bar", returns, None, None, None))
                 drifted = vec  # 흘러간 값을 모른다 — 다음 주 비용은 이번 주 목표 기준(보수적이지도 유리하지도 않다)
                 continue

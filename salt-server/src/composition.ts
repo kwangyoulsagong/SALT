@@ -1,4 +1,4 @@
-import { BACKTEST_DISPLAY_ORIGINS, DEFAULT_ROUND_TRIP_COSTS, type RoundTripCosts } from "./coach/domain";
+import { BACKTEST_DISPLAY_ORIGINS, DEFAULT_ROUND_TRIP_COSTS, LEDGER_REGIME_SYMBOL, type RoundTripCosts } from "./coach/domain";
 import { createCoachApplication } from "./coach/application/api";
 import { ArticleTextAdapter } from "./coach/infrastructure/ArticleTextAdapter";
 import { GeminiCoachExplainer } from "./coach/infrastructure/GeminiCoachExplainer";
@@ -179,7 +179,7 @@ const upbit = new UpbitClient();
  */
 const kis =
   env.KIS_APP_KEY && env.KIS_APP_SECRET
-    ? new KisClient({ appKey: env.KIS_APP_KEY, appSecret: env.KIS_APP_SECRET, baseUrl: env.KIS_BASE_URL, requestsPerSecond: env.KIS_REQUESTS_PER_SECOND, maxInFlight: env.KIS_MAX_IN_FLIGHT })
+    ? new KisClient({ appKey: env.KIS_APP_KEY, appSecret: env.KIS_APP_SECRET, baseUrl: env.KIS_BASE_URL, requestsPerSecond: env.KIS_REQUESTS_PER_SECOND, maxInFlight: env.KIS_MAX_IN_FLIGHT, adaptivePacing: env.KIS_ADAPTIVE_PACING })
     : null;
 const krStock =
   kis
@@ -247,6 +247,12 @@ const market = createMarketApplication({
     fillMarks: new PrismaPriceFillMarkStore(),
     universeSnapshots: new PrismaUniverseSnapshotStore(),
     heldCryptoSymbols: () => portfolio.api.heldSymbols("crypto"),
+  },
+  // 코인 판단 대상 고정 유니버스(SRV-REQ-068) · 심리 신선도 · 국면 기준 심볼(SRV-REQ-069) — 설정 한 곳
+  judgment: {
+    cryptoUniverse: { topN: env.CRYPTO_JUDGMENT_UNIVERSE_TOP_N, minDailyBars: env.CRYPTO_JUDGMENT_MIN_DAILY_BARS, exclude: env.CRYPTO_JUDGMENT_EXCLUDE },
+    sentimentMaxAgeMs: env.SENTIMENT_MAX_AGE_MINUTES * 60_000,
+    sentimentPinned: [LEDGER_REGIME_SYMBOL],
   },
   // 소식 측정 태그(F017 단계 6) — 예측 뷰 셋
   newsTags: new PrismaNewsTagReader(),
