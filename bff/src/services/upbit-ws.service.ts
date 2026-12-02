@@ -2,6 +2,7 @@ import WebSocket from "ws";
 import { logger } from "../config/logger";
 import { connectionManager } from "../websocket/managers/connection.manager";
 import { candleBuilder } from "../builder/candleBuilder.builder";
+import { toCryptoPrice } from "./upbit-ticker";
 
 export interface UpbitTicker {
   type: "ticker";
@@ -125,17 +126,13 @@ export class UpbitWebSocketService {
    * 가격 업데이트 처리
    */
   private handlePriceUpdate(ticker: UpbitTicker) {
-    const symbol = ticker.code.replace("KRW-", "");
-
-    const priceData = {
-      // 국내 주식(F011)도 같은 `price_update` 로 온다 — 화면이 자산군을 가를 수 있게 단다. 옛 화면은 모르는 필드를 무시한다
-      assetType: "crypto" as const,
-      symbol,
-      currentPrice: ticker.trade_price,
-      change24h: ticker.signed_change_rate * 100,
-      change24hAmount: ticker.signed_change_price,
-      timestamp: new Date(ticker.timestamp),
-    };
+    // 거래 시작 전 신규 상장은 가격이 비어 온다 — 캐시 · 송신 · 봉 모두 건너뛴다(BFF-REQ-058)
+    const priceData = toCryptoPrice(ticker);
+    if (!priceData) {
+      logger.debug(`Price update skipped (가격 없음): ${ticker.code}`);
+      return;
+    }
+    const symbol = priceData.symbol;
 
     // 캐시 저장
     this.priceCache.set(symbol, priceData);
