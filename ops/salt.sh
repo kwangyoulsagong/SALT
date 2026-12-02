@@ -11,13 +11,14 @@
 #   ops/salt.sh sync            예측 실행 트리(~/.salt-run)를 지금 머지된 main 으로 맞춘다(평소엔 매시 live 가 한다)
 #   ops/salt.sh web dev <이름>…  그 zone 을 dev 로(고치는 zone 만 — 나머지는 운영 모드로 둔다)
 #   ops/salt.sh web prod [이름]… 그 zone(없으면 여섯 다)을 운영 빌드 + next start 로 — dev 목록에서 뺀다
+#   ops/salt.sh monitor         수집 모니터 판정 전부(줄마다) — 화면은 http://127.0.0.1:4090 (`OPS-006`)
 #   ops/salt.sh usage           도메인 사용 계측 — 최근 8주 주간 활성 · 재개율 · 카드 클릭(`ops/usage-weekly.sql`, 서버 S3d `SRV-REQ-048` FR-7)
 #
 # 왜 이 스크립트인가: 프로세스가 7개(서버 · 뉴스 워커 · BFF REST · WS · 시세 워커 · 예측 배치 · 웹)인데 서버와 예측만 상시였고
 # 나머지는 사람이 기억해서 띄웠다. 2026-11-02 뉴스 워커가 09-29 부터 · BFF 시세 워커도 꺼진 채 발견 — 사용자 "계속 머 까먹어서".
 # 데이터를 모으는 프로세스(뉴스 · 시세)는 전부 상시로 둔다. 웹 dev 만 상시가 아니다(빌드 · 재시작이 잦다).
 #
-# 이름: server · platform · news · bff-rest · bff-ws · bff-worker · forecast · forecast-live · forecast-intraday · forecast-backfill · web · web-investment · web-savings · web-household · web-tips · web-mobile
+# 이름: server · platform · news · bff-rest · bff-ws · bff-worker · collect-monitor · forecast · forecast-live · forecast-intraday · forecast-backfill · web · web-investment · web-savings · web-household · web-tips · web-mobile
 # platform = Kotlin(`salt-platform`, :4010) — S1 저축부터 화면 경로가 있다(`SRV-REQ-045`). RabbitMQ 는 그 스크립트가 Compose 로 띄운다
 # 웹 dev 는 zone 마다 하나(셸 web 3100(2026-11-20 3000 에서 — 3000 은 다른 업무 프로젝트) · 투자 web-investment 3002 — `FE-REQ-053` · 저축 web-savings 3003 — `FE-REQ-056` · 가계부 web-household 3004 — `FE-REQ-057` · 금융 팁 web-tips 3005 — `FE-REQ-058`, 2026-11-13 빠져 있던 것을 넣음). 셸이 도메인 경로를 각 zone 으로 프록시한다
 # 휴대폰 PWA web-mobile 3006(`/m/*`) — 2026-11-20 `FE-REQ-071`
@@ -46,27 +47,27 @@ LAUNCH_PATH="$NODE_DIR:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bi
 
 # 이름 → launchd 라벨 · 실행 스크립트 · 포트(없으면 -) · 헬스 주소(없으면 -) · 로그
 typeset -A LABEL SCRIPT PORT HEALTH LOG
-LABEL=(server com.salt.server platform com.salt.platform news com.salt.news bff-rest com.salt.bff-rest bff-ws com.salt.bff-ws bff-worker com.salt.bff-worker forecast com.salt.forecast-daily forecast-live com.salt.forecast-live forecast-intraday com.salt.forecast-intraday forecast-backfill com.salt.forecast-backfill)
+LABEL=(server com.salt.server platform com.salt.platform news com.salt.news bff-rest com.salt.bff-rest bff-ws com.salt.bff-ws bff-worker com.salt.bff-worker collect-monitor com.salt.collect-monitor forecast com.salt.forecast-daily forecast-live com.salt.forecast-live forecast-intraday com.salt.forecast-intraday forecast-backfill com.salt.forecast-backfill)
 SCRIPT=(server "$ROOT/salt-server/ops/run-server.sh" platform "$ROOT/salt-platform/ops/run-platform.sh" news "$ROOT/salt-server/ops/run-news.sh"
-        bff-rest "$ROOT/bff/ops/run.sh rest" bff-ws "$ROOT/bff/ops/run.sh ws" bff-worker "$ROOT/bff/ops/run.sh worker"
+        bff-rest "$ROOT/bff/ops/run.sh rest" bff-ws "$ROOT/bff/ops/run.sh ws" bff-worker "$ROOT/bff/ops/run.sh worker" collect-monitor "$ROOT/ops/collect-monitor/run.sh"
         forecast "$RUN/salt-forecast/ops/daily.sh" forecast-live "$RUN/salt-forecast/ops/live.sh" forecast-intraday "$RUN/salt-forecast/ops/intraday.sh" forecast-backfill "$RUN/salt-forecast/ops/backfill.sh")
-PORT=(server 4000 platform 4010 news - bff-rest 4001 bff-ws 4002 bff-worker - forecast - forecast-live - forecast-intraday - forecast-backfill - web 3100 web-investment 3002 web-savings 3003 web-household 3004 web-tips 3005 web-mobile 3006)
-HEALTH=(server http://localhost:4000/health platform http://localhost:4010/actuator/health bff-rest http://localhost:4001/health)
+PORT=(server 4000 platform 4010 news - bff-rest 4001 bff-ws 4002 bff-worker - collect-monitor 4090 forecast - forecast-live - forecast-intraday - forecast-backfill - web 3100 web-investment 3002 web-savings 3003 web-household 3004 web-tips 3005 web-mobile 3006)
+HEALTH=(server http://localhost:4000/health platform http://localhost:4010/actuator/health bff-rest http://localhost:4001/health collect-monitor http://127.0.0.1:4090/health)
 LOG=(server "$LOGS/salt-server.log" platform "$LOGS/salt-platform.log" news "$LOGS/salt-news.log" bff-rest "$LOGS/salt-bff-rest.log" bff-ws "$LOGS/salt-bff-ws.log"
-     bff-worker "$LOGS/salt-bff-worker.log" forecast "$LOGS/salt-forecast-daily.log" forecast-live "$LOGS/salt-forecast-live.log" forecast-intraday "$LOGS/salt-forecast-intraday.log" forecast-backfill "$LOGS/salt-forecast-backfill.log" web "$LOGS/salt-web.log"
+     bff-worker "$LOGS/salt-bff-worker.log" collect-monitor "$LOGS/salt-collect-monitor.log" forecast "$LOGS/salt-forecast-daily.log" forecast-live "$LOGS/salt-forecast-live.log" forecast-intraday "$LOGS/salt-forecast-intraday.log" forecast-backfill "$LOGS/salt-forecast-backfill.log" web "$LOGS/salt-web.log"
      web-investment "$LOGS/salt-web-investment.log" web-savings "$LOGS/salt-web-savings.log"
      web-household "$LOGS/salt-web-household.log" web-tips "$LOGS/salt-web-tips.log" web-mobile "$LOGS/salt-web-mobile.log")
 # 포트 없는 상시 프로세스를 수동으로 띄웠는지 알아보는 명령줄 조각
 typeset -A PATTERN
 PATTERN=(news "workers/news-crawler.worker" bff-worker "workers/price-updater.worker")
-ORDER=(server platform news bff-rest bff-ws bff-worker forecast forecast-live forecast-intraday forecast-backfill web web-investment web-savings web-household web-tips web-mobile)
+ORDER=(server platform news bff-rest bff-ws bff-worker collect-monitor forecast forecast-live forecast-intraday forecast-backfill web web-investment web-savings web-household web-tips web-mobile)
 # launchd 가 아니라 pnpm dev 로 띄우는 zone 앱(이름 = pnpm 필터)
 DEV_APPS=(web web-investment web-savings web-household web-tips web-mobile)
 is_dev() { (( ${DEV_APPS[(Ie)$1]} )); }
 # dev 로 띄울 zone 목록(한 줄에 하나) — 없으면 여섯 다 운영 모드
 WEB_DEV_FILE="$HOME/.salt-web-dev"
 wants_dev() { [[ -f $WEB_DEV_FILE ]] && grep -qx "$1" "$WEB_DEV_FILE"; }
-SERVICES=(server platform news bff-rest bff-ws bff-worker forecast forecast-live forecast-intraday forecast-backfill)
+SERVICES=(server platform news bff-rest bff-ws bff-worker collect-monitor forecast forecast-live forecast-intraday forecast-backfill)
 
 say() { print -r -- "$*"; }
 
@@ -150,6 +151,13 @@ ensure_run_tree() {
   [[ -e $RUN/salt-forecast/.env ]] || ln -s "$ROOT/salt-forecast/.env" "$RUN/salt-forecast/.env"
 }
 
+# 수집 모니터 읽기 전용 역할(OPS-006 FR-8) — 관리자 연결로 sql/role.sql(여러 번 돌려도 같다)
+ensure_monitor_role() {
+  local url; url=$(sed -n 's/^DATABASE_URL="\{0,1\}\([^"?]*\).*/\1/p' "$ROOT/salt-server/.env" 2>/dev/null | head -1)
+  [[ -z $url ]] && return
+  psql "$url" -q -v ON_ERROR_STOP=1 -f "$ROOT/ops/collect-monitor/sql/role.sql" >/dev/null 2>&1 && say "  ✓ 수집 모니터 역할 collect_monitor_ro" || say "  ✗ 수집 모니터 역할 — psql -f ops/collect-monitor/sql/role.sql"
+}
+
 start_service() {
   local name=$1 replace=$2
   if loaded "$name"; then
@@ -230,119 +238,24 @@ start_dev() {
 }
 
 latest() {
-  # 데이터 신선도 — 이것이 "프로세스는 떠 있는데 안 모은다"를 잡는다
-  local url; url=$(sed -n 's/^DATABASE_URL="\{0,1\}\([^"?]*\).*/\1/p' "$ROOT/salt-server/.env" 2>/dev/null | head -1)
-  [[ -z $url ]] && { say "  (DB 주소 없음 — salt-server/.env)"; return; }
-  # 기준을 넘으면 ✗ — 뉴스는 매시 수집(3시간), 코인 시세는 서버 워커가 분 단위로 갱신(10분)
-  psql "$url" -At -F '|' -c "
-    select '뉴스 마지막 수집', to_char(max(created_at) + interval '9 hours','MM-DD HH24:MI'),
-           round(extract(epoch from now() at time zone 'utc' - max(created_at))/3600) || '시간 전',
-           case when max(created_at) < now() at time zone 'utc' - interval '3 hours' then '✗' else 'ok' end
-      from news_articles
-    union all
-    -- AI 경로 본문(SRV-REQ-058 · F017 v4 2a) — 켜진 매체 RSS 원문. timestamptz 열이라 now() 그대로
-    select 'AI 본문(매체 RSS) 마지막 받음', to_char(max(fetched_at) at time zone 'Asia/Seoul','MM-DD HH24:MI'),
-           round(extract(epoch from now() - max(fetched_at))/3600) || '시간 전',
-           case when max(fetched_at) < now() - interval '12 hours' then '✗' else 'ok' end
-      from news_ai_body where via <> 'dart' and status = 'ok'
-    union all
-    -- DART 공시 원문(F017 v4 2b) — 영업일에만 나온다. 3일(주말 + 하루) 넘게 없으면 ✗(키 · 한도 · 장애)
-    select 'DART 공시 마지막 받음', to_char(max(fetched_at) at time zone 'Asia/Seoul','MM-DD HH24:MI'),
-           round(extract(epoch from now() - max(fetched_at))/3600) || '시간 전',
-           case when max(fetched_at) is null or max(fetched_at) < now() - interval '3 days' then '✗' else 'ok' end
-      from news_ai_body where via = 'dart'
-    union all
-    select '코인 시세 마지막 갱신', to_char(max(price_updated_at) + interval '9 hours','MM-DD HH24:MI'),
-           round(extract(epoch from now() at time zone 'utc' - max(price_updated_at))/60) || '분 전',
-           case when max(price_updated_at) < now() at time zone 'utc' - interval '10 minutes' then '✗' else 'ok' end
-      from market_assets where asset_type = 'crypto'
-    union all
-    -- 국내 시황/공시 제목(F016 단계 B) — 시장 전체를 07~20시 2분 · 밤 30분. 종목 걸린 제목만 쌓여 밤 · 주말엔 성기다 → 6시간
-    select '국내 시황 제목 마지막 수집', to_char(max(collected_at) + interval '9 hours','MM-DD HH24:MI'),
-           round(extract(epoch from now() at time zone 'utc' - max(collected_at))/3600) || '시간 전',
-           case when max(collected_at) is null or max(collected_at) < now() at time zone 'utc' - interval '6 hours' then '✗' else 'ok' end
-      -- 매분 수집만 — 백필(F017 단계 6)은 옛 제목을 지금 받아 max 를 덮는다. 게시 뒤 하루 안에 받은 행 · 최근 8일 게시(KR_NEWS_LIVE_LAG_MS)
-      from kr_news_title
-     where published_at > now() at time zone 'utc' - interval '8 days'
-       and collected_at < published_at + interval '1 day'
-    union all
-    -- 국내 장중 수급 · 업종 지수 — 장중에만 돈다. 장 밖엔 멈춘 게 정상이라 ✗ 없이 시각만(·)
-    select '국내 프로그램 매매 마지막 수집', to_char(max(collected_at) + interval '9 hours','MM-DD HH24:MI'),
-           round(extract(epoch from now() at time zone 'utc' - max(collected_at))/60) || '분 전', '·'
-      from kr_flow_intraday
-    union all
-    select '국내 업종 지수 마지막 갱신', to_char(max(updated_at) + interval '9 hours','MM-DD HH24:MI'),
-           round(extract(epoch from now() at time zone 'utc' - max(updated_at))/60) || '분 전', '·'
-      from kr_sector_index_quote
-    union all
-    -- 지수 · 업종 일별(F016 단계 C — β 재료). 평일 16:05 하루 한 번 → 4일(주말 · 휴일 넘김) 넘으면 ✗
-    select '국내 지수 일별 마지막 갱신', to_char(max(updated_at) + interval '9 hours','MM-DD HH24:MI'),
-           round(extract(epoch from now() at time zone 'utc' - max(updated_at))/3600) || '시간 전',
-           case when max(updated_at) is null or max(updated_at) < now() at time zone 'utc' - interval '4 days' then '✗' else 'ok' end
-      from kr_sector_index_daily
-    union all
-    -- 등락 분해 β · σ(예측 move_beta) — 매일 회차. 3일 넘으면 서버가 β 를 버리기 전(7일)에 알린다
-    select '등락 분해 β 마지막 as_of', to_char(max(as_of) at time zone 'Asia/Seoul','MM-DD HH24:MI'),
-           round(extract(epoch from now() - max(as_of))/3600) || '시간 전',
-           case when max(as_of) is null or max(as_of) < now() - interval '3 days' then '✗' else 'ok' end
-      from forecast.move_beta
-    union all
-    -- 조건부 기저율 · 점검 문턱(예측 base_rate, FC-REQ-028 FR-2) — 매일 회차. 3일 넘으면 점검이 묵은 종가로 조건을 판정한다
-    select '기저율 마지막 as_of', to_char(max(as_of) at time zone 'Asia/Seoul','MM-DD HH24:MI'),
-           round(extract(epoch from now() - max(as_of))/3600) || '시간 전',
-           case when max(as_of) is null or max(as_of) < now() - interval '3 days' then '✗' else 'ok' end
-      from forecast.base_rate_stat
-    union all
-    -- 판단 라벨 등급(예측 judgment_tier, FC-REQ-028 FR-6) — 매일 회차. 3일 넘으면 서버가 전부 참고로 읽는다
-    select '등급 마지막 as_of', to_char(max(run_as_of) at time zone 'Asia/Seoul','MM-DD HH24:MI'),
-           round(extract(epoch from now() - max(run_as_of))/3600) || '시간 전',
-           case when max(run_as_of) is null or max(run_as_of) < now() - interval '3 days' then '✗' else 'ok' end
-      from forecast.judgment_tier
-    union all
-    -- 단타 방향 확률 시험(예측 short_direction, FC-REQ-028 FR-1) — 매일 회차. 3일 넘으면 서버가 시나리오 칸을 stale 로 닫는다
-    select '단타 확률 시험 마지막', to_char(max(run_as_of) at time zone 'Asia/Seoul','MM-DD HH24:MI'),
-           round(extract(epoch from now() - max(run_as_of))/3600) || '시간 전',
-           case when max(run_as_of) is null or max(run_as_of) < now() - interval '3 days' then '✗' else 'ok' end
-      from forecast.short_horizon_test
-    union all
-    -- 오늘 등락 한 줄(③ — F016 단계 D · FEATURE-016 관측). 카드 날에만 생기는 행이라 ✗ 없이 개수만(·) — 통과 · 검사 막음 · LLM 실패(오늘 KST).
-    -- 나빠짐 판정은 주간 리포트 move-explain-*.md(시도 ≥ 10 · 막은 비율 > 30%)
-    select '오늘 등락 한 줄(오늘)', coalesce(to_char(max(generated_at) at time zone 'Asia/Seoul','MM-DD HH24:MI'), '없음'),
-           '통과 ' || count(*) filter (where gate = 'ok') || ' · 검사 막음 ' || count(*) filter (where gate <> 'ok')
-             || ' · LLM 실패 ' || (select count(*) from llm_call_logs where purpose = 'move_summary' and not ok
-                                    and requested_at >= date_trunc('day', now() at time zone 'Asia/Seoul') - interval '9 hours'),
-           '·'
-      from move_explanation where trade_date = (now() at time zone 'Asia/Seoul')::date
-  " 2>/dev/null | while IFS='|' read -r label at ago mark; do printf "  %-2s %s %s (%s)\n" "$mark" "$label" "$at" "$ago"; done || say "  (DB 조회 실패)"
+  # 데이터 신선도 · 백필 진척 — 판정과 문턱은 수집 모니터 한 곳(OPS-006 — ops/collect-monitor/collectors.json · src/judge.mjs).
+  # 모니터가 떠 있으면 그 회차를, 꺼져 있으면 한 회차를 직접 돈다. 여기엔 문제 줄만(전부는 `ops/salt.sh monitor`)
+  node "$ROOT/ops/collect-monitor/src/cli.mjs" lines --problems 2>/dev/null || say "  ?  수집 판정 실패 — node ops/collect-monitor/src/cli.mjs lines"
 }
 
-# 수집 · 판단 점검(OPS-003) — "프로세스는 떠 있고 시각도 최신인데 구멍이 있다"를 센다. 코인 · 국내 같은 줄 넷 + 3종 결함 · KIS 한도 · 수면.
+# 점검 SQL 문턱 — 수집 모니터 목록에서(OPS-006, 숫자를 여기 · SQL 에 복사하지 않는다)
+monitor_vars() { node "$ROOT/ops/collect-monitor/src/cli.mjs" psql-vars 2>/dev/null; }
+
+# 수집 · 판단 점검(OPS-003) — "프로세스는 떠 있고 시각도 최신인데 구멍이 있다"를 센다. 코인 · 국내 같은 줄 넷(로그 줄은 수집 모니터 — OPS-006).
 # 쿼리는 읽기 전용 · 실패하면 그 줄만 `?`. 국내 유니버스 = 오늘 추적 목록 스냅샷(DB-REQ-044 — kr_stock_quotes 는 밀려난 종목이 남는다)
 collection() {
   local KR_TOP_N; KR_TOP_N=$(sed -n 's/^KIS_UNIVERSE_TOP_N=\([0-9]*\).*/\1/p' "$ROOT/salt-server/.env" 2>/dev/null | head -1); KR_TOP_N=${KR_TOP_N:-50}
   local url; url=$(sed -n 's/^DATABASE_URL="\{0,1\}\([^"?]*\).*/\1/p' "$ROOT/salt-server/.env" 2>/dev/null | head -1)
   [[ -z $url ]] && return
   say "  — 수집 점검 (코인 | 국내)"
-  psql "$url" -At -F '|' -v ON_ERROR_STOP=0 -v kr_top_n="$KR_TOP_N" -f "$ROOT/ops/collection-status.sql" 2>/dev/null | while IFS='|' read -r label crypto kr; do printf "  %-14s %-34s | %s\n" "$label" "${crypto:-?}" "${kr:-?}"; done
-  # 서버 로그 줄 — 지표 저장소가 없어 로그가 지표다(재시작하면 그 뒤부터)
-  local log; log=$(ls -t "$LOGS"/salt-server.log* 2>/dev/null | head -1)
-  [[ -z $log ]] && return
-  local plain; plain=$(sed 's/\x1b\[[0-9;]*m//g' "$log" 2>/dev/null)
-  local triad; triad=$(print -r -- "$plain" | grep -a '3종 결함 10분' | tail -1)
-  if [[ -z $triad ]]; then say "  ?  3종 결함 — 서버 줄 없음(재시작 뒤 10분 안)"
-  else local n=${triad##*합 }; [[ $n == 0 ]] && say "  ok 3종 결함 0 (${triad[1,16]})" || say "  ✗  3종 결함 $n — ${triad#*10분: }"; fi
-  # KIS 한도 — 최근 6줄(1시간) 호출 · 초과 합
-  local kis; kis=$(print -r -- "$plain" | grep -a 'KIS 10분' | tail -6 | grep -oE '[A-Z0-9]+ [0-9]+/[0-9]+/[0-9]+' | awk '{split($2,a,"/"); c+=a[1]; r+=a[3]} END {if (c>0) printf "%d %d %.1f", c, r, r*100/c}')
-  if [[ -z $kis ]]; then say "  ·  KIS 한도 — 최근 1시간 호출 없음"
-  else local parts=(${=kis}); (( ${parts[2]} * 100 > ${parts[1]} )) && m="✗" || m="ok"; say "  $m KIS 한도 초과 ${parts[3]}% (최근 1시간 호출 ${parts[1]} · 초과 ${parts[2]})"; fi
-  # 수면 — 마지막 깸과 그 뒤 따라잡기 끝
-  local wake end; wake=$(print -r -- "$plain" | grep -a '💤→☀️' | tail -1); end=$(print -r -- "$plain" | grep -a '깸 따라잡기 끝' | tail -1)
-  if [[ -z $wake ]]; then say "  ·  수면 — 재시작 뒤 없음"
-  elif [[ -n $end && ${end[1,19]} > ${wake[1,19]} ]] || [[ ${end[1,19]} == ${wake[1,19]} ]]; then say "  ok ${${wake#*수면 }%% —*} — 따라잡기 끝 ${end[12,16]}"
-  else
-    local ws; ws=$(date -j -f '%Y-%m-%d %H:%M:%S' "${wake[1,19]}" +%s 2>/dev/null || echo 0)
-    (( $(date +%s) - ws > 1800 )) && say "  ✗  ${${wake#*수면 }%% —*} — 깬 지 30분 넘게 따라잡기 안 끝남" || say "  ·  ${${wake#*수면 }%% —*} — 따라잡는 중"
-  fi
+  psql "$url" -At -F '|' -v ON_ERROR_STOP=0 -v kr_top_n="$KR_TOP_N" $(monitor_vars) -f "$ROOT/ops/collection-status.sql" 2>/dev/null | while IFS='|' read -r label crypto kr; do printf "  %-14s %-34s | %s\n" "$label" "${crypto:-?}" "${kr:-?}"; done
+  # 3종 결함 · KIS 한도 · 수면 줄은 수집 모니터로 옮겼다(OPS-006 — D1 · K13 · 수면 칩). 로그를 모니터가 이력에 남겨 재기동 뒤에도 보이고,
+  # 문턱(KIS 초과 1% 등)은 collectors.json 한 곳이다 — 여기 남기면 숫자가 두 벌이 된다
 }
 
 # 패널 칸 채움 점검(OPS-004) — 마지막 실측 회차만 읽는다(서버 워커가 12:30 · 16:30 KST 에 추적 종목 전부의 패널을 부른다)
@@ -350,7 +263,7 @@ panel_cells() {
   local url; url=$(sed -n 's/^DATABASE_URL="\{0,1\}\([^"?]*\).*/\1/p' "$ROOT/salt-server/.env" 2>/dev/null | head -1)
   [[ -z $url ]] && return
   say "  — 패널 칸 채움 (코인 | 국내)"
-  psql "$url" -At -F '|' -v ON_ERROR_STOP=0 -f "$ROOT/ops/panel-cells.sql" 2>/dev/null | while IFS='|' read -r _ label crypto kr; do printf "  %-14s %-34s | %s\n" "$label" "${crypto:-?}" "${kr:-?}"; done
+  psql "$url" -At -F '|' -v ON_ERROR_STOP=0 $(monitor_vars) -f "$ROOT/ops/panel-cells.sql" 2>/dev/null | while IFS='|' read -r _ label crypto kr; do printf "  %-14s %-34s | %s\n" "$label" "${crypto:-?}" "${kr:-?}"; done
 }
 
 status() {
@@ -383,6 +296,7 @@ status() {
   latest
   collection
   panel_cells
+  node "$ROOT/ops/collect-monitor/src/cli.mjs" status 2>/dev/null || say "  ✗  수집 모니터 — node 실행 실패"
 }
 
 # 예측 실행 트리 — 머지된 main 보다 뒤처졌거나(매시 동기화가 다른 배치 때문에 미뤘거나 fetch 실패) 손댄 소스가 있으면 ✗
@@ -419,6 +333,7 @@ case "${1:-status}" in
     pg_isready -q -h localhost -p 5432 || say "  ! postgres 가 꺼져 있다 — brew services start postgresql 먼저"
     say "켜기"
     ensure_run_tree
+    ensure_monitor_role
     for name in $SERVICES; do start_service "$name" "$replace"; done
     for name in $DEV_APPS; do start_web "$name"; done
     sleep 4
@@ -465,6 +380,7 @@ case "${1:-status}" in
   plist)
     valid "${2:-}"; is_dev "$2" && { say "$2 은 launchd 가 아니다(dev)"; exit 2; }
     write_plist "$2" /dev/stdout ;;
+  monitor) node "$ROOT/ops/collect-monitor/src/cli.mjs" lines ;;
   usage)
     url=$(sed -n 's/^DATABASE_URL="\{0,1\}\([^"?]*\).*/\1/p' "$ROOT/salt-server/.env" 2>/dev/null | head -1)
     [[ -z $url ]] && { say "  (DB 주소 없음 — salt-server/.env)"; exit 1; }
@@ -473,6 +389,6 @@ case "${1:-status}" in
     psql "$url" -At -F '|' -v ON_ERROR_STOP=1 -f "$ROOT/ops/usage-weekly.sql" | while IFS='|' read -r week domain active resume clicks; do
       printf "  %-6s %-10s %6s %8s %6s\n" "$week" "$domain" "$active" "$resume" "$clicks"
     done ;;
-  -h|--help|help) sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//' ;;
-  *) say "모르는 명령: $1 — up | status | down | restart | web | logs | plist | sync | usage"; exit 2 ;;
+  -h|--help|help) sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//' ;;
+  *) say "모르는 명령: $1 — up | status | down | restart | web | logs | plist | sync | monitor | usage"; exit 2 ;;
 esac
