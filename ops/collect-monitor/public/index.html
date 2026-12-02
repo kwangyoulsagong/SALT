@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>수집 모니터</title>
+<link rel="icon" href="data:,">
+<!-- OPS-006 — 판정은 서버(src/judge.mjs)가 한다. 이 화면은 /api/snapshot 을 그리기만 한다. 외부 글꼴 · 라이브러리 없음(로컬 · 오프라인) -->
+<style>
+:root{color-scheme:dark;--bg:#0b0c0e;--panel:#181b1f;--panel2:#111217;--line:#2c3235;--ink:#d8d9da;--mute:#8e9297;--ok:#5794f2;--warn:#ff9830;--crit:#f2495c;--rest:#5a5f66;--unk:#b877d9;--done:#73bf69}
+*{box-sizing:border-box;min-width:0}
+html,body{background:var(--bg);margin:0}
+body{color:var(--ink);font:14px/1.5 -apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif}
+code,pre{font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.nav{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel);position:sticky;top:0;z-index:2}
+.nav .t{font-weight:700;color:#fff;font-size:16px;margin-right:auto}
+.nav .t small{font-weight:400;color:var(--mute);margin-left:8px;font-size:13px}
+.inp{font:inherit;font-size:15px;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:0 10px;min-height:34px;width:180px}
+.btn{font:inherit;background:var(--panel2);color:var(--ink);border:1px solid var(--line);border-radius:4px;padding:0 12px;min-height:34px;cursor:pointer;white-space:nowrap}
+.btn[aria-pressed=true]{background:#2d3a52;border-color:var(--ok);color:#fff}
+.btn:focus-visible,.inp:focus-visible,.row:focus-visible,.gh:focus-visible{outline:2px solid var(--ok);outline-offset:-2px}
+.kbd{font-size:12px;color:var(--mute);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-left:4px}
+.verdict{display:flex;flex-wrap:wrap;align-items:center;gap:6px 18px;padding:12px 16px;font-weight:600;color:#fff}
+.verdict.crit{background:linear-gradient(90deg,#5c1d26,#2a1418)}
+.verdict.warn{background:linear-gradient(90deg,#5a3a14,#2a1d10)}
+.verdict.unk{background:linear-gradient(90deg,#3d2852,#1d1626)}
+.verdict.ok{background:linear-gradient(90deg,#1d2f52,#141a26)}
+.verdict .n{font-size:22px;font-variant-numeric:tabular-nums;margin-right:4px}
+.verdict .sep{width:1px;height:22px;background:#ffffff33}
+.verdict .rd{margin-left:auto;font-weight:400;font-size:13px;color:#ffffffb0}
+.chips{display:flex;flex-wrap:wrap;gap:8px;padding:10px 14px;border-bottom:1px solid var(--line)}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--panel);white-space:nowrap}
+.chip b{font-weight:600}.chip.w{border-color:var(--warn);color:var(--warn)}.chip.c{border-color:var(--crit);color:var(--crit)}
+.grid{display:grid;grid-template-columns:minmax(0,1fr) 320px;gap:12px;padding:12px}
+.pan{background:var(--panel);border:1px solid var(--line);border-radius:4px}
+.ph{display:flex;align-items:center;gap:10px;padding:8px 12px;border-bottom:1px solid var(--line)}
+.ph h3{font-size:14px;font-weight:600;margin:0;color:#fff}
+.ph .c{margin-left:auto;font-size:13px;color:var(--mute)}
+.gh{display:flex;align-items:center;gap:10px;width:100%;font:inherit;text-align:left;background:transparent;border:0;border-top:1px solid var(--line);color:var(--ink);padding:8px 12px;cursor:pointer;min-height:40px}
+.gh .ar{display:inline-block;width:10px;color:var(--mute);transition:transform .15s}
+.gh[aria-expanded=true] .ar{transform:rotate(90deg)}
+.gh b{font-weight:600;color:#fff}
+.gh .mini{margin-left:auto;font-size:13px;color:var(--mute)}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:12px;font-weight:500;color:var(--mute);text-align:left;padding:6px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:7px 10px;border-bottom:1px solid #22262a;vertical-align:middle}
+.row{cursor:pointer}.row:hover td{background:#1f2328}.row.sel td{background:#22293a}
+.st{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.st i{font-style:normal;width:16px;text-align:center}
+.k-ok{color:var(--ok)}.k-warn{color:var(--warn)}.k-crit{color:var(--crit)}.k-rest{color:var(--rest)}.k-unk{color:var(--unk)}.k-done{color:var(--done)}
+.st.k-unk{outline:1px solid var(--unk);outline-offset:2px;border-radius:3px;padding:0 4px 0 0}
+.nm b{font-weight:500;color:#fff}.nm small{display:block;color:var(--mute);font-size:12px;max-width:52ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cause{display:inline-block;font-size:11px;color:var(--mute);border:1px solid var(--line);border-radius:3px;padding:0 4px;margin-left:6px}
+.age{white-space:nowrap;font-variant-numeric:tabular-nums}.age small{display:block;color:var(--mute);font-size:12px}
+.hist{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;width:168px;height:16px}
+.hist span{border-radius:1px}
+.c-ok{background:var(--ok)}.c-warn{background:var(--warn)}.c-crit{background:var(--crit)}.c-rest{background:#30343a}.c-done{background:var(--done)}
+.c-unk{outline:1px dashed var(--unk);outline-offset:-1px}.c-miss{outline:1px solid #3a3f45;outline-offset:-1px}
+.proc{font-size:12px;color:var(--mute);white-space:nowrap}
+.meter{width:110px;height:6px;background:#2a2e33;border-radius:3px;overflow:hidden}.meter i{display:block;height:100%}
+.defs{padding:6px 12px 12px}
+.def{display:flex;gap:10px;padding:9px 0;border-bottom:1px solid #22262a;font-size:14px;cursor:pointer}
+.def:last-child{border-bottom:0}
+.def .v{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.def small{display:block;color:var(--mute);font-size:12px;overflow-wrap:anywhere}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px}
+.stat div{background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:8px 10px}
+.stat span{font-size:12px;color:var(--mute);display:block}
+.stat b{font-size:22px;font-variant-numeric:tabular-nums}
+.detail{margin:0 12px 12px;display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:12px}
+.fig{position:relative;height:240px}
+.fig svg{position:absolute;inset:0;width:100%;height:100%}
+.dl{padding:10px 12px;font-size:14px;margin:0}
+.dl dt{color:var(--mute);font-size:12px;margin-top:8px}
+.dl dd{margin:2px 0 0;overflow-wrap:anywhere}
+pre{margin:4px 0 0;background:var(--panel2);border:1px solid var(--line);border-radius:4px;padding:8px;font-size:12px;overflow-x:auto;color:#c7d0d9;max-height:260px}
+.foot{padding:8px 14px 16px;font-size:12px;color:var(--mute)}
+.empty{padding:14px;color:var(--mute)}
+@media(max-width:1000px){.grid,.detail{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:720px){.c-proc,.c-next{display:none}}
+@media(prefers-reduced-motion:reduce){.gh .ar{transition:none}}
+</style>
+</head>
+<body>
+<div class="nav">
+  <div class="t">수집 모니터<small>127.0.0.1:4090 · OPS-006</small></div>
+  <input class="inp" id="q" type="search" placeholder="이름 필터" aria-label="이름 필터"><span class="kbd" aria-hidden="true">/</span>
+  <button class="btn" id="prob" aria-pressed="false">문제만 <span class="kbd">p</span></button>
+</div>
+<div class="verdict ok" id="verdict">읽는 중…</div>
+<div class="chips" id="chips"></div>
+<div class="grid">
+  <div class="pan">
+    <div class="ph"><h3>수집기</h3><span class="c" id="cnt"></span></div>
+    <div id="groups"></div>
+  </div>
+  <div>
+    <div class="pan">
+      <div class="ph"><h3>결함</h3><span class="c">검사가 직접 센 것</span></div>
+      <div class="defs" id="defs"></div>
+    </div>
+    <div class="pan" style="margin-top:12px">
+      <div class="ph"><h3>24시간 양</h3><span class="c">KST</span></div>
+      <div class="stat" id="stat"></div>
+    </div>
+  </div>
+</div>
+<div class="detail" id="detail"></div>
+<div class="foot" id="foot"></div>
+<script>
+{
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const KC={ok:"ok",warn:"warn",crit:"crit",rest:"rest",unk:"unk",run:"ok",wait:"rest",stall:"crit",done:"done",miss:"miss"};
+const RANK={crit:0,stall:0,warn:1,unk:2,run:3,ok:4,wait:5,rest:6,done:7};
+const GROUPS=[["process","프로세스"],["coin","코인"],["kr","국내"],["news","뉴스 · DART"],["bff","BFF"],["forecast","예측"],["derived","코치 파생"],["backfill","백필"]];
+const $=id=>document.getElementById(id);
+const kst=ms=>ms==null?"—":new Date(ms+9*36e5).toISOString().slice(5,16).replace("T"," ");
+const ago=ms=>{if(ms==null)return"—";const m=(Date.now()-ms)/6e4;return m<1?"방금":m<90?`${Math.round(m)}분 전`:m<2880?`${Math.round(m/60)}시간 전`:`${Math.round(m/1440)}일 전`};
+const dur=min=>min==null?"추정 불가":min<90?`${Math.round(min)}분`:min<2880?`${Math.round(min/60)}시간`:`${Math.round(min/1440)}일`;
+const badge=r=>`<span class="st k-${KC[r.state]}"><i aria-hidden="true">${esc(r.icon)}</i>${esc(r.label)}</span>`;
+let snap=null,only=false,q="",sel=(location.hash.match(/^#c-([A-Z]\d+)/)||[])[1]||null;
+const open={};
+async function load(){
+  try{const r=await fetch("/api/snapshot",{cache:"no-store"});const j=await r.json();if(j.rows){snap=j;render();if(sel)detail(sel)}else $("verdict").textContent=j.error||"첫 회차 전"}
+  catch(e){$("verdict").className="verdict unk";$("verdict").textContent="모니터에 닿지 않음 — ops/salt.sh logs collect-monitor"}
+}
+function render(){
+  const r=snap.rollup,rows=snap.rows;
+  const v=$("verdict");v.className="verdict "+r.worst;
+  const stale=Date.now()-snap.at>180000;
+  v.innerHTML=`<span><span class="n">${r.crit}</span>중단</span><span><span class="n">${r.warn}</span>지연</span><span><span class="n">${r.unk}</span>?</span><span><span class="n">${r.ok}</span>정상</span><span style="opacity:.75"><span class="n">${r.rest}</span>쉼</span><span class="sep"></span><span>백필 진행 ${r.run} · 멈춤 ${r.stall} · 대기 ${r.wait} · 끝 ${r.done}</span>${r.suppressed?`<span style="opacity:.75">묶인 줄 ${r.suppressed}</span>`:""}<span class="rd">${stale?"⚠ 회차 멈춤 · ":""}읽은 시각 ${kst(snap.at)} · 1분마다</span>`;
+  const c=snap.chips;
+  const chips=[["프로세스",c.process,c.processDown.length?"c":""],["DB 연결",c.db],["마지막 깸",c.lastWake?kst(c.lastWake):"기록 없음"],["KIS 초과",c.kis,c.kisBad?"w":""],["실행 트리",c.runTree]];
+  if(snap.dbError)chips.unshift(["DB",snap.dbError,"c"]);
+  $("chips").innerHTML=chips.map(([k,val,w])=>`<span class="chip ${w||""}">${esc(k)} <b>${esc(val)}</b></span>`).join("");
+  $("groups").innerHTML=GROUPS.map(([key,name])=>{
+    let gr=rows.filter(x=>x.group===key).filter(x=>(!only||!["ok","rest","done","wait"].includes(x.state))&&(!q||(x.id+x.name+(x.detail||"")).toLowerCase().includes(q)));
+    if(!gr.length)return"";
+    gr=[...gr].sort((a,b)=>RANK[a.state]-RANK[b.state]||a.id.localeCompare(b.id,"en",{numeric:true}));
+    const worst=gr[0];const isB=key==="backfill";
+    const allGood=gr.every(x=>["ok","rest","done","wait"].includes(x.state));
+    const ex=open[key]??(!allGood||!!q||isB);
+    const n=s=>gr.filter(x=>x.state===s).length;
+    const mini=isB?`진행 ${n("run")} · 멈춤 ${n("stall")} · 끝 ${n("done")}`:`정상 ${n("ok")}${n("rest")?` · 쉼 ${n("rest")}`:""}`;
+    const head=`<button class="gh" aria-expanded="${ex}" data-g="${key}"><span class="ar" aria-hidden="true">›</span>${badge(worst)}<b>${esc(name)}</b><span class="mini">${mini} · ${gr.length}줄</span></button>`;
+    if(!ex)return head;
+    const th=isB?`<tr><th>상태</th><th>백필</th><th>위치 · 회차</th><th>진행</th><th>ETA</th><th class="c-hist">최근 회차</th><th class="c-proc">프로세스</th></tr>`
+      :`<tr><th>상태</th><th>수집기</th><th>마지막 데이터</th><th class="c-next">다음 기대</th><th class="c-hist">최근 24 회차 · 시간</th><th class="c-proc">프로세스</th></tr>`;
+    return head+`<div class="scroll"><table><thead>${th}</thead><tbody>${gr.map(x=>rowHtml(x,isB)).join("")}</tbody></table></div>`;
+  }).join("")||`<p class="empty">조건에 맞는 수집기가 없어요.</p>`;
+  const live=rows.filter(x=>x.kind!=="backfill");
+  $("cnt").textContent=`${live.length}줄 · 백필 ${rows.length-live.length}`;
+  const by=id=>rows.find(x=>x.id===id)||{};
+  const D=[["F3","예측 점검 ops_check"],["F1","예측 작업"],["F2","예측 원천 source_status"],["D1","3종 결함"],["D2","패널 칸 결함"],["N6","본문 덮임(켜진 매체)"],["W1","BFF 시세 워커 실패 줄"],["K13","KIS 한도"]];
+  $("defs").innerHTML=D.map(([id,label])=>{const x=by(id);const val=id==="N6"&&x.value!=null?`${Math.round(x.value*100)}%`:id==="K13"&&x.value!=null?`${x.value.toFixed(1)}%`:x.value??"—";
+    return`<div class="def" data-id="${id}"><div>${esc(label)}<small>${esc(x.cause?`원인: ${x.cause}`:x.detail||x.note||"")}</small></div><span class="v k-${KC[x.state]||"unk"}">${esc(val)}</span></div>`}).join("")
+    +(snap.orphan?`<div class="def"><div>주인 없는 표 ${esc(snap.orphan.table)}<small>마지막 ${kst(snap.orphan.lastAt)} · ${esc(snap.orphan.note)}</small></div><span class="v k-warn">${esc(ago(snap.orphan.lastAt))}</span></div>`:"");
+  $("stat").innerHTML=[["뉴스 받음",by("N1").total],["국내 제목(오늘)",by("K10").total],["대형 체결",by("C5").total],["프로그램 매매 행",by("K4").total]].map(([a,b])=>`<div><span>${esc(a)}</span><b>${esc(b??"—")}</b></div>`).join("");
+  const slow=Object.entries(snap.queries).filter(([,v])=>v.error||v.ms>1000);
+  $("foot").textContent=`판정 · 문턱: ops/collect-monitor/collectors.json · src/judge.mjs — 읽기 전용 역할 collect_monitor_ro(UTC) · 이력 data/ 30일.`+(slow.length?` 느리거나 실패한 쿼리: ${slow.map(([k,v])=>`${k} ${v.error||v.ms+"ms"}`).join(", ")}`:"");
+}
+function cells(x){const c=x.cells||[];const pad=Array(Math.max(0,24-c.length)).fill("miss");return`<div class="hist" title="${x.cellsKind==="runs"?"원장 회차(오래된 → 최근)":"시간마다 가장 나쁜 상태"}">${[...pad,...c].map(s=>`<span class="c-${KC[s]||s}"></span>`).join("")}</div>`}
+function rowHtml(x,isB){
+  const cause=x.cause?`<span class="cause">원인: ${esc(x.cause)}</span>`:"";
+  const sub=esc([x.detail,x.note].filter(Boolean).join(" · "));
+  const pr=`<td class="proc c-proc">${esc((x.procs||[]).join(" · "))}</td>`;
+  const cls=`row ${x.id===sel?"sel":""}`;
+  if(isB){const p=x.progress!=null?Math.floor(x.progress*100):x.state==="done"?100:null;
+    return`<tr class="${cls}" tabindex="0" data-id="${x.id}"><td>${badge(x)}</td><td class="nm"><b>${esc(x.id)} ${esc(x.name)}</b>${cause}<small title="${sub}">${sub}</small></td><td class="age">${x.lastAt?ago(x.lastAt):"—"}<small>마지막 회차</small></td><td>${p==null?`<span class="proc">—</span>`:`<div class="meter"><i style="width:${p}%;background:var(--${KC[x.state]==="rest"?"mute":KC[x.state]})"></i></div><small class="proc">${p}%</small>`}</td><td class="age">${x.state==="done"?"—":esc(dur(x.eta))}<small>활동 시간</small></td><td class="c-hist">${cells(x)}</td>${pr}</tr>`}
+  return`<tr class="${cls}" tabindex="0" data-id="${x.id}"><td>${badge(x)}</td><td class="nm"><b>${esc(x.id)} ${esc(x.name)}</b>${cause}<small title="${sub}">${sub}</small></td><td class="age">${x.lastAt?ago(x.lastAt):"—"}<small>${x.lastAt?kst(x.lastAt):""}</small></td><td class="age c-next">${x.next==null?"—":x.next<Date.now()?`<span class="k-warn">지남</span><small>${kst(x.next)}</small>`:kst(x.next)}</td><td class="c-hist">${cells(x)}</td>${pr}</tr>`;
+}
+async function detail(id,jump){
+  sel=id;history.replaceState(null,"",`#c-${id}`);
+  document.querySelectorAll(".row").forEach(n=>n.classList.toggle("sel",n.dataset.id===id));
+  let d;try{d=await (await fetch(`/api/collector/${id}`,{cache:"no-store"})).json()}catch{d=null}
+  if(!d?.row){$("detail").innerHTML=`<div class="pan"><div class="ph"><h3>${esc(id)} 상세를 읽지 못했어요</h3></div><p class="empty">모니터에 닿지 않거나 없는 수집기예요 — 다음 1분 읽기에 다시 시도합니다.</p></div>`;lastD=null;return}const x=d.row;
+  $("detail").innerHTML=`<div class="pan"><div class="ph"><h3>${esc(x.id)} ${esc(x.name)} — ${x.kind==="backfill"?"위치":"나이(활동 분)"} 7일</h3><span class="c">${badge(x)}</span></div><div class="fig"><svg id="big" role="img" aria-label="7일 추이"></svg></div></div>
+  <div class="pan"><div class="ph"><h3>판정 근거</h3><span class="c"><a href="#" id="close" style="color:var(--mute)">닫기</a></span></div><dl class="dl">
+  <dt>판정</dt><dd>${badge(x)} ${esc([x.cause&&`원인: ${x.cause}`,x.note,x.detail].filter(Boolean).join(" · "))}</dd>
+  <dt>마지막 · 다음</dt><dd>${kst(x.lastAt)} (${ago(x.lastAt)}) · ${x.next?kst(x.next):"—"}</dd>
+  ${x.lastError?`<dt>최근 실패</dt><dd>${esc(x.lastError)}</dd>`:""}
+  <dt>할 일</dt><dd>${esc(d.cfg.todo||"—")}</dd>
+  <dt>목록 항목(collectors.json)</dt><dd><pre>${esc(JSON.stringify(d.cfg,null,1))}</pre></dd>
+  ${d.sqls.map(s=>`<dt>판정 SQL ${esc(s.name)}</dt><dd><pre>${esc(s.text)}</pre></dd>`).join("")}
+  <dt>로그 5줄</dt><dd><pre>${esc(d.logLines.join("\n")||"(없음)")}</pre></dd></dl></div>`;
+  $("close").onclick=e=>{e.preventDefault();sel=null;history.replaceState(null,"",location.pathname);$("detail").innerHTML="";lastD=null;render()};
+  lastD=d;draw(d);
+  if(jump)$("detail").scrollIntoView({block:"start",behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth"});
+}
+function draw(d){
+  const sv=$("big");if(!sv)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W||!H)return;
+  const L=48,R=W-12,T=14,B=H-26,now=Date.now(),t0=now-7*864e5;
+  const isB=d.row.kind==="backfill";const pts=d.series.filter(p=>(isB?p.pos:p.age)!=null);
+  const vals=pts.map(p=>isB?p.pos:p.age);
+  const warn=d.cfg.warnMin,crit=d.cfg.critMin??(warn!=null?warn*2:null);
+  let lo=isB?Math.min(...vals):0,hi=isB?Math.max(...vals):Math.max(crit??1,...vals,1);if(!(hi>lo)){hi=lo+1}
+  const x=t=>L+(t-t0)/(now-t0)*(R-L),y=v=>B-(v-lo)/(hi-lo)*(B-T);
+  const fmt=v=>isB?(d.row.unit==="time"?new Date(v+9*36e5).toISOString().slice(2,10):Math.round(v).toLocaleString()):dur(v);
+  let g="";[lo,(lo+hi)/2,hi].forEach(v=>{g+=`<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="#2c3235"/><text x="${L-6}" y="${y(v)+4}" font-size="11" fill="#8e9297" text-anchor="end">${esc(fmt(v))}</text>`});
+  if(!isB&&warn!=null&&warn<hi)g+=`<line x1="${L}" x2="${R}" y1="${y(warn)}" y2="${y(warn)}" stroke="#ff9830" stroke-dasharray="4 3" opacity=".7"/>`;
+  if(!isB&&crit!=null&&crit<hi)g+=`<rect x="${L}" y="${T}" width="${R-L}" height="${Math.max(0,y(crit)-T)}" fill="#f2495c" opacity=".07"/>`;
+  for(let i=0;i<=7;i+=W<480?2:1){const t=t0+i*864e5;g+=`<text x="${x(t)}" y="${H-8}" font-size="11" fill="#8e9297" text-anchor="${i===0?"start":i===7?"end":"middle"}">${kst(t).slice(0,5)}</text>`}
+  for(const m of d.marks||[]){if(m.t<t0)continue;g+=`<line x1="${x(m.t)}" x2="${x(m.t)}" y1="${T}" y2="${B}" stroke="#b877d9" stroke-dasharray="3 3" opacity=".6"/><text x="${x(m.t)+3}" y="${T+10}" font-size="10" fill="#b877d9">${esc(m.label)}</text>`}
+  let path="",pen=false,prev=null;for(const p of pts){const v=isB?p.pos:p.age;if(prev&&p.t-prev>5*6e4)pen=false;path+=(pen?"L":"M")+x(p.t).toFixed(1)+","+y(v).toFixed(1);pen=true;prev=p.t}
+  g+=`<path d="${path}" fill="none" stroke="var(--${KC[d.row.state]==="rest"?"mute":KC[d.row.state]})" stroke-width="1.5"/>`;
+  if(!pts.length)g+=`<text x="${(L+R)/2}" y="${(T+B)/2}" fill="#8e9297" font-size="13" text-anchor="middle">이력이 아직 없어요 — 모니터가 도는 동안 매분 쌓입니다</text>`;
+  sv.innerHTML=g;
+}
+$("groups").addEventListener("click",e=>{const h=e.target.closest(".gh");if(h){const k=h.dataset.g;open[k]=h.getAttribute("aria-expanded")!=="true";render();return}const t=e.target.closest(".row");if(t)detail(t.dataset.id,true)});
+$("groups").addEventListener("keydown",e=>{const t=e.target.closest(".row");if(t&&(e.key==="Enter"||e.key===" ")){e.preventDefault();detail(t.dataset.id,true)}});
+$("defs").addEventListener("click",e=>{const t=e.target.closest(".def[data-id]");if(t)detail(t.dataset.id,true)});
+$("q").addEventListener("input",e=>{q=e.target.value.trim().toLowerCase();render()});
+const pb=$("prob");pb.addEventListener("click",()=>{only=!only;pb.setAttribute("aria-pressed",only);render()});
+document.addEventListener("keydown",e=>{if(e.target.matches("input"))return;if(e.key==="/"){e.preventDefault();$("q").focus()}else if(e.key==="p"){pb.click()}else if(e.key==="Escape"&&sel){$("close")?.click()}});
+let lastD=null;addEventListener("resize",()=>{if(lastD)draw(lastD)});
+load();setInterval(load,60000);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,88 @@
+{
+  "$comment": [
+    "수집 모니터 수집기 목록(OPS-006 FR-2) — 문턱은 이 파일 한 곳. ops/salt.sh status 도 이 파일을 읽는다(ops/collect-monitor/src/cli.mjs).",
+    "분 단위. warnMin = 기존 ✗ 문턱(salt.sh · collection-status.sql · panel-cells.sql 에 있던 값), critMin 이 없으면 warnMin × 2.",
+    "나이는 활동 시간으로 잰다 — calendar: crypto24 · krx_session(window, 기본 09:00-15:30 KST) · krx_day · bizday. 장 밖 · 휴장 · 맥 수면엔 자라지 않는다.",
+    "warnAt · critAt = 값 문턱(lowerIsWorse 면 아래가 나쁨) · unkAt = 그 값 이상이면 판정 불가(?) · due = 그날 그 시각(KST)까지 데이터 날이 있어야 함.",
+    "예측 작업 문턱의 주인은 salt-forecast domain/ops_health.py 다 — 복사하지 않고 forecast.ops_check 결과만 읽는다(F1 · F3).",
+    "새 수집 워커는 ops/salt.sh 이름 표와 이 파일에 같이 넣는다. 수집기마다 관련 REQ 는 OPS-006 스펙 수집기 표."
+  ],
+  "groups": [
+    { "key": "process", "name": "프로세스" },
+    { "key": "coin", "name": "코인" },
+    { "key": "kr", "name": "국내" },
+    { "key": "news", "name": "뉴스 · DART" },
+    { "key": "bff", "name": "BFF" },
+    { "key": "forecast", "name": "예측" },
+    { "key": "derived", "name": "코치 파생" },
+    { "key": "backfill", "name": "백필" }
+  ],
+  "collectors": [
+    { "id": "P1", "group": "process", "name": "서버", "procs": ["server"], "signal": { "process": "server" }, "todo": "ops/salt.sh logs server · ops/salt.sh restart server" },
+    { "id": "P2", "group": "process", "name": "플랫폼(Kotlin)", "procs": ["platform"], "signal": { "process": "platform" }, "todo": "ops/salt.sh logs platform" },
+    { "id": "P3", "group": "process", "name": "뉴스 워커", "procs": ["news"], "signal": { "process": "news" }, "todo": "ops/salt.sh logs news" },
+    { "id": "P4", "group": "process", "name": "BFF REST", "procs": ["bff-rest"], "signal": { "process": "bff-rest" }, "todo": "ops/salt.sh logs bff-rest" },
+    { "id": "P5", "group": "process", "name": "BFF WS", "procs": ["bff-ws"], "signal": { "process": "bff-ws" }, "todo": "ops/salt.sh logs bff-ws" },
+    { "id": "P6", "group": "process", "name": "BFF 시세 워커", "procs": ["bff-worker"], "signal": { "process": "bff-worker" }, "todo": "ops/salt.sh logs bff-worker" },
+    { "id": "P7", "group": "process", "name": "예측 매일(매시)", "procs": ["forecast"], "signal": { "process": "forecast" }, "periodic": true, "todo": "ops/salt.sh logs forecast" },
+    { "id": "P8", "group": "process", "name": "예측 실시간(매시 2분)", "procs": ["forecast-live"], "signal": { "process": "forecast-live" }, "periodic": true, "todo": "ops/salt.sh logs forecast-live" },
+    { "id": "P9", "group": "process", "name": "예측 장중(5분)", "procs": ["forecast-intraday"], "signal": { "process": "forecast-intraday" }, "periodic": true, "todo": "ops/salt.sh logs forecast-intraday" },
+    { "id": "P10", "group": "process", "name": "예측 백필(매시)", "procs": ["forecast-backfill"], "signal": { "process": "forecast-backfill" }, "periodic": true, "todo": "ops/salt.sh logs forecast-backfill" },
+    { "id": "P11", "group": "process", "name": "예측 실행 트리 ~/.salt-run", "procs": ["forecast"], "signal": { "runtree": true }, "todo": "ops/salt.sh sync" },
+
+    { "id": "C1", "group": "coin", "name": "코인 시세", "procs": ["server"], "signal": { "sql": "c1", "ledger": ["market-price-update"] }, "calendar": "crypto24", "periodMin": 1, "warnMin": 10 },
+    { "id": "C2", "group": "coin", "name": "코인 5분봉 상위 50", "procs": ["server"], "signal": { "sql": "c2", "ledger": ["price-history-collect"] }, "calendar": "crypto24", "periodMin": 5, "warnMin": 15 },
+    { "id": "C3", "group": "coin", "name": "코인 5분봉 구멍", "procs": ["server"], "signal": { "sql": "c3", "ledger": ["price-history-catchup"] }, "kind": "check", "critAt": 1, "fillLagMin": 20, "todo": "price_fill_mark 밀린 종목 — 따라잡기(price-history-catchup) 원장 오류 확인" },
+    { "id": "C4", "group": "coin", "name": "코인 일봉", "procs": ["server"], "signal": { "sql": "c4" }, "calendar": "crypto24", "periodMin": 1440, "warnMin": 1560, "critMin": 2880 },
+    { "id": "C5", "group": "coin", "name": "대형 체결", "procs": ["server"], "signal": { "sql": "c5", "ledger": ["whale-trades-collect"] }, "calendar": "crypto24", "periodMin": 5, "warnMin": 30 },
+    { "id": "C6", "group": "coin", "name": "기술 지표", "procs": ["server"], "signal": { "ledger": ["technical-indicators"] }, "calendar": "crypto24", "periodMin": 2, "warnMin": 10 },
+    { "id": "C7", "group": "coin", "name": "추적 목록 스냅샷", "procs": ["server"], "signal": { "sql": "c7", "ledger": ["universe-snapshot"] }, "calendar": "crypto24", "periodMin": 1440, "warnMin": 1560, "critMin": 2880 },
+    { "id": "C8", "group": "coin", "name": "마켓 목록", "procs": ["server"], "signal": { "ledger": ["market-sync"] }, "calendar": "crypto24", "periodMin": 360, "warnMin": 420 },
+
+    { "id": "K1", "group": "kr", "name": "국내 현재가", "procs": ["server"], "kis": true, "signal": { "sql": "k1", "ledger": ["kr-quote-poll"] }, "calendar": "krx_session", "periodMin": 1, "warnMin": 5 },
+    { "id": "K2", "group": "kr", "name": "국내 지수 · 분 기록", "procs": ["server"], "kis": true, "signal": { "sql": "k2" }, "calendar": "krx_session", "periodMin": 1, "warnMin": 5 },
+    { "id": "K3", "group": "kr", "name": "VI · 시장 조치", "procs": ["server"], "kis": true, "signal": { "ledger": ["kr-quote-poll"], "detail": "k3" }, "calendar": "krx_session", "periodMin": 1, "warnMin": 10, "todo": "행은 VI 가 걸릴 때만 생긴다 — 하트비트는 현재가 폴링 원장" },
+    { "id": "K4", "group": "kr", "name": "프로그램 매매", "procs": ["server"], "kis": true, "signal": { "sql": "k4", "ledger": ["kr-program-flows"] }, "calendar": "krx_session", "window": "09:00-15:40", "periodMin": 10, "warnMin": 20 },
+    { "id": "K5", "group": "kr", "name": "업종 지수", "procs": ["server"], "kis": true, "signal": { "sql": "k5", "ledger": ["kr-sector-indices", "kr-sector-indices-close"] }, "calendar": "krx_session", "window": "09:15-15:55", "periodMin": 30, "warnMin": 40 },
+    { "id": "K6", "group": "kr", "name": "지수 · 업종 일별", "procs": ["server"], "kis": true, "signal": { "sql": "k6" }, "calendar": "krx_day", "due": "16:05", "graceMin": 30, "warnMin": 1560, "critMin": 2880 },
+    { "id": "K7", "group": "kr", "name": "국내 5분봉", "procs": ["server"], "kis": true, "signal": { "sql": "k7", "heavy": true }, "calendar": "krx_session", "periodMin": 5, "warnMin": 15, "warnAt": 1, "minBars": 70 },
+    { "id": "K8", "group": "kr", "name": "국내 오늘 일봉", "procs": ["server"], "kis": true, "signal": { "sql": "k8" }, "calendar": "krx_day", "due": "16:30", "todo": "kr-daily-candles(15:45) 원장 확인" },
+    { "id": "K9", "group": "kr", "name": "투자자 동향", "procs": ["server"], "kis": true, "signal": { "sql": "k9", "ledger": ["kr-investor-flows"] }, "calendar": "krx_day", "periodMin": 1440, "warnMin": 1800 },
+    { "id": "K10", "group": "kr", "name": "국내 시황 제목(실시간)", "procs": ["server"], "kis": true, "signal": { "sql": "k10", "ledger": ["kr-news-titles"] }, "calendar": "crypto24", "periodMin": 1, "warnMin": 360 },
+    { "id": "K11", "group": "kr", "name": "국내 마스터", "procs": ["server"], "signal": { "sql": "k11" }, "calendar": "crypto24", "periodMin": 1440, "warnMin": 1800 },
+    { "id": "K12", "group": "kr", "name": "KRX 달력", "procs": ["server"], "signal": { "sql": "k12" }, "calendar": "krx_day", "periodMin": 1440, "warnMin": 1800 },
+    { "id": "K13", "group": "kr", "name": "KIS 한도", "procs": ["server"], "signal": { "log": "kis", "ledger": ["kr-provider-metrics"] }, "calendar": "crypto24", "periodMin": 10, "warnMin": 20, "warnAt": 1.0, "todo": "초과율 % — KIS 10분 줄(최근 1시간 합). 연속 실패면 중단" },
+    { "id": "K14", "group": "kr", "name": "KIS 토큰", "procs": ["server"], "signal": { "sql": "k14" }, "kind": "check", "warnAt": 3, "todo": "하루 발급 > 2 — 재기동마다 새 토큰을 받는지" },
+
+    { "id": "N1", "group": "news", "name": "뉴스(영문 · 한글)", "procs": ["news"], "signal": { "sql": "n1", "ledger": ["news-crawl"] }, "calendar": "crypto24", "periodMin": 60, "warnMin": 180 },
+    { "id": "N2", "group": "news", "name": "매체 RSS 피드", "procs": ["news"], "signal": { "sql": "n2" }, "calendar": "crypto24", "periodMin": 15, "warnMin": 30, "warnAt": 1 },
+    { "id": "N3", "group": "news", "name": "AI 본문(매체)", "procs": ["news"], "signal": { "sql": "n3", "ledger": ["news-ai-body"] }, "calendar": "crypto24", "periodMin": 5, "warnMin": 720 },
+    { "id": "N4", "group": "news", "name": "DART 공시", "procs": ["news"], "signal": { "sql": "n4", "ledger": ["news-dart"] }, "calendar": "bizday", "periodMin": 5, "warnMin": 1440, "critMin": 4320 },
+    { "id": "N5", "group": "news", "name": "DART 실적", "procs": ["news"], "signal": { "sql": "n5", "ledger": ["news-dart-earnings"] }, "calendar": "crypto24", "periodMin": 5, "warnMin": 60 },
+    { "id": "N6", "group": "news", "name": "본문 덮임(켜진 매체)", "procs": ["news"], "signal": { "sql": "n6", "heavy": true }, "kind": "check", "warnAt": 0.9, "lowerIsWorse": true, "todo": "매체별은 psql -f ops/ai-body-coverage.sql" },
+
+    { "id": "W1", "group": "bff", "name": "BFF 시세 워커", "procs": ["bff-worker"], "signal": { "log": "bffWorker" }, "kind": "check", "warnAt": 1, "todo": "정상 신호(10분 요약 info)가 생길 때까지 ? — bff REQ" },
+
+    { "id": "F1", "group": "forecast", "name": "예측 작업", "procs": ["forecast", "forecast-live", "forecast-intraday", "forecast-backfill"], "signal": { "opscheck": "jobs" }, "calendar": "crypto24", "periodMin": 60, "warnMin": 120, "critAt": 1 },
+    { "id": "F2", "group": "forecast", "name": "예측 원천", "procs": ["forecast"], "signal": { "sql": "f2" }, "calendar": "crypto24", "periodMin": 1440, "warnMin": 1560, "unkAt": 1, "todo": "성공 기록 NULL 원천은 ? — 부분 실패를 전체 실패로 기록(예측 REQ)" },
+    { "id": "F3", "group": "forecast", "name": "예측 점검", "procs": ["forecast"], "signal": { "opscheck": "all" }, "calendar": "crypto24", "periodMin": 60, "warnMin": 120, "critAt": 1 },
+    { "id": "F4", "group": "forecast", "name": "예측 봉(KRW-BTC)", "procs": ["forecast-intraday"], "signal": { "sql": "f4" }, "calendar": "crypto24", "periodMin": 5, "warnMin": 15, "warnAt": 120, "todo": "값 = 1시간봉 마감 뒤 분(문턱 2시간)" },
+    { "id": "F5", "group": "forecast", "name": "예측 산출(β · 기저율 · 등급 · 단타)", "procs": ["forecast"], "signal": { "sql": "f5" }, "calendar": "crypto24", "periodMin": 1440, "warnMin": 4320 },
+
+    { "id": "D1", "group": "derived", "name": "3종 결함", "procs": ["server"], "signal": { "log": "triad" }, "calendar": "crypto24", "periodMin": 10, "warnMin": 20, "critAt": 1, "todo": "판단 칸 근거 · 적중률 · 실패사례 — 공통 수용 기준 1" },
+    { "id": "D2", "group": "derived", "name": "패널 칸 실측", "procs": ["server"], "signal": { "sql": "d2" }, "calendar": "crypto24", "periodMin": 240, "warnMin": 1560, "warnAt": 1, "todo": "psql -f ops/panel-cells.sql" },
+    { "id": "D3", "group": "derived", "name": "LLM 호출", "procs": ["server"], "signal": { "sql": "d3" }, "kind": "check", "warnAt": 0.05 },
+    { "id": "D4", "group": "derived", "name": "원인 스냅샷", "procs": ["server"], "signal": { "sql": "d4" }, "calendar": "crypto24", "periodMin": 480, "warnMin": 840 },
+    { "id": "D5", "group": "derived", "name": "스케줄 · 루프", "procs": ["server", "news"], "signal": { "scheduler": true }, "kind": "check", "warnAt": 10, "todo": "작업 하나의 1시간 중복 건너뜀 수(원장 skipped) · 실패 회차 · 이벤트 루프 막힘(로그)" },
+
+    { "id": "B1", "group": "backfill", "kind": "backfill", "name": "국내 제목 1년", "procs": ["server"], "signal": { "ledgerCursor": "kr-news-backfill" }, "dir": -1, "stallMin": 30, "stallMinSession": 120, "unit": "time" },
+    { "id": "B2", "group": "backfill", "kind": "backfill", "name": "국내 제목 구멍", "procs": ["server"], "signal": { "sql": "b2" }, "dir": -1, "allowRegress": true, "stallMin": 120 },
+    { "id": "B3", "group": "backfill", "kind": "backfill", "name": "국내 전 종목 일봉 5년", "procs": ["server"], "signal": { "ledgerRemaining": [["kr-full-daily-candles", "kr-full-daily-candles-after-close", "kr-full-daily-candles-weekend"]] }, "dir": -1, "allowRegress": true, "stallMin": 1080, "wait": { "calendar": "krx_session", "window": "08:30-16:00" } },
+    { "id": "B4", "group": "backfill", "kind": "backfill", "name": "국내 5분봉 큰 백필 · 새 종목", "procs": ["server"], "signal": { "ledgerRemaining": [["kr-minute-backfill", "kr-minute-backfill-after-close"], ["kr-universe-joiners"]] }, "dir": -1, "allowRegress": true, "stallMin": 1080, "wait": { "calendar": "krx_session", "window": "08:30-16:00" } },
+    { "id": "B5", "group": "backfill", "kind": "backfill", "name": "DART 공시 1년", "procs": ["news"], "signal": { "sql": "b5" }, "dir": 1, "stallMin": 1440 },
+    { "id": "B6", "group": "backfill", "kind": "backfill", "name": "업비트 5분봉 2024-11~", "procs": ["forecast-backfill"], "signal": { "sql": "b6", "heavy": true }, "dir": 1, "allowRegress": true, "stallMin": 1440 },
+    { "id": "B7", "group": "backfill", "kind": "backfill", "name": "국내 백테스트(한 번)", "procs": ["forecast-backfill"], "signal": { "sql": "b7" }, "dir": 1, "stallMin": 10080 },
+    { "id": "B8", "group": "backfill", "kind": "backfill", "name": "판단 과거 검산(7일마다)", "procs": ["forecast-backfill"], "signal": { "sql": "b8" }, "calendar": "crypto24", "warnMin": 10200, "critMin": 11520, "freshAs": { "ok": "wait", "rest": "wait", "warn": "stall", "crit": "stall" }, "todo": "backfill.sh 4번이 7일마다 돈다 — 넘으면 그 로그" },
+    { "id": "B9", "group": "backfill", "kind": "backfill", "name": "대형 체결 이력", "procs": ["forecast-backfill"], "signal": { "sql": "b9", "heavy": true }, "dir": 1, "allowRegress": true, "stallMin": 1440 }
+  ]
+}

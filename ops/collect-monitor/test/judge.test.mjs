@@ -1,0 +1,190 @@
+// 판정 경계 표(OPS-006 AC 2 · 3 · 4 · 10) — 고정 시각. 2026-12-02 은 수요일(개장일).
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { activeMinutes, isActive } from "../src/calendar.mjs";
+import { applyCauses, hysteresis, judgeBackfill, judgeDue, judgeFresh, judgeLevel, judgeProcess, judgeRow, rollup } from "../src/judge.mjs";
+
+const k = (s) => Date.parse(`${s.replace(" ", "T")}:00+09:00`);
+const M = 60_000;
+
+test("달력 — 장중 · 장 밖 · 주말 · 휴장일 · 수면", () => {
+  const sess = { calendar: "krx_session" };
+  const cases = [
+    ["2026-12-02 09:00", true],
+    ["2026-12-02 15:29", true],
+    ["2026-12-02 15:31", false],
+    ["2026-12-02 08:59", false],
+    ["2026-12-05 11:00", false], // 토
+  ];
+  for (const [at, want] of cases) assert.equal(isActive(k(at), sess, {}), want, at);
+  // 휴장일 표가 평일을 이긴다
+  assert.equal(isActive(k("2026-12-03 11:00"), sess, { krxDays: { "2026-12-03": false } }), false);
+  // 장 밖 하룻밤은 활동 0분
+  assert.equal(activeMinutes(k("2026-12-02 15:30"), k("2026-12-03 09:00"), sess, {}), 0);
+  // 수면 구간은 뺀다
+  assert.equal(activeMinutes(k("2026-12-02 10:00"), k("2026-12-02 10:40"), { calendar: "crypto24" }, { sleeps: [[k("2026-12-02 10:05"), k("2026-12-02 10:38")]] }), 7);
+});
+
+test("신선도 경계 — 정상 / 지연 / 중단 / 쉼", () => {
+  const coin = { calendar: "crypto24", warnMin: 10, critMin: 20 };
+  const now = k("2026-12-02 14:40");
+  const at = (min) => now - min * M;
+  assert.equal(judgeFresh(coin, at(10), now).state, "ok"); // 경계 포함
+  assert.equal(judgeFresh(coin, at(11), now).state, "warn");
+  assert.equal(judgeFresh(coin, at(20), now).state, "warn");
+  assert.equal(judgeFresh(coin, at(21), now).state, "crit");
+
+  const kr = { calendar: "krx_session", warnMin: 5, critMin: 10 };
+  assert.equal(judgeFresh(kr, k("2026-12-02 14:37"), now).state, "ok");
+  assert.equal(judgeFresh(kr, k("2026-12-02 14:29"), now).state, "crit");
+  // 장 마감 뒤 — 마감 1분 전 데이터면 쉼, 장중에 이미 멈췄으면 밤에도 중단
+  assert.equal(judgeFresh(kr, k("2026-12-02 15:29"), k("2026-12-02 22:00")).state, "rest");
+  assert.equal(judgeFresh(kr, k("2026-12-02 15:00"), k("2026-12-02 22:00")).state, "crit");
+  // 주말 · 휴장일 — 금요일 마감 데이터가 토요일에 쉼
+  assert.equal(judgeFresh(kr, k("2026-12-04 15:29"), k("2026-12-05 11:00")).state, "rest");
+  assert.equal(judgeFresh(kr, k("2026-12-02 15:29"), k("2026-12-03 11:00"), { krxDays: { "2026-12-03": false } }).state, "rest");
+  // 다음 개장일 아침 — 나이는 개장부터 센다
+  assert.equal(judgeFresh(kr, k("2026-12-04 15:29"), k("2026-12-07 09:04")).state, "ok");
+  assert.equal(judgeFresh(kr, k("2026-12-04 15:29"), k("2026-12-07 09:12")).state, "crit");
+});
+
+test("맥 수면 — 잠든 동안의 구멍은 나이에 넣지 않는다 · 깬 직후는 지연까지만", () => {
+  const coin = { calendar: "crypto24", warnMin: 10, critMin: 20 };
+  const now = k("2026-12-02 10:40");
+  const sleeps = [[k("2026-12-02 10:05"), k("2026-12-02 10:38")]];
+  assert.equal(judgeFresh(coin, k("2026-12-02 10:00"), now).state, "crit");
+  assert.equal(judgeFresh(coin, k("2026-12-02 10:00"), now, { sleeps }).state, "ok");
+  const r = judgeRow(coin, { lastAt: k("2026-12-02 09:00") }, now, { lastWake: k("2026-12-02 10:38") });
+  assert.equal(r.state, "warn");
+  assert.match(r.note, /깬 직후/);
+});
+
+test("값 문턱 · 기한 · ?", () => {
+  assert.equal(judgeLevel({ critAt: 1 }, 0).state, "ok");
+  assert.equal(judgeLevel({ critAt: 1 }, 1).state, "crit");
+  assert.equal(judgeLevel({ warnAt: 1.0 }, 2.6).state, "warn");
+  assert.equal(judgeLevel({ warnAt: 0.9, lowerIsWorse: true }, 0.92).state, "ok");
+  assert.equal(judgeLevel({ warnAt: 0.9, lowerIsWorse: true }, 0.85).state, "warn");
+  assert.equal(judgeLevel({ critAt: 1 }, null).state, "unk");
+
+  const daily = { due: "16:30", calendar: "krx_day" };
+  assert.equal(judgeDue(daily, "2026-12-01", k("2026-12-02 16:45")).state, "warn");
+  assert.equal(judgeDue(daily, "2026-12-02", k("2026-12-02 16:45")).state, "ok");
+  assert.equal(judgeDue(daily, "2026-12-01", k("2026-12-02 14:00")).state, "ok"); // 오늘 기한 전
+  assert.equal(judgeDue(daily, "2026-12-04", k("2026-12-05 11:00")).state, "ok"); // 토요일 — 금요일 것이면 된다
+  assert.equal(judgeDue(daily, "2026-12-03", k("2026-12-05 11:00")).state, "warn");
+
+  assert.equal(judgeRow({ warnMin: 5 }, { error: "timeout" }, k("2026-12-02 10:00")).state, "unk");
+  assert.equal(judgeRow({ warnMin: 5, emptyOk: true, calendar: "krx_session" }, { lastAt: null }, k("2026-12-02 10:00")).state, "ok");
+  // 값은 나쁜데 장 밖 — 쉼으로 숨기지 않는다
+  assert.equal(judgeRow({ calendar: "krx_session", warnMin: 5, warnAt: 1 }, { lastAt: k("2026-12-02 15:29"), value: 3 }, k("2026-12-02 22:00")).state, "warn");
+  assert.equal(judgeRow({ calendar: "krx_session", warnMin: 5, warnAt: 1 }, { lastAt: k("2026-12-02 15:29"), value: 0 }, k("2026-12-02 22:00")).state, "rest");
+});
+
+test("백필 B1 헛돌기 재현 — 회차는 쌓이는데 위치 그대로 → 멈춤, 전진 → 진행, 후퇴 → 결함", () => {
+  const cfg = { dir: -1, stallMin: 30, stallMinSession: 120 };
+  const now = k("2026-12-02 22:00");
+  const target = k("2025-12-02 00:00");
+  const pos = k("2026-10-27 11:27");
+  const minutes = [...Array(61).keys()].map((i) => now - (60 - i) * M);
+  const runs = minutes.map((t) => ({ t, status: "ok" }));
+
+  const spin = judgeBackfill(cfg, { pos, target, points: minutes.map((t) => ({ t, pos })), runs }, now);
+  assert.equal(spin.state, "stall");
+  assert.match(spin.note, /헛돌기/);
+
+  const moving = minutes.map((t, i) => ({ t, pos: pos + (60 - i) * 10 * M })); // 분마다 10분치 뒤로
+  const run = judgeBackfill(cfg, { pos, target, points: moving, runs }, now);
+  assert.equal(run.state, "run");
+  assert.ok(run.eta > 0, "진척이 있으면 ETA");
+
+  const back = [...moving.slice(0, 30), { t: moving[30].t, pos: moving[0].pos + 60 * M }, ...moving.slice(31)];
+  const reg = judgeBackfill(cfg, { pos, target, points: back, runs }, now);
+  assert.equal(reg.state, "stall");
+  assert.equal(reg.regress, true);
+
+  assert.equal(judgeBackfill(cfg, { pos: target - M, target, points: [], runs }, now).state, "done");
+  // 회차가 아예 없으면 "회차 없음"
+  const none = judgeBackfill(cfg, { pos, target, points: minutes.map((t) => ({ t, pos })), runs: [] }, now);
+  assert.match(none.note, /회차 없음/);
+  // 장중엔 정체 문턱이 길다(2시간) — 60분 정체는 진행
+  const noon = k("2026-12-02 11:00");
+  const pts = [...Array(61).keys()].map((i) => ({ t: noon - (60 - i) * M, pos }));
+  assert.equal(judgeBackfill(cfg, { pos, target, points: pts, runs }, noon).state, "run");
+});
+
+test("백필 대기 창 — 개장일 08:30~16:00 은 대기 · 주말은 활동", () => {
+  const cfg = { dir: -1, stallMin: 60, wait: { calendar: "krx_session", window: "08:30-16:00" }, allowRegress: true };
+  const bf = (now) => ({ pos: 109, target: 0, points: [{ t: now - 90 * M, pos: 109 }, { t: now, pos: 109 }], runs: [] });
+  assert.equal(judgeBackfill(cfg, bf(k("2026-12-02 14:00")), k("2026-12-02 14:00")).state, "wait");
+  assert.equal(judgeBackfill(cfg, bf(k("2026-12-05 14:00")), k("2026-12-05 14:00")).state, "stall");
+  // 16:00 대기 창이 끝난 직후 — 창 안의 정체 시간은 세지 않는다
+  const t = k("2026-12-02 16:20");
+  assert.equal(judgeBackfill(cfg, { pos: 109, target: 0, points: [{ t: k("2026-12-02 12:00"), pos: 109 }, { t, pos: 109 }], runs: [] }, t).state, "run");
+});
+
+test("프로세스 · 공통 원인 억제 · 롤업", () => {
+  assert.equal(judgeProcess({}, null).state, "crit");
+  assert.equal(judgeProcess({}, { pid: 123 }).state, "ok");
+  assert.equal(judgeProcess({}, { pid: null, exit: 1 }).state, "crit");
+  assert.equal(judgeProcess({ periodic: true }, { pid: null, exit: 0 }).state, "ok");
+  assert.equal(judgeProcess({ periodic: true }, { pid: null, exit: 2 }).state, "crit");
+
+  const rows = [
+    { id: "P1", group: "process", procs: ["server"], state: "crit" },
+    { id: "C1", group: "coin", procs: ["server"], state: "crit", source: "db" },
+    { id: "K1", group: "kr", procs: ["server"], state: "warn", source: "db" },
+    { id: "N1", group: "news", procs: ["news"], state: "crit", source: "db" },
+    { id: "B1", group: "backfill", kind: "backfill", procs: ["server"], state: "stall", source: "db" },
+  ];
+  applyCauses(rows, { down: ["server"] });
+  assert.equal(rows[1].cause, "프로세스 server");
+  assert.equal(rows[1].suppressed, true);
+  assert.equal(rows[3].suppressed, undefined);
+  const r = rollup(rows);
+  assert.equal(r.crit, 2); // P1 + N1 — 서버 줄은 묶였다
+  assert.equal(r.suppressed, 3);
+  assert.equal(r.worst, "crit");
+
+  const dbRows = [{ id: "C1", source: "db", state: "ok" }, { id: "P1", group: "process", state: "ok" }];
+  applyCauses(dbRows, { db: "연결 실패" });
+  assert.equal(dbRows[0].state, "unk");
+  assert.equal(dbRows[1].state, "ok");
+});
+
+test("알림 — 상태가 바뀔 때만 · 2회 연속 진입 · 2회 연속 해제 · 쉼은 무시", () => {
+  let st;
+  const fires = [];
+  for (const s of ["ok", "crit", "ok", "crit", "crit", "crit", "crit", "rest", "crit", "ok", "ok", "ok"]) {
+    const h = hysteresis(st, s);
+    st = h.next;
+    if (h.fire) fires.push(h.fire);
+  }
+  assert.deepEqual(fires, ["enter", "leave"]);
+  // 같은 상태 10분 → 알림 1회
+  st = undefined;
+  let n = 0;
+  for (let i = 0; i < 10; i++) {
+    const h = hysteresis(st, "crit");
+    st = h.next;
+    if (h.fire) n++;
+  }
+  assert.equal(n, 1);
+});
+
+test("판정 불가 몫(unkAt) — 나쁜 값이 먼저, 그다음 ?", () => {
+  assert.equal(judgeLevel({ unkAt: 1 }, 0).state, "ok");
+  assert.equal(judgeLevel({ unkAt: 1 }, 2).state, "unk");
+  assert.equal(judgeLevel({ unkAt: 1, critAt: 1 }, 2).state, "crit");
+  assert.equal(judgeLevel({ warnAt: 0.9, lowerIsWorse: true }, 0.9).state, "ok"); // 문턱 값은 통과
+});
+
+test("알림 — 걸린 뒤 쉼 · ? 가 이어져도 회복 알림을 보내지 않는다", () => {
+  let st = { alerted: true, streak: 0, state: "crit" };
+  for (const s of ["rest", "rest", "unk", "wait", "done", "rest"]) {
+    const h = hysteresis(st, s);
+    st = h.next;
+    assert.equal(h.fire, null, s);
+  }
+  assert.equal(st.alerted, true);
+});
