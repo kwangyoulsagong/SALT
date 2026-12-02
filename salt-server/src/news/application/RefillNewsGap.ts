@@ -1,7 +1,7 @@
 import { logger } from "../../shared/config/logger";
 import type { ArticleRepository, NewsGapFeedPort, NewsGapLedger } from "../domain";
 import { newsGapDays } from "../domain";
-import { saveAll } from "./CrawlNews";
+import { type ArticleTagger, saveAll } from "./CrawlNews";
 
 export interface RefillNewsGapResult {
   days: string[];
@@ -31,7 +31,8 @@ export class RefillNewsGap {
   constructor(
     private readonly articles: ArticleRepository,
     private readonly ledger: NewsGapLedger,
-    private readonly feed: NewsGapFeedPort
+    private readonly feed: NewsGapFeedPort,
+    private readonly tagger: ArticleTagger
   ) {}
 
   /** 메울 날 — 정기 수집 전에 부른다. 메우는 중이면 빈 배열 */
@@ -56,7 +57,7 @@ export class RefillNewsGap {
       logger.info(`[news] 빈 날 메우기 시작 ${days[0]}~${days[days.length - 1]}(${days.length}일)`);
       for (const day of days) {
         const { items, failed } = await this.feed.fetchKoreanDay(day);
-        const saved = await saveAll(this.articles, items);
+        const saved = await saveAll(this.articles, items, this.tagger);
         result.savedCount += saved.savedCount;
         result.skippedCount += saved.skippedCount;
         result.failed += failed;

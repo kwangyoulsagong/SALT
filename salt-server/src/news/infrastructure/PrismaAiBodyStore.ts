@@ -1,5 +1,5 @@
 import prisma from "../../shared/infrastructure/prisma";
-import { AI_EXTRACT_MAX_ATTEMPTS, type AiBodyForExtraction, type AiBodyVia, isAiReadable } from "../domain";
+import { AI_EXTRACT_MAX_ATTEMPTS, COIN_RSS_KEY_PREFIX, type AiBodyForExtraction, type AiBodyVia, isAiReadable } from "../domain";
 import type {
   AiBodyDue,
   AiBodyLink,
@@ -160,8 +160,15 @@ export class PrismaAiBodyStore implements AiBodyStore {
       FROM news_ai_body b LEFT JOIN news_outlet o ON o.id = b.outlet_id
       WHERE b.status = 'ok' AND b.extracted_at IS NULL AND b.purged_at IS NULL AND b.via <> 'portal'
         AND b.extract_attempts < ${AI_EXTRACT_MAX_ATTEMPTS} AND b.item_url IS NOT NULL AND cardinality(b.symbols) > 0
+        -- 원문 주소 하나 = 추출 한 번(SRV-REQ-072) — 같은 기사가 여러 제목(구글 검색어 둘 · 매체 RSS 항목)으로 이어져도 사실이 겹치지 않게.
+        -- 이미 추출한 행 · 먼저 받은 행이 있으면 건너뛴다(남은 행은 문단 보관 기한에 지워진다). 2026-12-02 실측 겹친 주소 57곳 · 사실 695건
+        AND NOT EXISTS (
+          SELECT 1 FROM news_ai_body d
+          WHERE d.item_url = b.item_url AND d.key <> b.key AND d.status = 'ok'
+            AND (d.extracted_at IS NOT NULL OR (d.fetched_at, d.key) < (b.fetched_at, b.key)))
       -- 다시 받은 DART 본문은 다시 받은 때로 줄 선다 — 처음 받은 때(11-14)로 서면 늘 맨 앞이라 오늘 기사 추출이 밀린다(2026-11-17)
-      ORDER BY COALESCE(b.refetched_at, b.fetched_at) ASC
+      -- 코인 매체 RSS 항목 제목(coin:rss: 키 — SRV-REQ-072)은 원장 제목 뒤에 선다: 하루 LLM 상한(600)을 원장 제목 추출이 먼저 쓰고 남는 몫만
+      ORDER BY (b.key LIKE ${COIN_RSS_KEY_PREFIX + "%"}) ASC, COALESCE(b.refetched_at, b.fetched_at) ASC
       LIMIT ${limit}`;
     // 두 번 거른다 — SQL(`via <> 'portal'`)과 도메인 허용 목록. 모르는 via 값이 들어와도 AI 로 가지 않는다
     return rows

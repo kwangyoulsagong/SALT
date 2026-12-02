@@ -81,6 +81,7 @@ import { UpbitClient } from "./market/infrastructure/UpbitClient";
 import { createNewsApplication } from "./news/application/api";
 import { OUTLETS } from "./news/domain/Outlets";
 import { AiTitleAdapter } from "./news/infrastructure/AiTitleAdapter";
+import { CoinNameAdapter } from "./news/infrastructure/CoinNameAdapter";
 import { DartClient } from "./news/infrastructure/DartClient";
 import { PrismaDartEarningsStore } from "./news/infrastructure/PrismaDartEarningsStore";
 import { PrismaDartFilingStore } from "./news/infrastructure/PrismaDartFilingStore";
@@ -133,10 +134,13 @@ import { logger } from "./shared/config/logger";
 
 const newsArticles = new PrismaArticleRepository();
 const newsFeed = new RssNewsFeed();
+// 코인 마스터 이름 — 기사 종목 태그 · 매체 RSS 제목 태그가 같은 사전(`SRV-REQ-072`). market 은 아래에서 조립(부를 때 찾는다)
+const coinNames = new CoinNameAdapter(() => market.api);
 const news = createNewsApplication({
   articles: newsArticles,
   bookmarks: new PrismaBookmarkRepository(),
   feed: newsFeed,
+  coinNames,
   // 잠든 동안 빈 날 메우기(`SRV-REQ-057` FR-8) — 같은 수집기 · 같은 기사 표
   gap: { feed: newsFeed, ledger: newsArticles },
   body: {
@@ -147,7 +151,7 @@ const news = createNewsApplication({
   // AI 경로 본문(`SRV-REQ-058`) — 국내 제목은 `market` 공개 API 로(아래에서 조립 — 부를 때 찾는다)
   aiBody: {
     outlets: OUTLETS,
-    titles: new AiTitleAdapter(() => market.api),
+    titles: new AiTitleAdapter(() => market.api, coinNames, OUTLETS),
     feeds: new OutletFeedClient(),
     pages: new ArticlePageFetcher(),
     sources: new PrismaAiSourceStore(),

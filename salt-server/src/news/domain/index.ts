@@ -9,3 +9,5 @@ export * from "./DartEarnings";
 export * from "./Outlets";
 export * from "./Robots";
 export * from "./NewsGap";
+export * from "./CoinTags";
+export * from "./OutletRssTitles";

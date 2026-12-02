@@ -147,45 +147,14 @@ export class KoreanNewsFeed {
         summary: this.extractSummary(summary),
         url: link,
         source: sourceName,
-        symbols: this.extractSymbols(title + " " + summary),
+        // 종목 태그는 저장 직전 유스케이스가 단다(`TagCoinArticles` · `SRV-REQ-072`) — 수집기마다 사전을 두지 않는다
+        symbols: [],
         sentiment: this.analyzeSentiment(title + " " + summary),
         publishedAt,
       });
     }
 
     return items;
-  }
-
-  private extractSymbols(text: string): string[] {
-    const symbols = new Set<string>();
-    const symbolMap: { [key: string]: string } = {
-      비트코인: "BTC",
-      이더리움: "ETH",
-      리플: "XRP",
-      솔라나: "SOL",
-      카르다노: "ADA",
-      폴카닷: "DOT",
-      도지코인: "DOGE",
-      시바이누: "SHIB",
-      트론: "TRX",
-      체인링크: "LINK",
-      라이트코인: "LTC",
-      폴리곤: "MATIC",
-      아발란체: "AVAX",
-      니어: "NEAR",
-      앱토스: "APT",
-      수이: "SUI",
-      셀레스티아: "TIA",
-    };
-
-    for (const [korean, symbol] of Object.entries(symbolMap)) {
-      if (text.includes(korean)) symbols.add(symbol);
-    }
-
-    const matches = text.match(/\b[A-Z]{3,5}\b/g);
-    matches?.forEach((m) => symbols.add(m));
-
-    return [...symbols];
   }
 
   private analyzeSentiment(text: string): ArticleSentiment {

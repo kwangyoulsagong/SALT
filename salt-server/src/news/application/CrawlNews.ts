@@ -1,6 +1,14 @@
 import { logger } from "../../shared/config/logger";
 import type { ArticleDraft, ArticleRepository, NewsFeedPort } from "../domain";
 
+/**
+ * 저장 전 종목 태그(`SRV-REQ-072` — 구현 `TagCoinArticles`). 저장 경로(정기 · 한글만 · 빈 날 메우기)가 모두 이것을 받는다 —
+ * 태그 없이 저장하면 그 기사는 다시 태그되지 않는다(저장은 주소로 한 번)
+ */
+export interface ArticleTagger {
+  execute(drafts: ArticleDraft[]): Promise<ArticleDraft[]>;
+}
+
 export interface CrawlResult {
   savedCount: number;
   skippedCount: number;
@@ -21,7 +29,8 @@ export interface CrawlResult {
 export class CrawlNews {
   constructor(
     private readonly articles: ArticleRepository,
-    private readonly feed: NewsFeedPort
+    private readonly feed: NewsFeedPort,
+    private readonly tagger: ArticleTagger
   ) {}
 
   async execute(): Promise<CrawlResult> {
@@ -35,7 +44,7 @@ export class CrawlNews {
     const { savedCount, skippedCount } = await saveAll(this.articles, [
       ...english,
       ...korean,
-    ]);
+    ], this.tagger);
 
     logger.info(
       `✅ News crawling completed: ${savedCount} saved, ${skippedCount} skipped`
@@ -56,14 +65,15 @@ export class CrawlNews {
 export class CrawlKoreanNews {
   constructor(
     private readonly articles: ArticleRepository,
-    private readonly feed: NewsFeedPort
+    private readonly feed: NewsFeedPort,
+    private readonly tagger: ArticleTagger
   ) {}
 
   async execute() {
     logger.info("🇰🇷 Starting Korean news crawling...");
 
     const korean = await this.feed.fetchKorean();
-    const { savedCount, skippedCount } = await saveAll(this.articles, korean);
+    const { savedCount, skippedCount } = await saveAll(this.articles, korean, this.tagger);
 
     logger.info(
       `✅ Korean news crawling completed: ${savedCount} saved, ${skippedCount} skipped`
@@ -79,11 +89,11 @@ export class CrawlKoreanNews {
  * 실패는 저장도 스킵도 아니다 — 원문과 같이 **어느 쪽으로도 세지 않는다.**
  * 두 수의 합이 `total` 보다 작으면 그 차이가 실패 건수다.
  */
-export const saveAll = async (articles: ArticleRepository, drafts: ArticleDraft[]) => {
+export const saveAll = async (articles: ArticleRepository, drafts: ArticleDraft[], tagger: ArticleTagger) => {
   let savedCount = 0;
   let skippedCount = 0;
 
-  for (const draft of drafts) {
+  for (const draft of await tagger.execute(drafts)) {
     try {
       const saved = await articles.saveIfNew(draft);
       if (saved) savedCount++;

@@ -228,6 +228,11 @@ export interface DartFilingStore {
   recent(code: string, since: Date, limit: number): Promise<import("./Dart").StoredDartFiling[]>;
 }
 
+/** 코인 마스터 이름(활성 코인 한글명 · 영문명 · 심볼) — `market` 공개 API. 기사 종목 태그의 사전(`SRV-REQ-072`) */
+export interface CoinNameSource {
+  coinNames(): Promise<import("./CoinTags").CoinName[]>;
+}
+
 /** 국내 판단 유니버스(상위 N + 보유) — `market` 공개 API */
 export interface KrUniverseSource {
   codes(): Promise<string[]>;
