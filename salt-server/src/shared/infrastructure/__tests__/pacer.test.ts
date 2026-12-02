@@ -229,3 +229,77 @@ describe("createRatePacer — 굶는 요청 0 (SRV-REQ-057 FR-9)", () => {
     }
   });
 });
+
+describe("createRatePacer — 초과 신호 · 적응 간격 (SRV-REQ-071)", () => {
+  /** 차례로 한 건씩 출발시키고 출발 시각을 모은다 */
+  const starts = async (pacer: ReturnType<typeof createRatePacer>, n: number, clock: ReturnType<typeof fakeClock>) => {
+    const out: number[] = [];
+    for (let i = 0; i < n; i++) out.push(await pacer.run(async () => clock.t));
+    return out;
+  };
+
+  it("고정 간격(adaptive 없음)은 신호를 받아도 간격이 그대로 — 지금 Upbit · KIS 기본과 같다", async () => {
+    const clock = fakeClock();
+    const pacer = createRatePacer({ perSecond: 1, now: clock.now, sleep: clock.sleep });
+    await pacer.run(async () => undefined);
+    assert.equal(pacer.slowDown(0), true);
+    assert.equal(pacer.intervalMs(), 1_000);
+    assert.deepEqual(await starts(pacer, 2, clock), [1_000, 2_000]);
+  });
+
+  it("신호는 마지막 감속 뒤에 나간 호출의 것만 새 신호다 — 그 전에 나간 호출(같이 떠 있던 것)의 초과는 같은 신호", async () => {
+    const clock = fakeClock();
+    const pacer = createRatePacer({ perSecond: 1, now: clock.now, sleep: clock.sleep, adaptive: { maxIntervalMs: 2_000, increaseFactor: 2, recoverMsPerStart: 100 } });
+    await clock.sleep(5_000);
+    assert.equal(pacer.slowDown(4_000), true);
+    assert.equal(pacer.intervalMs(), 2_000);
+    // 4,500 에 나간 호출의 초과가 늦게 도착 — 감속(5,000) 전 출발이라 다시 넓히지 않는다
+    assert.equal(pacer.slowDown(4_500), false);
+    // 감속과 같은 밀리초(5,000)에 나간 호출도 감속 전부터 떠 있던 것 — 같은 신호
+    assert.equal(pacer.slowDown(5_000), false);
+    // 감속 뒤에 나간 호출의 초과는 새 신호 — 상한(2,000)에서 멈춘다
+    assert.equal(pacer.slowDown(5_001), true);
+    assert.equal(pacer.intervalMs(), 2_000);
+  });
+
+  it("감속 뒤 첫 출발은 감속 시각보다 늦다 — 그래서 같은 시각 출발은 늘 감속 전 것이다", async () => {
+    const clock = fakeClock();
+    // 초당 1,000건(간격 1ms) · 쉬기 없음 — 가장 촘촘한 경우
+    const pacer = createRatePacer({ perSecond: 1_000, now: clock.now, sleep: clock.sleep });
+    await clock.sleep(10);
+    assert.equal(pacer.slowDown(10), true);
+    const [first] = await starts(pacer, 1, clock);
+    assert.ok(first > 10, `감속(10) 뒤 첫 출발 ${first}`);
+    assert.equal(pacer.slowDown(first), true);
+  });
+
+  it("넓힌 간격은 출발마다 줄어 기본 간격으로 돌아오고, 기본보다 빨라지지 않는다", async () => {
+    const clock = fakeClock();
+    const pacer = createRatePacer({ perSecond: 1, now: clock.now, sleep: clock.sleep, adaptive: { maxIntervalMs: 2_000, increaseFactor: 2, recoverMsPerStart: 400 } });
+    await pacer.run(async () => undefined); // 0 에 출발
+    pacer.slowDown(0);
+    // 다음 출발은 마지막 출발(0) + 2,000. 출발마다 그 간격을 쓰고 400 씩 줄인다: 2,000 · 1,600 · 1,200 · 1,000(바닥)
+    assert.deepEqual(await starts(pacer, 5, clock), [2_000, 4_000, 5_600, 6_800, 7_800]);
+    assert.equal(pacer.intervalMs(), 1_000);
+  });
+
+  it("손잡이 경계 — 배수 1 이하 · 회복 0 이하 · 무한 상한은 거절(영영 안 돌아오거나 안 넓혀진다)", () => {
+    for (const adaptive of [
+      { maxIntervalMs: 2_000, increaseFactor: 1 },
+      { maxIntervalMs: 2_000, recoverMsPerStart: 0 },
+      { maxIntervalMs: Number.POSITIVE_INFINITY },
+    ]) {
+      assert.throws(() => createRatePacer({ perSecond: 1, adaptive }), /adaptive/);
+    }
+  });
+
+  it("적응 간격이어도 우선순위 · 나이 들이기 순서는 그대로", async () => {
+    const clock = fakeClock();
+    const pacer = createRatePacer({ perSecond: 1, agingMs: 1_000, now: clock.now, sleep: clock.sleep, adaptive: { maxIntervalMs: 2_000, increaseFactor: 2 } });
+    await pacer.run(async () => undefined);
+    pacer.slowDown(0);
+    const order: string[] = [];
+    await Promise.all([pacer.run(async () => order.push("backfill"), 5), pacer.run(async () => order.push("poll"), 0)]);
+    assert.deepEqual(order, ["poll", "backfill"]);
+  });
+});

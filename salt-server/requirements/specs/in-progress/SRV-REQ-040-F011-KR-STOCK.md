@@ -209,3 +209,4 @@ source: pm/requirements/specs/in-progress/FEATURE-011-kr-stock-kis.md
 | 2026-11-21 | 예측 짝(`fix/fc-kr-shifted-session`, 주인 `FC-REQ-009`) — 이 REQ 를 머리에 적은 `salt-forecast/store/prices.py` 에 `delete_bars_outside_hours`(수능일 · 새해 첫날 장 밖 5분봉). 예측 쪽 장 시간 표 `KRX_DELAYED_SESSIONS` 는 이 REQ 의 서버 표와 같은 날을 해마다 같이 더한다. 서버 코드 무변경 |
 | 2026-12-01 | 워커 `kr-news-backfill` 회차가 구멍 메우기 먼저 · 남으면 1년 백필 건너뜀(`fix/kr-news-title-gap`, `SRV-REQ-064` FR-3) — 스케줄 무변경 |
 | 2026-12-02 | 실행 원장 짝(`feat/srv-req-066-collector-run`) — `SyncKrStock.ts` 전 종목 일봉 · 5분봉 보정 · 큰 백필 건너뜀에 `reportRun`(남음 · 봉 · 시세 창) 한 줄씩 — 동작 변경 0. 근거 `SRV-REQ-066` |
+| 2026-12-02 | KIS 한도 짝(`fix/srv-req-071-kis-rate-limit`) — `SyncKrStock.ts` `KIS 10분` 줄 끝에 감속 창을 켰을 때만 ` · 간격 N.NNs`. 기본 줄 무변경. 근거 `SRV-REQ-071` |
