@@ -1,4 +1,4 @@
-import { BACKTEST_DISPLAY_ORIGINS, DEFAULT_ROUND_TRIP_COSTS, type RoundTripCosts } from "./coach/domain";
+import { BACKTEST_DISPLAY_ORIGINS, DEFAULT_ROUND_TRIP_COSTS, LEDGER_REGIME_SYMBOL, type RoundTripCosts } from "./coach/domain";
 import { createCoachApplication } from "./coach/application/api";
 import { ArticleTextAdapter } from "./coach/infrastructure/ArticleTextAdapter";
 import { GeminiCoachExplainer } from "./coach/infrastructure/GeminiCoachExplainer";
@@ -244,9 +244,11 @@ const market = createMarketApplication({
     universeSnapshots: new PrismaUniverseSnapshotStore(),
     heldCryptoSymbols: () => portfolio.api.heldSymbols("crypto"),
   },
-  // 코인 판단 대상 고정 유니버스(SRV-REQ-068) — 설정 한 곳
+  // 코인 판단 대상 고정 유니버스(SRV-REQ-068) · 심리 신선도 · 국면 기준 심볼(SRV-REQ-069) — 설정 한 곳
   judgment: {
     cryptoUniverse: { topN: env.CRYPTO_JUDGMENT_UNIVERSE_TOP_N, minDailyBars: env.CRYPTO_JUDGMENT_MIN_DAILY_BARS },
+    sentimentMaxAgeMs: env.SENTIMENT_MAX_AGE_MINUTES * 60_000,
+    sentimentPinned: [LEDGER_REGIME_SYMBOL],
   },
   // 소식 측정 태그(F017 단계 6) — 예측 뷰 셋
   newsTags: new PrismaNewsTagReader(),

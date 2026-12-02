@@ -1,10 +1,10 @@
 import { logger } from "../../shared/config/logger";
 import {
-  calculateSentimentScore,
   calculateSmartMoneyIndex,
   interpretSentiment,
   interpretSmartMoney,
-  volatilityOf,
+  SENTIMENT_AVG_VOLUME_DAYS,
+  sentimentRecordOf,
   type ExchangeQuotePort,
   type FearGreedPort,
   type MarketAssetRepository,
@@ -15,9 +15,6 @@ import {
   type WhaleTransactionRecord,
   type WhaleTransactionRepository,
 } from "../domain";
-
-/** 심리 점수의 평균 거래량 분모가 되는 일수. 원문 상수다. */
-const AVG_VOLUME_DAYS = 7;
 
 /**
  * 시장 심리 계산 + 저장.
@@ -38,34 +35,21 @@ export class CalculateSentiment {
     const [fearGreed, quote, dailyTradeValues] = await Promise.all([
       this.fearGreed.current(),
       this.exchange.currentPrice(symbol),
-      this.exchange.dailyTradeValues(symbol, AVG_VOLUME_DAYS),
+      this.exchange.dailyTradeValues(symbol, SENTIMENT_AVG_VOLUME_DAYS),
     ]);
 
-    const avgVolume =
-      dailyTradeValues.reduce((sum, value) => sum + value, 0) / AVG_VOLUME_DAYS;
-    const volatility = volatilityOf(
-      quote.high24h,
-      quote.low24h,
-      quote.currentPrice
-    );
-
-    const score = calculateSentimentScore({
-      priceChange: quote.change24h,
-      volatility,
-      volume: quote.tradeValue24h,
-      avgVolume,
+    // 정기 계산(`RefreshCryptoSentiments`)과 같은 함수 — 같은 입력이면 같은 점수
+    const { record, score } = sentimentRecordOf(symbol, {
+      currentPrice: quote.currentPrice,
+      change24h: quote.change24h,
+      high24h: quote.high24h,
+      low24h: quote.low24h,
+      tradeValue24h: quote.tradeValue24h,
+      dailyTradeValues,
       fearGreed: fearGreed?.value,
     });
 
-    const saved = await this.sentiments.save({
-      symbol,
-      sentimentScore: score.total,
-      fearGreedIndex: fearGreed?.value,
-      volatility,
-      volume24h: quote.tradeValue24h,
-      priceChange24h: quote.change24h,
-      sentimentLabel: score.label,
-    });
+    const saved = await this.sentiments.save(record);
 
     return {
       ...saved,
