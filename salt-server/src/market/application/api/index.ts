@@ -1,7 +1,9 @@
 import { KrStockDisabledError, KrStockNotAvailableError, NEWS_KIND_OTHER, UnknownMarketSymbolError, classifyNewsKind, isKrStockCode, krStockLogoUrl } from "../../domain";
 import type { KrCompanyHomepageSource, KrHeldCodesSource, KrLogoImageProbe } from "../../domain";
 import type { KrArticleBodyPort, MarketScheduleReader, NewsTagReader, PriceFillMarkStore, UniverseSnapshotStore } from "../../domain";
+import type { CryptoJudgmentUniversePolicy } from "../../domain";
 import { GetKrMarketSchedule } from "../GetKrMarketSchedule";
+import { ResolveCryptoJudgmentUniverse } from "../ResolveCryptoJudgmentUniverse";
 import type {
   KrProviderHealthPort,
   KrRealtimePort,
@@ -252,6 +254,11 @@ export interface MarketApi {
    * 재료(시세 · 일봉 · 지표)가 있는 종목만 판단한다 — 관심 · 보유만 보면 장기 표본 20 이 몇 년 걸린다
    */
   krJudgmentUniverse(): Promise<string[]>;
+  /**
+   * 코인 판단 대상 고정 유니버스(`SRV-REQ-068`) — 그날(UTC) 처음 고른 거래대금 상위 N(일봉 문턱 이상). 관심 · 보유는 들어 있지 않다 —
+   * 합치는 것은 부르는 쪽(코치 추적 자산). 설정 `CRYPTO_JUDGMENT_UNIVERSE_TOP_N` 이 0 이면 빈 배열
+   */
+  cryptoJudgmentUniverse(): Promise<string[]>;
   /** 거래대금 상위 코인 n — 화면 시세 목록(limit=100)과 같은 순서. 패널 칸 채움 실측(OPS-004)이 쓴다 */
   topCryptoByTradeValue(n: number): Promise<string[]>;
   /**
@@ -341,6 +348,10 @@ export interface MarketDependencies {
     fillMarks: PriceFillMarkStore;
     universeSnapshots: UniverseSnapshotStore;
     heldCryptoSymbols: () => Promise<string[]>;
+  };
+  /** 판단 대상 · 재료 설정(`SRV-REQ-068` · 069) — 값은 `env`(`CRYPTO_JUDGMENT_*`), 코드 상수 0 */
+  judgment: {
+    cryptoUniverse: CryptoJudgmentUniversePolicy;
   };
 }
 
@@ -595,6 +606,8 @@ export const createMarketApplication = (deps: MarketDependencies) => {
   const krUniverse = deps.krStock
     ? new ResolveKrStockUniverse(deps.krStock.store, deps.krStock.held, deps.krStock.universeTopN)
     : null;
+  // 코인 판단 대상(SRV-REQ-068) — 하루 한 번 고른 목록을 원장 · 스냅샷 · 대형 체결이 같이 쓴다(인스턴스 하나 = 캐시 하나)
+  const cryptoUniverse = new ResolveCryptoJudgmentUniverse(deps.assets, deps.prices, deps.judgment.cryptoUniverse);
   const calculateSentiment = new CalculateSentiment(deps.exchange, deps.fearGreed, deps.sentiments);
   const trackSmartMoney = new TrackSmartMoney(deps.exchange, deps.whales);
   const useCases: MarketUseCases = {
@@ -605,7 +618,9 @@ export const createMarketApplication = (deps: MarketDependencies) => {
       deps.trades,
       deps.assets,
       deps.watchlist,
-      deps.whales
+      deps.whales,
+      undefined,
+      () => cryptoUniverse.execute()
     ),
     getSentimentHistory: new GetSentimentHistory(deps.sentiments),
     listWhaleTransactions: new ListWhaleTransactions(deps.whales),
@@ -749,6 +764,7 @@ export const createMarketApplication = (deps: MarketDependencies) => {
       deps.prices.krDailyReturnProfiles(from, to, minReturns, bounds),
     watchedSymbols: () => deps.watchlist.distinctSymbols("crypto"),
     krJudgmentUniverse: async () => (krUniverse ? krUniverse.execute() : []),
+    cryptoJudgmentUniverse: () => cryptoUniverse.execute(),
     topCryptoByTradeValue: (n) => deps.assets.topByTradeValue("crypto", n),
     // ③ 한 줄 배치의 재료 — 원인 칸을 쓰지 않으니 원인 근거 재료를 읽지 않는다(F017 v4 1b 확인 2회차). 한 장 패널만 `cause: true`
     whyMovedCard: async (asset, symbol, opts = {}) => {

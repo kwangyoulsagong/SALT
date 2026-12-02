@@ -95,6 +95,8 @@ const build = (deps: {
       universeSnapshots: { capture: async () => 0 },
       heldCryptoSymbols: async () => [],
     },
+    // 코인 판단 유니버스 끔(SRV-REQ-068) — 대형 체결 수집 시험이 상위 · 관심만 보게
+    judgment: { cryptoUniverse: { topN: 0, minDailyBars: 60 } },
   } as unknown as Parameters<typeof createMarketApplication>[0]);
 
 describe("CalculateSentiment", () => {

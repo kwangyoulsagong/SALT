@@ -244,6 +244,10 @@ const market = createMarketApplication({
     universeSnapshots: new PrismaUniverseSnapshotStore(),
     heldCryptoSymbols: () => portfolio.api.heldSymbols("crypto"),
   },
+  // 코인 판단 대상 고정 유니버스(SRV-REQ-068) — 설정 한 곳
+  judgment: {
+    cryptoUniverse: { topN: env.CRYPTO_JUDGMENT_UNIVERSE_TOP_N, minDailyBars: env.CRYPTO_JUDGMENT_MIN_DAILY_BARS },
+  },
   // 소식 측정 태그(F017 단계 6) — 예측 뷰 셋
   newsTags: new PrismaNewsTagReader(),
   move: {

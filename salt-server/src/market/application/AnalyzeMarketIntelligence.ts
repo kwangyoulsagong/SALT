@@ -180,15 +180,21 @@ export class CollectWhaleTrades {
     private readonly assets: MarketAssetRepository,
     private readonly watchlist: WatchlistRepository,
     private readonly whales: WhaleTransactionRepository,
-    private readonly now: () => Date = () => new Date()
+    private readonly now: () => Date = () => new Date(),
+    /**
+     * 코인 판단 유니버스(`SRV-REQ-068`) — 대개 상위 50 안이지만 일봉 문턱으로 신규 상장을 건너뛰면 50 밖까지 내려간다.
+     * 판단 재료(대형 체결)가 빈 종목이 표본에 들지 않게 더한다. 실패하면 이 회차는 상위 50 · 관심만
+     */
+    private readonly judgmentUniverse: () => Promise<string[]> = async () => []
   ) {}
 
   async execute(): Promise<WhaleCollectionResult> {
-    const [top, watched] = await Promise.all([
+    const [top, watched, universe] = await Promise.all([
       this.assets.topByTradeValue("crypto", WHALE_TOP_SYMBOLS),
       this.watchlist.distinctSymbols("crypto"),
+      this.judgmentUniverse().catch(() => [] as string[]),
     ]);
-    const symbols = [...new Set([...top, ...watched])];
+    const symbols = [...new Set([...top, ...watched, ...universe])];
     const last = await this.whales.latestTradedAt(symbols);
     const firstSince = new Date(this.now().getTime() - WHALE_FIRST_LOOKBACK_MS);
     const resumeFrom = (symbol: string): Date => {
