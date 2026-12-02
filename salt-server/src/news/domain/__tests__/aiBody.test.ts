@@ -4,18 +4,21 @@ import { join } from "node:path";
 import { describe, it } from "node:test";
 
 import {
+  AGGREGATE_SOURCES,
   AI_LINK_WINDOW_MS,
   OUTLETS,
   type AiTitle,
   type OutletDef,
   type RssItem,
   isAiReadable,
+  linkAggregateTitle,
   linkTitle,
   needsLink,
   nextFetchAt,
   outletByAlias,
   robotsVerdictFor,
   titleOutletSuffix,
+  titleSourceResolver,
 } from "..";
 
 /** SRV-REQ-058 — robots 판정 · 매체 목록 · 같은 기사 잇기 · 포털 0 */
@@ -119,6 +122,66 @@ describe("같은 기사 잇기 (경계 표)", () => {
     assert.deepEqual([l.status, l.itemUrl, l.via], ["pending", "https://c.example/a", "coin_rss"]);
   });
   it("매체 이름은 대소문자 무시", () => assert.equal(outletByAlias(OUTLETS).get("cointelegraph")?.id, "cointelegraph"));
+});
+
+describe("원천 판정 — 모음 제공처 '인포스탁' ≠ 매체 인포스탁데일리 (SRV-REQ-070 경계 표)", () => {
+  const resolve = titleSourceResolver(OUTLETS);
+  const cases: Array<[string | null, string]> = [
+    ["인포스탁", "aggregate:kis_infostock"], // KIS 제공처 7 — 매체가 아니다
+    ["인포스탁데일리", "outlet:infostock"], // 매체 이름(구글 뉴스 꼬리 등)은 그대로 매체
+    ["파이낸셜", "outlet:fnnews"],
+    ["컨슈머타임스", "outlet:cstimes"],
+    ["한국경제신문", "outlet:hankyung"],
+    ["Cointelegraph", "outlet:cointelegraph"],
+    ["모르는 매체", "unknown"],
+    [null, "unknown"],
+  ];
+  for (const [name, want] of cases) {
+    it(`${name ?? "(이름 없음)"} → ${want}`, () => {
+      const s = resolve(name);
+      assert.equal(s.kind === "outlet" ? `outlet:${s.outlet.id}` : s.kind === "aggregate" ? `aggregate:${s.source.id}` : s.kind, want);
+    });
+  }
+  it("모음 원천의 후보 매체는 인포스탁데일리", () => {
+    const s = resolve("인포스탁");
+    assert.deepEqual(s.kind === "aggregate" ? s.outlets.map((o) => o.id) : [], ["infostock"]);
+  });
+  it("모음 원천 이름은 매체 이름과 겹치지 않고 · 후보 매체는 목록에 있다", () => {
+    const names = new Set(outletByAlias(OUTLETS).keys());
+    for (const a of AGGREGATE_SOURCES) {
+      for (const n of a.aliases) assert.ok(!names.has(n.toLowerCase()), `${n} 가 매체 이름과 겹친다`);
+      for (const id of a.outletIds) assert.ok(OUTLETS.some((o) => o.id === id), `${a.id} → ${id} 없음`);
+    }
+  });
+});
+
+describe("모음 원천 제목 잇기 (SRV-REQ-070 경계 표)", () => {
+  const flash = (t: string) => title({ title: t });
+  it("인포스탁데일리 RSS 에 같은 기사 → 그 매체 행(pending) — 진짜 기사는 지금처럼 덮인다", () => {
+    const l = linkAggregateTitle(title(), [outlet()], [item()]);
+    assert.deepEqual([l.status, l.outletId, l.itemUrl, l.via], ["pending", "infostock", "https://f.example/news/1", "rss_direct"]);
+  });
+  for (const t of [
+    "코스피 상승률 상위 20종목(직전 30분 기준)",
+    "현대힘스(460930) 급등세 기록중 +11.41%, VI발동, 4거래일 연속 상승",
+    "삼성전자, 임원ㆍ주요주주 특정증권등 소유주식수 변동",
+    "인포스탁 모닝 브리핑 - TIGER 코스닥액티브(0204S0, 2026.12.02)",
+  ]) {
+    it(`RSS 에 없는 자동 항목 → 매체 없이 unmatched: ${t.slice(0, 24)}`, () => {
+      const l = linkAggregateTitle(flash(t), [outlet()], [item()]);
+      assert.deepEqual([l.status, l.outletId, l.via, l.itemUrl], ["unmatched", null, null, null]);
+    });
+  }
+  it("못 이은 모음 행은 창 안에서 다시 본다(RSS 가 늦게 실린다)", () => {
+    assert.equal(needsLink("unmatched", T0, new Date(T0.getTime() + 40 * 60_000)), true);
+  });
+  it("다른 매체 RSS 의 같은 제목은 후보가 아니면 붙이지 않는다", () => {
+    assert.equal(linkAggregateTitle(title(), [outlet()], [item({ outletId: "fnnews" })]).outletId, null);
+  });
+  it("켜진 후보 매체가 없으면 no_outlet — 찾을 곳이 없다", () => {
+    const l = linkAggregateTitle(title(), [], [item()]);
+    assert.deepEqual([l.status, l.outletId], ["no_outlet", null]);
+  });
 });
 
 describe("다시 볼 때 · 재시도", () => {
