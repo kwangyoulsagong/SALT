@@ -199,3 +199,4 @@ UX 는 그라파나 패턴을 빌린다: Stat + 스파크라인, Status history(
 | 2026-12-02 | 검증 보강 — 변이 17/17(첫 판 15 → 경계 시험 2) · 로딩 · 실패 화면(route) · 소비처 · **D5 결함 고침**(작업당 30회 원장으로 1시간을 세 매분 작업이 반만 잡힘 → `ledger_hour.sql`). 시험 24 |
 | 2026-12-02 | F2 판정을 원천별로(`fix/ops-006-source-status-rule`) — 조사 결과 `kis_hourly` 는 11-16 시제품의 죽은 줄 · `naver_datalab` 은 수집 꺼짐(FC-REQ-017 결정) · `binance` 는 부분 실패를 전체 실패로 적는 예측 기록 결함(`FC-REQ-030`). 규칙: 실패가 성공보다 나중이면 중단 · 원천별 문턱(`sourceWarnMin`) · 폐기 · 꺼짐은 뺌. 시험 25 |
 | 2026-12-02 | C9 코인 시장 심리 줄(서버 `crypto-sentiment-refresh` — `SRV-REQ-069`, 문턱 130분) · "주인 없는 표" 줄 지움(`market_sentiments` 에 정기 계산이 생김). 실측: 16:26~16:30 맥 수면 → 깬 직후 10분은 C9 가 중단 대신 지연(깬 직후 유예가 실제로 동작) |
+| 2026-12-02 | B4 원장 작업 묶음에 `kr-minute-bars` 더함 — 큰 백필이 `runGuarded("kr-minute-bars")` 안에서 돌아 남은 양이 그 이름 행에 실린다. 스케줄 이름(`kr-minute-backfill-after-close`) 행은 남은 양이 비어 B4 가 "보고 전 ?" 로 남았다(머지 뒤 실측) |
