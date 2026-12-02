@@ -69,6 +69,19 @@ export const krNewsGapAfterPoll = (latest: Date | null, oldest: Date | null, rea
   if (oldest.getTime() <= latest.getTime()) return null;
   return { from: latest, to: oldest };
 };
+
+/**
+ * 쪽 넘김 입력(`SRV-REQ-065`) — 실제 시각 → KST 날짜 · hhmmss. 불변식: **`000000` 을 보내지 않는다.**
+ * 원천(시황 제목 TR)은 시각 `000000` 을 "그날 맨 끝"으로 읽는다(2026-12-02 실측: `20261028 000000` → 23:00 ~ 23:55,
+ * `000001` → 00:00 ~ 00:00:01). 그대로 보내면 쪽이 그날 저녁으로 되돌아가 하루 안에서 맴돈다 — 1년 백필이
+ * 10-28 에서 11-20 ~ 12-02 헛돌았다. 자정은 전날 `235959` 로 보낸다(그 초에 찍힌 행은 이미 받은 쪽에 있다).
+ */
+export const krNewsPageCursor = (at: Date): { date: string; hhmmss: string } => {
+  const kst = new Date(at.getTime() + 9 * 3_600_000).toISOString();
+  const hhmmss = kst.slice(11, 19).replaceAll(":", "");
+  if (hhmmss !== "000000") return { date: kst.slice(0, 10), hhmmss };
+  return { date: new Date(at.getTime() + 9 * 3_600_000 - 1_000).toISOString().slice(0, 10), hhmmss: "235959" };
+};
 /**
  * 보관 일수(`DB-REQ-041` FR-1) — 정리 워커가 나눠 지운다. ~~30~~ **400**(2026-11-12 F017 단계 6 `SRV-REQ-053` FR-6): 측정 태그의
  * "같은 종류 과거 반응"은 1년 표본이 있어야 선다 — 30일이면 공시 종류마다 수십 건뿐이다. 하루 약 1,400행(관련 종목 있는 것만) → 56만 행

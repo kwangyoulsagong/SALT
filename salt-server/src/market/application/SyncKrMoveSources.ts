@@ -11,6 +11,7 @@ import {
   KR_NEWS_GAP_BATCH,
   KR_NEWS_MAX_PAGES,
   krNewsGapAfterPoll,
+  krNewsPageCursor,
   KR_NEWS_RETENTION_DAYS,
   krNewsBackfillPages,
   KR_VI_RETENTION_DAYS,
@@ -91,7 +92,7 @@ export class PollKrNewsTitles {
           reached = true;
           break;
         }
-        const next = kstHhmmss(oldest);
+        const next = krNewsPageCursor(oldest);
         // 같은 초에 40건이 몰리면 쪽이 넘어가지 않는다 — 그 앞은 구멍으로 적고 메우는 쪽이 1초 앞으로 건너뛴다
         if (before && before.date === next.date && before.hhmmss === next.hhmmss) break;
         before = next;
@@ -119,6 +120,8 @@ export class PollKrNewsTitles {
  * 표의 가장 이른 제목에서 **뒤로** 쪽을 넘겨 `KR_NEWS_BACKFILL_DAYS` 앞까지 간다(이어 하기 위치 = 표 안의 가장 이른 시각 — 따로 적지 않는다).
  * 쪽은 KIS 한도 맨 뒤(`backfill`), 한 회차 쪽 수는 장 시간이면 2 · 밖이면 30(`krNewsBackfillPages`). 저장 규칙은 매분 수집과 같다
  * (관련 종목 있는 것만 · 광고성 표시). 같은 초에 40건이 몰려 쪽이 안 넘어가면 1초 앞으로 건너뛴다 — 멈춰 서지 않게(그 초의 나머지는 놓친다, 기록만)
+ * **정정 2026-12-02(`SRV-REQ-065`)**: 자정에 닿으면 `000000` 을 보내 원천이 그날 저녁을 돌려줬고, 위치가 앞으로 되돌아가 10-28 안에서
+ * 2주 헛돌았다. 쪽 입력은 `krNewsPageCursor` 로만 만들고 위치는 뒤로만 간다.
  */
 export class BackfillKrNewsTitles {
   constructor(
@@ -136,13 +139,13 @@ export class BackfillKrNewsTitles {
     if (!earliest || earliest.getTime() <= target.getTime()) return { done: true as const, pages: 0, saved: 0 };
 
     const budget = krNewsBackfillPages(at);
-    let before = kstHhmmss(earliest);
+    let position = earliest;
     let pages = 0;
     let saved = 0;
     let reached = false;
     try {
       while (pages < budget) {
-        const page = await this.kis.newsTitlesPage(before, { backfill: true });
+        const page = await this.kis.newsTitlesPage(krNewsPageCursor(position), { backfill: true });
         pages++;
         if (page.length === 0) {
           reached = true; // 원천 끝
@@ -158,13 +161,17 @@ export class BackfillKrNewsTitles {
           reached = true;
           break;
         }
-        const next = kstHhmmss(oldest);
-        before = next.date === before.date && next.hhmmss === before.hhmmss ? kstHhmmss(new Date(oldest.getTime() - 1_000)) : next;
+        // 위치는 뒤로만 간다(`SRV-REQ-065` — 구멍 메우기와 같은 규칙). 쪽이 위치보다 새 행만 주거나 같은 초에 머물면 1초 앞으로
+        const next = krNewsPageCursor(oldest);
+        const cur = krNewsPageCursor(position);
+        const stuck = oldest.getTime() >= position.getTime() || (next.date === cur.date && next.hhmmss === cur.hhmmss);
+        position = stuck ? new Date(Math.min(oldest.getTime(), position.getTime()) - 1_000) : oldest;
       }
     } catch (error) {
       if (!isKrRateLimited(error)) logger.warn(`국내 시황 제목 백필 실패: ${(error as Error).message}`);
     }
-    if (pages > 0) logger.info(`🇰🇷 국내 제목 백필: ${pages}쪽 · 새 ${saved}건 · 위치 ${before.date} ${before.hhmmss}`);
+    const shown = krNewsPageCursor(position);
+    if (pages > 0) logger.info(`🇰🇷 국내 제목 백필: ${pages}쪽 · 새 ${saved}건 · 위치 ${shown.date} ${shown.hhmmss}`);
     return { done: reached, pages, saved };
   }
 }
@@ -198,7 +205,7 @@ export class FillKrNewsTitleGaps {
       let done = false;
       try {
         while (pages < budget) {
-          const page = await this.kis.newsTitlesPage(kstHhmmss(position), { backfill: true });
+          const page = await this.kis.newsTitlesPage(krNewsPageCursor(position), { backfill: true });
           pages++;
           if (page.length === 0) {
             done = true; // 원천 끝
@@ -215,8 +222,8 @@ export class FillKrNewsTitleGaps {
             break;
           }
           // 쪽 시작은 초 단위 — 같은 초에 머물거나 앞으로 못 가면 1초 앞으로(위치는 뒤로만 간다)
-          const next = kstHhmmss(oldest);
-          const cur = kstHhmmss(position);
+          const next = krNewsPageCursor(oldest);
+          const cur = krNewsPageCursor(position);
           const stuck = oldest.getTime() >= position.getTime() || (next.date === cur.date && next.hhmmss === cur.hhmmss);
           position = stuck ? new Date(Math.min(oldest.getTime(), position.getTime()) - 1_000) : oldest;
         }

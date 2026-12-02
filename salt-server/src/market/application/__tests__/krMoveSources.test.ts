@@ -6,6 +6,7 @@ import {
   isKrNewsPromo,
   krNewsBackfillPages,
   krNewsGapAfterPoll,
+  krNewsPageCursor,
   type KrNewsTitleGap,
   krNewsKindOf,
   krSectorIndexCodeOf,
@@ -33,6 +34,11 @@ import {
 /** F016 단계 B — 시황/공시 제목 · 업종 지수 · 장중 프로그램 매매(SRV-REQ-051 FR-1 · 4 · 5) */
 
 const kst = (hm: string, date = "2026-11-06") => new Date(`${date}T${hm}:00+09:00`);
+/** 초까지 — 쪽 넘김 자정 경계(SRV-REQ-065) */
+const kstAt = (dateTime: string) => new Date(`${dateTime}+09:00`);
+const titleAt = (serial: string, dateTime: string): KrNewsTitleFact => ({
+  serial, providerCode: "6", providerName: "연합뉴스", publishedAt: kstAt(dateTime), title: "제목", categoryCode: "03", codes: ["005930"],
+});
 const rateLimited = Object.assign(new Error("KIS 초과"), { msgCode: "EGW00201" });
 const calendar = (open: boolean): KrMarketCalendarStore => ({
   upsertDays: async () => {},
@@ -116,6 +122,20 @@ describe("원천 판정 — 허용 · 거절 경계", () => {
 
 const title = (serial: string, hm: string, codes: string[] = ["005930"], t = "제목"): KrNewsTitleFact => ({
   serial, providerCode: "6", providerName: "연합뉴스", publishedAt: kst(hm), title: t, categoryCode: "03", codes,
+});
+
+describe("krNewsPageCursor — 쪽 넘김 입력에 000000 을 보내지 않는다(SRV-REQ-065)", () => {
+  it("자정만 전날 235959 · 그 밖은 KST 그대로 — 허용 · 거절 경계", () => {
+    const table: Array<[string, string, string]> = [
+      ["2026-10-28T00:00:00", "2026-10-27", "235959"],
+      ["2026-10-28T00:00:01", "2026-10-28", "000001"],
+      ["2026-10-27T23:59:59", "2026-10-27", "235959"],
+      ["2026-10-28T00:47:05", "2026-10-28", "004705"],
+      ["2026-12-01T00:00:00", "2026-11-30", "235959"],
+      ["2026-01-01T00:00:00", "2025-12-31", "235959"],
+    ];
+    for (const [at, date, hhmmss] of table) assert.deepEqual(krNewsPageCursor(kstAt(at)), { date, hhmmss }, at);
+  });
 });
 
 describe("PollKrNewsTitles — 시장 전체 한 번 · 이미 받은 시각까지만 쪽을 넘긴다", () => {
@@ -202,6 +222,16 @@ describe("PollKrNewsTitles — 시장 전체 한 번 · 이미 받은 시각까�
     assert.deepEqual(limited.gaps, [{ from: kst("11:00"), to: kst("11:30") }]);
     const same = [title("b", "11:40"), title("a", "11:40")];
     assert.deepEqual((await run({ pages: [same, same], latest: kst("11:00") })).gaps, [{ from: kst("11:00"), to: kst("11:40") }]);
+  });
+
+  it("자정을 넘겨 거슬러 가면 전날 235959 로 묻는다 — 000000 이면 원천이 그날 저녁을 준다(SRV-REQ-065)", async () => {
+    const { asked } = await run({
+      pages: [[titleAt("2", "2026-11-07T00:04:00"), titleAt("1", "2026-11-07T00:00:00")], [titleAt("0", "2026-11-06T23:50:00")]],
+      latest: kstAt("2026-11-06T23:50:00"),
+      at: kstAt("2026-11-07T00:05:00"),
+      force: true,
+    });
+    assert.deepEqual(asked[1], { date: "2026-11-06", hhmmss: "235959" });
   });
 });
 
@@ -312,6 +342,15 @@ describe("FillKrNewsTitleGaps — 구멍의 to 에서 뒤로 from 까지 · 최�
     assert.deepEqual(r.closed, ["new", "old"]);
     assert.equal(r.asked[1].before?.hhmmss, "100000");
   });
+
+  it("자정에 닿으면 전날 235959 로 잇는다(SRV-REQ-065)", async () => {
+    const r = await fill({
+      pages: [[titleAt("2", "2026-11-06T00:10:00"), titleAt("1", "2026-11-06T00:00:00")], [titleAt("0", "2026-11-05T22:59:00")]],
+      gaps: [{ id: "g", from: kstAt("2026-11-05T23:00:00"), to: kstAt("2026-11-06T00:30:00") }],
+    });
+    assert.deepEqual(r.asked[1].before, { date: "2026-11-05", hhmmss: "235959" });
+    assert.deepEqual(r.closed, ["g"]);
+  });
 });
 
 describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1년 앞까지(F017 단계 6)", () => {
@@ -388,6 +427,29 @@ describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1
     const limited = await run({ pages: [[title("3", "10:30")], rateLimited], earliest: kst("10:40", "2026-11-06") });
     assert.deepEqual(limited.saved, ["3"]);
     assert.equal(limited.result.done, false);
+  });
+
+  it("자정에 닿으면 전날로 넘어간다 — 그날 저녁으로 되돌아가 맴돌지 않는다(2026-10-28 · SRV-REQ-065)", async () => {
+    const { asked } = await run({
+      pages: [
+        [titleAt("3", "2026-10-28T00:10:00"), titleAt("2", "2026-10-28T00:00:00")],
+        [titleAt("1", "2026-10-27T23:25:16")],
+        [],
+      ],
+      earliest: kstAt("2026-10-28T00:47:05"),
+    });
+    assert.deepEqual(asked.map((a) => a.before), [
+      { date: "2026-10-28", hhmmss: "004705" },
+      { date: "2026-10-27", hhmmss: "235959" },
+      { date: "2026-10-27", hhmmss: "232516" },
+    ]);
+  });
+
+  it("쪽이 위치보다 새 행만 주면 위치는 앞으로 가지 않고 1초 뒤로(위치는 뒤로만)", async () => {
+    const evening = [titleAt("e2", "2026-10-28T23:55:58"), titleAt("e1", "2026-10-28T23:00:00")];
+    const { asked } = await run({ pages: [evening, evening, []], earliest: kstAt("2026-10-28T00:47:05") });
+    assert.deepEqual(asked.map((a) => a.before?.hhmmss), ["004705", "004704", "004703"]);
+    assert.ok(asked.every((a) => a.before?.date === "2026-10-28"));
   });
 });
 
