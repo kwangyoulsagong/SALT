@@ -68,3 +68,8 @@
 ## 2026-11-21 날마다 다른 국내 장 시간
 
 - 장 시간 상수를 날별 함수로 바꾸며 이 파일을 지나갔다 — 회고는 `FC-REQ-009`. Action 없음
+
+## 2026-12-02 FC-REQ-030 걸침
+
+- 파일만 걸침 — 판단 · 실수는 `salt-forecast/requirements/reports/retrospects/FC-REQ-030.md`
+- **Action**: 없음(이 몫 안)

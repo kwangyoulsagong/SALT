@@ -43,3 +43,4 @@ source: pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md OQ 5
 - 2026-09-29: 초판 · FR-1~6 완료. 판정 채택 없음
 - 2026-10-29: 전수 조사 정정 — "`ops/daily.sh` 마지막 단계" → 단계(실제 순서는 `steps`)
 - 2026-10-29: **in-progress 로 둔 이유**: FR-1~6 완료, 라이브 원장이 쌓이는 중 — 라이브 30주 성적 문장 2027-05-03 전후
+- 2026-12-02: 파일만 걸침(`fix/fc-req-030-ledger-pending-bar`, 주인 `FC-REQ-030`) — **라이브 원장 늦은 봉** — `scoring/target_weight_live.outcome_rows` 가 t+7 봉이 아직 안 들어온 주를 `missing_bar` 로 박아 12-01 부터 매 실행 `LedgerMismatch`. 수집이 t+7 에 닿지 않았으면 미루고, 뒤 봉이 있을 때만 구멍. 11-23 주 5행은 사용자가 지운다(SQL 은 FC-REQ-030 체크리스트)

@@ -229,3 +229,8 @@ REQ 쪽이 틀렸다: FR-50~53 은 `InvestmentInsight` 의 소비처를 보지 �
 ## 2026-12-02 실행 원장(`SRV-REQ-066`)
 
 - 다른 기능이 이 파일을 지나갔다 — 이 REQ 의 동작은 바뀌지 않았다. Action 없음
+
+## 2026-12-02 FC-REQ-030 걸침
+
+- 파일만 걸침 — 판단 · 실수는 `salt-forecast/requirements/reports/retrospects/FC-REQ-030.md`
+- **Action**: 없음(이 몫 안)

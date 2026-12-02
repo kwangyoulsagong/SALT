@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 
 import numpy as np
 import pytest
+from numpy.typing import NDArray
 
 from salt_forecast.domain.series import DAY, OhlcvSeries
 from salt_forecast.domain.target_weight import target_weights
@@ -106,3 +107,91 @@ def test_monday_without_bar_is_not_recorded_yet() -> None:
     as_of = _at(8)
     rows = weight_rows(live_panel(_ohlcv(n), as_of), as_of)
     assert {r.rebalance_at for r in rows} == {LIVE_START}
+
+
+# ── 아직 안 들어온 봉 vs 진짜 구멍 (FC-REQ-030 FR-1) ────────────────────────────
+# 2026-12-01 — 일봉 수집이 맥 수면으로 40시간 늦어 t+7 봉이 없을 때 missing_bar 가 불변 원장에 박혔고,
+# 봉이 들어온 뒤 다시 계산한 'late' 와 갈려 매 실행 LedgerMismatch 였다.
+
+
+def _edit(data: dict[str, OhlcvSeries], symbol: str, keep: NDArray[np.bool_]) -> dict[str, OhlcvSeries]:
+    o = data[symbol]
+    out = dict(data)
+    out[symbol] = OhlcvSeries(
+        symbol, o.available_at[keep], o.open[keep], o.high[keep], o.low[keep], o.close[keep], o.volume[keep]
+    )
+    return out
+
+
+def _t1_week0() -> int:
+    return int(_at(7).timestamp())
+
+
+def _until(data: dict[str, OhlcvSeries], symbol: str, last: int) -> dict[str, OhlcvSeries]:
+    """symbol 봉을 last(포함)까지만 — 수집이 거기서 멈춘 상태."""
+    return _edit(data, symbol, data[symbol].available_at <= last)
+
+
+def _hole(data: dict[str, OhlcvSeries], symbol: str, at: int) -> dict[str, OhlcvSeries]:
+    """symbol 의 at 봉 하나만 빠짐 — 뒤 봉은 있다."""
+    return _edit(data, symbol, data[symbol].available_at != at)
+
+
+def _week0(data: dict[str, OhlcvSeries], as_of: datetime) -> dict[float, str]:
+    p = live_panel(data, as_of)
+    ws = [w for w in weight_rows(p, as_of) if w.rebalance_at == LIVE_START]
+    rec = {(w.target, w.rebalance_at): w.rebalance_at + timedelta(hours=1) for w in ws}
+    return {o.target: o.status for o in outcome_rows(p, ws, rec, as_of) if o.rebalance_at == LIVE_START}
+
+
+@pytest.mark.parametrize(
+    ("case", "as_of_days", "expect"),
+    [
+        # 봉이 t+7 앞에서 멈춤(수집 늦음) — 쓰지 않는다
+        ("eth_pending", 8.0, None),
+        ("btc_pending", 8.0, None),
+        # t+7 봉만 빠지고 as_of 안에 뒤 봉이 있다 — 진짜 구멍
+        ("eth_hole", 9.0, "missing_bar"),
+        # t+7 봉이 빠졌고 뒤 봉은 as_of 뒤에만 있다 — 아직 모른다(미래 봉으로 구멍을 판정하지 않는다)
+        ("eth_hole_future_only", 7.5, None),
+        # 봉이 다 있다
+        ("full", 7.0, "ok"),
+    ],
+)
+def test_pending_bar_is_not_written_but_true_hole_is(case: str, as_of_days: float, expect: str | None) -> None:
+    data = _ohlcv(200)
+    t1 = _t1_week0()
+    if case == "eth_pending":
+        data = _until(data, "KRW-ETH", t1 - DAY)
+    elif case == "btc_pending":
+        data = _until(data, "KRW-BTC", t1 - DAY)
+    elif case.startswith("eth_hole"):
+        data = _hole(data, "KRW-ETH", t1)
+    as_of = LIVE_START + timedelta(days=as_of_days)
+    status = _week0(data, as_of)
+    if expect is None:
+        assert status == {}
+    else:
+        assert set(status.values()) == {expect}
+        assert len(status) == len(TARGETS)
+
+
+def test_pending_week_blocks_later_weeks_of_that_target() -> None:
+    """뒷주 비용은 앞주가 흘러간 비중이 있어야 한다 — 앞주가 미정이면 뒷주도 쓰지 않는다."""
+    t1 = _t1_week0()
+    data = _until(_ohlcv(200), "KRW-ETH", t1 - DAY)
+    as_of = _at(15)
+    p = live_panel(data, as_of)
+    ws = weight_rows(p, as_of)
+    rec = {(w.target, w.rebalance_at): w.rebalance_at for w in ws}
+    assert outcome_rows(p, ws, rec, as_of) == []
+
+
+def test_late_ingest_yields_the_same_ledger_as_on_time() -> None:
+    """같은 as_of — 봉이 늦게 들어온 뒤의 결과는 처음부터 봉이 있던 결과와 같다(원장 대조가 갈리지 않는다)."""
+    full = _ohlcv(200)
+    t1 = _t1_week0()
+    as_of = _at(8)
+    delayed = _until(_until(full, "KRW-BTC", t1 - DAY), "KRW-ETH", t1 - DAY)
+    assert _week0(delayed, as_of) == {}  # 첫 실행 — 아직 쓰지 않는다
+    assert _week0(full, as_of) == dict.fromkeys(TARGETS, "ok")  # 봉이 들어온 뒤 — 처음 쓰는 값이 곧 맞는 값

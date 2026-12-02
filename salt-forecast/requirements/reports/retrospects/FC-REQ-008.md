@@ -28,3 +28,8 @@
 ## F017 v2 단계 5 시나리오(`feat/f017-s5-short-direction`) (2026-11-11)
 
 - 1시간 격자를 새로 짜지 않고 기존 패널에 간격 하나를 열었다 — 라벨 · 롤링 함수를 그대로 쓴다
+
+## 2026-12-02 FC-REQ-030 걸침
+
+- 파일만 걸침 — 판단 · 실수는 `salt-forecast/requirements/reports/retrospects/FC-REQ-030.md`
+- **Action**: 없음(이 몫 안)
