@@ -47,6 +47,12 @@ BODY="insert into news_ai_body (key, market, title, title_published_at, outlet_i
 run "본문 덮임 1시간 안"     "$COIN_ONE $BODY '90 minutes');" "본문 덮임" 3 "ok 100%"
 run "본문 덮임 1시간 넘김"   "$COIN_ONE $BODY '30 minutes');" "본문 덮임" 3 "✗ 0%"
 run "본문 덮임 막힌 매체"    "$COIN_ONE update news_outlet set enabled = false where id = 't_outlet'; $BODY '90 minutes');" "본문 덮임" 3 "✗"
+# SRV-REQ-070 — 모음 원천 제목(매체 없이 unmatched)은 허용 분모 밖 · '모음' 몫으로만 센다
+AGG="insert into news_articles (id, title, content, url, source, symbols, published_at, updated_at)
+  values ('t_agg', 't2', 't', 'https://t.example/2', 't', '{ETH}', (now() - interval '2 hours') at time zone 'utc', now());
+  insert into news_ai_body (key, market, title, title_published_at, outlet_id, via, status, linked_at)
+  values ('coin:t_agg', 'coin', 't2', now() - interval '2 hours', null, null, 'unmatched', now());"
+run "본문 덮임 모음 원천 분모 밖" "$COIN_ONE $AGG $BODY '90 minutes');" "본문 덮임" 3 "ok 50% · 허용 100% · 막힘 0% · 모음 50%"
 run "본문 덮임 제목 0"       "$COIN_ONE delete from news_articles where id = 't_cov';" "본문 덮임" 3 "? 제목 0"
 run "되돌린 뒤 코인 원인"   "select 1;" "원인 근거 결과" 3 "ok"
 exit $fail
