@@ -90,6 +90,14 @@ def main(argv: list[str] | None = None) -> int:
                 upbit_bases = {s.removeprefix("KRW-") for s in symbols(eng, "upbit", "1d")}
                 wanted = symbols_arg(args.symbols)
                 bases = sorted((upbit_bases & api.perpetual_bases()) if wanted is None else set(wanted))
+                # 현물 일봉은 현물이 지금 거래되는 종목만 — 선물에만 있는 종목은 400 이다(FC-REQ-030 FR-5)
+                spot_ok: set[str] = set()
+
+                def load_spot_bases() -> int:
+                    spot_ok.update(api.spot_bases())
+                    return 0
+
+                guarded("binance", "spot:exchangeInfo", load_spot_bases)
                 funding_last = latest_observed(eng, binance.SOURCE)
                 spot_last = latest_open(eng, binance.SOURCE, "1d")
                 start = now.replace(year=HISTORY_START.year, month=HISTORY_START.month, day=HISTORY_START.day)
@@ -100,6 +108,8 @@ def main(argv: list[str] | None = None) -> int:
                     total += guarded(
                         "binance", f"funding:{b}", lambda b=b, s=f_since: save_points(api.funding(b, s, now))
                     )
+                    if b not in spot_ok:
+                        continue
                     s_since = (
                         spot_start
                         if args.since
@@ -108,7 +118,8 @@ def main(argv: list[str] | None = None) -> int:
                     total += guarded(
                         "binance", f"spot:{b}", lambda b=b, s=s_since: save_spot(api.spot_daily(b, s, now))
                     )
-                log.info("binance", extra={"fields": {"job": JOB, "bases": len(bases)}})
+                spot_n = sum(b in spot_ok for b in bases)
+                log.info("binance", extra={"fields": {"job": JOB, "bases": len(bases), "spot_bases": spot_n}})
             if "defillama" in only:
                 total += guarded(
                     "defillama",
