@@ -1,6 +1,6 @@
 // 한 회차(매분) — 신호를 모아 판정하고 이력에 남긴다. 화면 · CLI · 알림은 이 스냅샷만 읽는다.
 import { join } from "node:path";
-import { applyCauses, hysteresis, ICON, judgeBackfill, judgeProcess, judgeRow, LABEL, rollup } from "./judge.mjs";
+import { applyCauses, hysteresis, ICON, judgeBackfill, judgeProcess, judgeRow, judgeSources, LABEL, rollup } from "./judge.mjs";
 import { kisSummary, triadSummary } from "./logtail.mjs";
 import { LABELS, LOGS, toMs } from "./sources.mjs";
 
@@ -105,6 +105,13 @@ export const createMonitor = ({ db, history, list, io, notify = null, clock = Da
           else {
             row.state = t.behind || t.dirty ? "warn" : "ok";
             row.detail = t.behind || t.dirty ? `${t.head} — origin/main 보다 ${t.behind}커밋 뒤 · 손댄 소스 ${t.dirty}` : `${t.head} = origin/main`;
+          }
+        } else if (s.sourceStatus) {
+          const q = sigs[s.sql];
+          if (q?.error) Object.assign(row, { state: "unk", note: q.error });
+          else {
+            const j = judgeSources(c, (q?.rows ?? []).map((r) => ({ source: r.source, success: toMs(r.last_success_at), failure: toMs(r.last_failure_at), error: r.last_error })), now);
+            Object.assign(row, { state: j.state, lastAt: j.lastAt, value: j.value, detail: j.detail });
           }
         } else if (c.kind === "backfill") {
           judgeBackfillRow(row, c, s, sigs, runs, now, ctx, history.points(c.id, now - 2 * 86_400_000));
