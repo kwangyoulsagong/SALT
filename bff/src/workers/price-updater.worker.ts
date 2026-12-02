@@ -2,6 +2,7 @@ import { upbitWSService } from "../services/upbit-ws.service";
 import { backendApi } from "../services/backend-api.service";
 import { connectionManager } from "../websocket/managers/connection.manager";
 import { logger } from "../config/logger";
+import { isSendablePrice } from "../services/upbit-ticker";
 
 class PriceUpdaterWorker {
   private updateInterval: NodeJS.Timeout | null = null;
@@ -85,11 +86,13 @@ class PriceUpdaterWorker {
       }
 
       // 캐시에서 가격 데이터 추출
-      const priceData = Array.from(priceCache.values()).map((data) => ({
+      // 보내기 전에 한 번 더 — 유한한 가격만(한 건이 서버 묶음 전체를 500 으로 만들었다, BFF-REQ-058)
+      const priceData = Array.from(priceCache.values()).filter(isSendablePrice).map((data) => ({
         symbol: data.symbol,
         currentPrice: data.currentPrice,
         priceChange24h: data.change24h,
       }));
+      if (priceData.length === 0) return;
 
       /**
        * 관심 목록과 **보유 평가** 둘 다에 보낸다.
