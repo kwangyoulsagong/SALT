@@ -244,3 +244,9 @@
 - 미검증: 없음(이 몫 안)
 
 - 2026-11-26 — 코치 포트 파일에 해설 스냅샷 `listDaily` · `prune(…, historyDays)` 추가(`SRV-REQ-063`) — identity 와 무관, 파일 머리 주인이라 기록
+
+## 2026-12-02 코인 판단 입력 셋(`fix/srv-req-067-069-coin-judgment-inputs`)
+
+- `salt-server/src/composition.ts` — market 조립에 `judgment`(코인 유니버스 · 심리 최대 나이 · 국면 기준 심볼) 설정 한 덩어리(`SRV-REQ-068` · `069`) — identity 와 무관, 파일 머리 주인이라 기록. 기존 시험 전부 통과(서버 `npm test` 2073 · `lint` · `build` · `test:layer-check`)
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: 주인 체크리스트 `salt-server/requirements/reports/checklists/SRV-REQ-067.md` · `068` · `069`
