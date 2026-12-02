@@ -201,3 +201,9 @@
 - `salt-server/src/market/domain/ports.ts` — Port `SentimentQuote` · `findSentimentQuotes` · 심리 `saveMany` · `findLatestMany(…, since)` 선언(`SRV-REQ-069`). 기존 시험 전부 통과(서버 `npm test` 2073 · `lint` · `build` · `test:layer-check`)
 - 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: 주인 체크리스트 `salt-server/requirements/reports/checklists/SRV-REQ-067.md` · `068` · `069`
+
+## 2026-12-02 5분봉 다시 받기(`SRV-REQ-073`)
+
+- `PrismaKrStockStore.ts` 에 받음 표 읽기 · 쓰기 — 고르기는 읽기 전용 재생으로 확인. 쓰기 문장은 마이그레이션 적용 전이라 실 DB 미실행(`SRV-REQ-073` 미검증 표)
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-073.md`

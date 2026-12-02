@@ -42,3 +42,4 @@ msa §1: ① 서비스 — 횡단 인프라(`shared/infrastructure` 스케줄러
 | 날짜 | 변경 |
 |---|---|
 | 2026-12-02 | 신규 · FR-1~6 구현 · 실측 |
+| 2026-12-02 | 결함 고침(`fix/srv-req-073-minute-refetch`, `SRV-REQ-073` FR-4) — 빌린 락(`runGuarded`) 안의 회차 진척이 안쪽 행에만 실려 `kr-minute-backfill(-after-close)` 행 남은 양이 늘 NULL. 안쪽이 끝나면 진척을 바깥 회차에 얹음 · 실패 · 건너뜀은 바깥 메모. 행 수 · 상태 의미 무변경 |

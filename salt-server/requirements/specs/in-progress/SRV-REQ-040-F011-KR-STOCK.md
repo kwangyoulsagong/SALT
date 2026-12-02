@@ -210,3 +210,4 @@ source: pm/requirements/specs/in-progress/FEATURE-011-kr-stock-kis.md
 | 2026-12-01 | 워커 `kr-news-backfill` 회차가 구멍 메우기 먼저 · 남으면 1년 백필 건너뜀(`fix/kr-news-title-gap`, `SRV-REQ-064` FR-3) — 스케줄 무변경 |
 | 2026-12-02 | 실행 원장 짝(`feat/srv-req-066-collector-run`) — `SyncKrStock.ts` 전 종목 일봉 · 5분봉 보정 · 큰 백필 건너뜀에 `reportRun`(남음 · 봉 · 시세 창) 한 줄씩 — 동작 변경 0. 근거 `SRV-REQ-066` |
 | 2026-12-02 | KIS 한도 짝(`fix/srv-req-071-kis-rate-limit`) — `SyncKrStock.ts` `KIS 10분` 줄 끝에 감속 창을 켰을 때만 ` · 간격 N.NNs`. 기본 줄 무변경. 근거 `SRV-REQ-071` |
+| 2026-12-02 | 5분봉 보정 다시 받기 결함(`fix/srv-req-073-minute-refetch`, `SRV-REQ-073`) — FR-21 의 고르기에 받음 표: 마감 뒤 끝까지 받은 날(오늘 포함)은 DB 가 그만큼 갖고 마감 분이 있었거나 뒤 날에 받았으면 건너뜀. 문턱 · 재시도 창 · 호출 상한 무변경. 근거 `SRV-REQ-073` |

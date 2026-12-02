@@ -121,3 +121,9 @@
 - `prisma/schema.prisma` 에 `CollectorRun` 모델 — 사람 행 아님(user_id 없음), 이 REQ 의 분류 대상 아님. 서버 시험 2046 통과
 - 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: `salt-server/requirements/reports/checklists/SRV-REQ-066.md`
+
+## 2026-12-02 5분봉 받음 표(`DB-REQ-049`)
+
+- `schema.prisma` 에 `KrMinuteDayMark` — 사람 행 아님(user_id 없음), 이 REQ 의 분류 대상 아님. 서버 시험 2,176 통과
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: `salt-server/requirements/reports/checklists/DB-REQ-049.md`
