@@ -244,3 +244,9 @@
 - 미검증: 없음(이 몫 안)
 
 - 2026-11-26 — 코치 포트 파일에 해설 스냅샷 `listDaily` · `prune(…, historyDays)` 추가(`SRV-REQ-063`) — identity 와 무관, 파일 머리 주인이라 기록
+
+## 2026-12-02 KIS 한도(`SRV-REQ-071`)
+
+- `composition.ts`(머리 주인) KIS 클라이언트에 `adaptivePacing: env.KIS_ADAPTIVE_PACING`(`SRV-REQ-071`, 기본 off) — identity 와 무관, 파일 머리 주인이라 기록
+- 서버 시험 2,061 통과 · 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-071.md`

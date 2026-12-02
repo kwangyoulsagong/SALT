@@ -750,3 +750,9 @@ FK 자체는 고치지 않았다. 선택지가 셋이고 **전부 이 REQ 밖**�
 ## 2026-11-20 시세 등락 기준 걸침
 
 - [x] 시세 등락 기준 바로잡기(`fix/crypto-change-basis`, `SRV-REQ-061` · `FE-REQ-075`)가 걸침 — 업비트 등락 · 고저는 당일(오전 9시) 전일 종가 대비라 "24시간" 이름표 · 프롬프트 줄 · 주석을 "전일 대비 · 당일"로. 값 · 계약 필드 이름 변화 0 — 확인은 `salt-server` 짝 REQ 체크리스트(`SRV-REQ-061` · `FE-REQ-075`)
+
+## 2026-12-02 KIS 한도(`SRV-REQ-071`)
+
+- `pacer.ts` — 초과 신호 `slowDown(startedAt)`(마지막 감속 뒤에 나간 호출만 새 신호) · 선택 `adaptive`(감속 창, `SRV-REQ-071`). `adaptive` 를 안 주면 간격 · 우선순위 · 나이 들이기 · 쉬기 · 동시 상한 그대로(기존 시험 그대로 통과) · Upbit 무변경
+- 서버 시험 2,061 통과 · 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-071.md`
