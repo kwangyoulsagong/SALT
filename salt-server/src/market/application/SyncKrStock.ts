@@ -1,5 +1,6 @@
 import { logger } from "../../shared/config/logger";
 import { mapConcurrent } from "../../shared/lib";
+import { reportRun } from "../../shared/lib/runReport";
 import {
   krFiveMinuteBucketsOn,
   krRegularHoursOn,
@@ -455,6 +456,8 @@ export class SyncKrFullDailyCandles {
     }
 
     const remaining = work.length - done - failed;
+    // 실행 원장(SRV-REQ-066) — 남은 종목이 로그에만 있어 재기동 때 사라졌다(11-20 ~ 12-02, OPS-007)
+    reportRun({ rows: candles, remaining, note: `대상 ${listings.length} · 끝 ${done} · 실패 ${failed}${stopped ? " · 시세 창 전 멈춤" : ""}` });
     logger.info(
       `🗄️ 국내 주식 전 종목 일봉: 대상 ${listings.length} · 할 일 ${work.length}${auditing ? "(앞쪽 대조 포함)" : ""} · 끝 ${done} · 요청 ${requests} · 봉 ${candles} · 재작성 ${rewritten} · 실패 ${failed} · 남음 ${remaining}${stopped ? ` (${hhmmKst(stop)} 시세 창 전 멈춤 — 다음 회차가 잇는다)` : ""}`
     );
@@ -704,6 +707,7 @@ export class SyncKrMinuteBars {
 
     // 남은 = 다음 회차가 받을 것 — 상한에 걸려 못 고른 것 + 실패한 것. 실패를 빼면 "남은 0" 이 다 된 것처럼 읽힌다
     const remaining = work.length - days;
+    reportRun({ rows: bars, remaining, note: `종목·일 ${days} · 실패 ${failed}${stopped ? " · 시세 창 전 멈춤" : ""}` });
     logger.info(
       `🧱 국내 주식 5분봉 보정: 종목·일 ${days} · 호출 ${used} · 봉 ${bars} · 실패 ${failed} · 남은 ${remaining}(실패 포함)${stopped && stop ? ` (${hhmmKst(stop)} 시세 창 전 멈춤)` : ""}`
     );
@@ -718,6 +722,7 @@ export class SyncKrMinuteBars {
     const window = await loadKrBackfillWindow(this.calendar, this.now());
     if (!window.open) {
       logger.info(`🧱 국내 주식 5분봉 큰 백필 — 시세 창(개장일 08:30~16:00)이라 건너뜀, ${hhmmKst(window.reopensAt)} 뒤에 잇는다`);
+      reportRun({ note: `시세 창 — ${hhmmKst(window.reopensAt)} 뒤에 잇는다` });
       return { skipped: true as const, reason: "quote_window" as const };
     }
     return { skipped: false as const, ...(await this.execute(undefined, MINUTE_BACKFILL_CALLS_PER_NIGHT, window.stopAt)) };

@@ -225,3 +225,7 @@ REQ 쪽이 틀렸다: FR-50~53 은 `InvestmentInsight` 의 소비처를 보지 �
 
 - 파일만 걸침 — 판단 · 실수는 루트 회고 `MONEY-S4a-portfolio-plan`
 - **Action**: 없음(이 몫 안)
+
+## 2026-12-02 실행 원장(`SRV-REQ-066`)
+
+- 다른 기능이 이 파일을 지나갔다 — 이 REQ 의 동작은 바뀌지 않았다. Action 없음

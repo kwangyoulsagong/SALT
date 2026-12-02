@@ -1,5 +1,7 @@
 import { startLoopWatch } from "./shared/infrastructure/loopWatch";
 import { runAsBatch } from "./shared/infrastructure/prisma";
+import { startRunLedger } from "./shared/infrastructure/runLedger";
+import { prismaRunLedgerDeps } from "./shared/infrastructure/runLedgerStore";
 import express, { Application, Request, Response, NextFunction } from "express";
 import { createDataClassificationRouter, createMyDataRouter } from "./composition.mydata";
 import cors from "cors";
@@ -33,6 +35,10 @@ const app: Application = express();
 export const startWorkers = () =>
   // 배치 풀로 — 여기서 등록한 cron · 타이머 · 부팅 실행은 전부 배치 맥락을 물려받아 화면 요청과 연결 풀을 나눈다(2026-11-17 재기동 뒤 504)
   runAsBatch(() => {
+    // 실행 원장(SRV-REQ-066) — 회차 행을 30초마다 모아 배치 풀로 쓴다. 등록보다 먼저 붙여 부팅 회차도 남긴다
+    const stopLedger = startRunLedger(prismaRunLedgerDeps, "server");
+    process.once("SIGTERM", () => void stopLedger());
+    process.once("SIGINT", () => void stopLedger());
     // 이벤트 루프 막힘 감시 — 막힌 창마다 그때 돌던 작업 이름을 남긴다(2026-11-17 재기동 뒤 504)
     startLoopWatch();
     // `market` 의 주기 작업 넷

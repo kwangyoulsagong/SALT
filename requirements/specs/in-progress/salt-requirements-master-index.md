@@ -402,6 +402,7 @@ BFF `AppError` 선택 `code`(차트 주기 422 `MARKET_CHART_PERIOD_UNSUPPORTED`
 뉴스 302건 수집 확인(09-29 뒤 처음). launchd 등록 2026-11-02 10:07(사용자 "등록 니가 해줘") — 전부 상시 · 뉴스 · 시세 ok.
 새 맥 이전(2026-11-16, `OPS-002-new-mac-setup-slice.md`) — 런타임은 폴더 버전 파일이 정한다 · launchd 에 실제 node 경로 · RabbitMQ brew · Compose 기동 결함 수정.
 예측 실행 트리(2026-11-17, `OPS-005` **done**) — launchd 예측 배치는 개발 트리가 아니라 머지된 main 고정 `~/.salt-run` 에서 · 매시 live 끝에 따라감 · `ops/salt.sh sync`.
+실행 원장(2026-12-02, `SRV-REQ-066` · `DB-REQ-047` in-progress, 루트 `OPS-collector-run-slice.md`) — 서버 스케줄러 락 · 뉴스 워커가 회차마다 `collector_run` 한 행(ok · failed · skipped · 백필 위치 전/후 · 남음). 30초 모아 쓰기 · 30일. 수집 모니터의 바닥.
 
 **돈 관리 앱 S2d — 금융 팁 내 숫자로 다시 읽기 · 고정비 증가 → 월세 세액공제 (서버 · BFF · FE, 2026-11-05, `feat/srv-req-047-s2d-tips-my-numbers`) — done** — 사용자 "새브랜치 파고 다음 파이프라인 진행". 3a 다음 칸 둘 중 금융 팁 S2d(기능 먼저 — S2b 와 같은 판단). S2b 가 남긴 셋 중 홈 카드(S3)를 뺀 둘.
 범위 `MONEY-S2d-tips-my-numbers-slice.md`, 검증 `checklists/MONEY-S2d-tips-my-numbers.md`. 서비스를 넘는 읽기는 BFF 순서(저축 목표 · 가계부 급여 → content 계산 · 저장 0) · 못 읽은 원천 · 앱이 모르는 요건은 늘 "모름" · 숫자는 제도 파라미터 표에서만 · 칸은 로그인일 때만 부르는 지연 청크(글 HTML 은 사람마다 같다). DB 변경 없음.
@@ -1224,3 +1225,4 @@ ACL** 로 바뀌었다. 남은 것은 FR-33(`auth`·`goal`·`notification`·동�
 | 2026-12-01 | **F016 국내 제목 구멍**(`fix/kr-news-title-gap`) — 맥 수면 4일(11-27 17:01 ~ 12-01 08:25) 뒤 점검에서 국내 시황 · 공시 제목만 영영 빈 것을 찾음(11-30 160건 · 평일 1,800건 안팎). 매분 수집은 최신 5쪽 앞을 버리고 1년 백필은 가장 이른 제목보다 뒤로만 간다. `SRV-REQ-064` 신규 in-progress — 구멍을 적고(`kr_news_title_gap`) 백필 회차에서 먼저 메운다. 루트 `requirements/specs/in-progress/F016-kr-news-title-gap-slice.md` |
 | 2026-11-26 | **F017 해설 지난 날**(`feat/ai-commentary-history`) — 사용자 "어제 해설도 보고 싶다 · 오늘 해설이 너무 긍정적". `SRV-REQ-063` · `BFF-REQ-057` · `FE-REQ-079` 신규 in-progress. 원인: 해설 지문에 날이 없어 판정이 같으면 큰 하락 날에도 새 해설 0 · 보존 5벌 · 재료에 최근 흐름 없음. 루트 `requirements/specs/in-progress/F017-explanation-days-slice.md` |
 | 2026-12-02 | **F016 국내 제목 1년 백필 헛돌기**(`fix/kr-news-backfill-floor`) — 수집 점검에서 1년 백필이 11-20 부터 10-28 위치 · 매분 새 0건인 것을 찾음. 시황 제목 TR 직접 호출로 원천이 시각 `000000` 을 그날 맨 끝으로 읽는 것을 확인(원천은 2025년까지 준다). `SRV-REQ-065` 신규 in-progress — 쪽 입력 `krNewsPageCursor`(자정 → 전날 235959) 세 곳 공용 · 백필 위치는 뒤로만. 같은 날 `SRV-REQ-064` 이미 난 구멍 닫힘 확인(0행 · 11-30 3,010건) |
+| 2026-12-02 | **실행 원장**(`feat/srv-req-066-collector-run`, 신규 `SRV-REQ-066` · `DB-REQ-047`) — 사용자 "베스트케이스로". 스케줄 회차마다 한 행 · 진척 보고 · 모아 쓰기 · 30일. 실측 `kr-news-backfill` 위치 전/후 · skipped. 짝(파일만) `DB-REQ-017` · `040` · `SRV-REQ-040` · `051` · `057` |

@@ -115,3 +115,9 @@
 - 파일만 걸침 — Prisma schema 모델 둘 삭제. 검증은 루트 체크리스트(`./gradlew check` · Express · BFF 시험)
 - 미검증: 없음(이 몫 안)
 - 2026-12-01 파일만 걸침 — `KrNewsTitleGap` 모델(`SRV-REQ-064`). 미검증: 없음(이 몫 안)
+
+## 2026-12-02 실행 원장(`SRV-REQ-066`)
+
+- `prisma/schema.prisma` 에 `CollectorRun` 모델 — 사람 행 아님(user_id 없음), 이 REQ 의 분류 대상 아님. 서버 시험 2046 통과
+- 미충족: 없음(이 REQ 몫 변경 0)
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-066.md`

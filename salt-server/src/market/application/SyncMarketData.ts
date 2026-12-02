@@ -1,3 +1,4 @@
+import { reportRun } from "../../shared/lib/runReport";
 import { logger } from "../../shared/config/logger";
 import {
   CANDLE_PAGE,
@@ -257,6 +258,8 @@ export class CatchUpPriceHistory {
     }
 
     const pending = order.length - done;
+    // 실행 원장(SRV-REQ-066)
+    reportRun({ rows: candles, remaining: pending, note: `대상 ${order.length} · 끝 ${done} · 실패 ${failed}` });
     if (order.length > 0) {
       logger.info(
         `🧩 5분봉 따라잡기: 대상 ${order.length} · 끝 ${done} · 남음 ${pending} · 호출 ${calls} · 봉 ${candles} · 실패 ${failed}`
