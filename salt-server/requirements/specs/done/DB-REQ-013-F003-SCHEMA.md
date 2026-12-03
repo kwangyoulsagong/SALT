@@ -55,7 +55,7 @@ source: pm/requirements/specs/to-do/FEATURE-003-valuation-band-accumulation.md
 
 | 열 | 내용 |
 |---|---|
-| `week_of` (FR-9) | KST 월요일 |
+| `week_of` (FR-9, `DB-REQ-002` FR-22) | KST 월요일 |
 | `asset` | `btc` \| `kospi` |
 | `weekly_base_krw` · `multiplier` · `planned_krw` | 기본액 · 배수(0~3) · 계획액 |
 | `band_key` · `gate_passed` · `blocked_reason` · `prereg_key` · `indicator_value` · `fallback` (FR-10) | 그 주 배수의 근거 스냅샷 |
@@ -64,6 +64,15 @@ source: pm/requirements/specs/to-do/FEATURE-003-valuation-band-accumulation.md
 
 - 이번 달 적립 합계(FR-16)는 `weekOf`의 달에 속한 `executed` 행 `executedKrw` 합이다. 새 컬럼 없이 `(user_id, week_of)` 인덱스로 덮는다.
 - 데이터 등급 주석은 두 표 모두 `financial`이다.
+
+### 관련
+
+| 대상 | 내용 |
+|---|---|
+| 선행 | `DB-REQ-001`(`AssetType`) · `DB-REQ-002`(정책) |
+| 짝 | `DB-REQ-014`(불변식) · `DB-REQ-015`(마이그레이션) · `DB-REQ-016`(성능) |
+| 소비 | `SRV-REQ-020`~`SRV-REQ-023` · `DB-REQ-017` · `SRV-REQ-024` |
+| 월 적립액 원값 | `plan_settings.monthly_base_krw`(`PlanSettings.monthlyBaseKrw`). 설정 화면 · 온보딩 3단계(B12)가 다시 보여 준다 |
 
 ### 대체한 설계
 
