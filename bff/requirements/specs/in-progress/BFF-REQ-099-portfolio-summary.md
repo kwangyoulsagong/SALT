@@ -32,7 +32,7 @@ revised: 2026-12-03
 | 필드 | 설명 |
 |---|---|
 | `items[].currentValue` · `profitRate` | 서버 값 |
-| `totalKrw` | 서버 합계. 서버가 안 주면 0 |
+| `totalKrw` | 서버 합계. 서버가 주지 않으면 `null`이고 화면은 `-`를 보여 준다 (BFF-REQ-149) |
 | `fxRateUsed` · `fxBasisCode` | 서버 값. 없으면 `null` |
 | `namesDegraded` | 이름 일부를 못 붙였다 |
 
@@ -65,6 +65,7 @@ revised: 2026-12-03
 
 ## Changelog
 
+- **2026-12-03**: 서버가 합계를 주지 않을 때 `0` 대신 `null`을 내려줌 (BFF-REQ-149)
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-9 · 10 BFF-REQ-008 · FR-4 · 5 · 15~17 BFF-REQ-097 · FR-6 · 19 · 20 BFF-REQ-098 · FR-7 · 8 BFF-REQ-099 · FR-18 BFF-REQ-100 · FR-1~3 BFF-REQ-101 · FR-12 BFF-REQ-102. FR-11은 BFF-REQ-072, FR-21(목표 진행률)은 저축 API로 바뀜
 - **2026-11-12**: 종목 뉴스의 서버 경로를 측정 태그가 붙는 경로로 바꿈

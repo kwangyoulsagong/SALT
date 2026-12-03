@@ -18,7 +18,8 @@ export interface PortfolioSummaryItem {
 
 export interface PortfolioSummary {
   items: PortfolioSummaryItem[];
-  totalKrw: number;
+  /** 서버가 총액을 주지 않았으면 `null` — 금액 자리에 `-`(`BFF-REQ-149`) */
+  totalKrw: number | null;
   /** 환율 기준. 지금은 언제나 `null` — 보유가 전부 원화 크립토다 */
   fxRateUsed: number | null;
   fxBasisCode: string | null;

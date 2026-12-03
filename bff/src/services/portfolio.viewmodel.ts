@@ -19,7 +19,11 @@ export interface PortfolioSummaryItemVM {
 
 export interface PortfolioSummaryVM {
   items: PortfolioSummaryItemVM[];
-  totalKrw: number;
+  /**
+   * 서버 총액 그대로. 서버가 주지 않으면 **`null`** 이다 — `0` 으로 채우면 "0원"으로 읽힌다.
+   * 종목별 평가 금액을 더해 만들지 않는다(금액 계산은 서버, `BFF-REQ-149`)
+   */
+  totalKrw: number | null;
   /**
    * 환율 기준. **지금은 언제나 `null`** 이다 — 보유가 전부 원화 크립토이고 `fx`
    * 컨텍스트가 없다. 화면은 값이 있을 때만 "환율 기준"을 렌더한다.
@@ -40,7 +44,7 @@ export interface ServerPortfolioSummary {
     currentValue: number;
     profitRate: number;
   }>;
-  totalKrw?: number;
+  totalKrw?: number | null;
   fxRateUsed?: number | null;
   fxBasisCode?: string | null;
 }
@@ -59,7 +63,7 @@ export const toPortfolioSummaryViewModel = (
     currentValue: item.currentValue,
     profitRate: item.profitRate,
   })),
-  totalKrw: summary?.totalKrw ?? 0,
+  totalKrw: typeof summary?.totalKrw === "number" ? summary.totalKrw : null,
   fxRateUsed: summary?.fxRateUsed ?? null,
   fxBasisCode: summary?.fxBasisCode ?? null,
   namesDegraded,

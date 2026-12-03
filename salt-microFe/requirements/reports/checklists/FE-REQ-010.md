@@ -408,3 +408,7 @@ check-types · lint · layer-check · 훅 · web · web-tax build(`/search` 156 
 ## 2026-11-26 `FE-REQ-062` 걸침
 
 - [x] `FilterTabs` 고른 면이 새 칸으로 미끄러진다(세 변형 — `useSlidingIndicator`). 투자 표 필터 `segmented` 끝 모양 · 크기 그대로(변경 금지 목록) — 실화면 1440 15화면 · 390 4화면 · 줄인 모션 — 측정은 `checklists/FE-REQ-062.md`
+
+## 2026-12-03 — 내 보유 합계 없음(주인 `BFF-REQ-149`)
+
+- [x] `InvestmentSummary` — `totalKrw` 가 `null` 이면 `-`, 수면 굴리는 합계. 실화면 1440 `/portfolio`(임시 사용자 · 요약 응답만 `route` 로 바꿈) `합계 -` · `합계 1,234,567 원` · 콘솔 오류 0. 검증은 주인 체크리스트

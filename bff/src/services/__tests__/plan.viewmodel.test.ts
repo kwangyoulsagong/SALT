@@ -147,6 +147,13 @@ describe("홈 투자 카드 적립 한 줄", () => {
   });
 });
 
+describe("홈 투자 카드 총액(BFF-REQ-149)", () => {
+  it("서버 총액은 금액, 총액이 없으면 0원이 아니라 -", () => {
+    assert.equal(toInvestCard({ items: [{}], totalKrw: 1_000 }, "t").primary?.value, "1,000원");
+    assert.equal(toInvestCard({ items: [{}], totalKrw: null }, "t").primary?.value, "-");
+  });
+});
+
 describe("계산 · 임계 상수 0(BFF-REQ-019 FR-20~24)", () => {
   it("밴드 적립 BFF 파일에 곱셈 · 반올림 · 밴드 임계 숫자가 없다", () => {
     const dir = resolve(__dirname, "..");

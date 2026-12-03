@@ -184,6 +184,8 @@ export const HOME_CARD_TEXT = {
   invest: {
     title: "투자",
     total: "보유 평가",
+    /** 서버가 총액을 주지 않았을 때 금액 자리 — `0원`이 아니다(`BFF-REQ-149`) */
+    totalMissing: "-",
     holdings: "보유 종목",
     profitRate: "손익률",
     emptyLabel: "보유",
@@ -275,7 +277,8 @@ export interface SavingsCardSource {
 /** 서버 `GET /portfolio/summary` 를 BFF 가 옮긴 것 중 카드가 쓰는 것 */
 export interface PortfolioCardSource {
   items: unknown[];
-  totalKrw: number;
+  /** 서버가 총액을 주지 않았으면 `null` — 카드는 금액 자리에 `-`(`BFF-REQ-149`) */
+  totalKrw: number | null;
 }
 
 /**
@@ -394,7 +397,7 @@ export const toInvestCard = (
     preview,
     action: null,
     note: purchasePriceHidden ? HOME_CARD_TEXT.invest.firstLookQuestion : planNote,
-    primary: { label: HOME_CARD_TEXT.invest.total, value: formatKrw(summary.totalKrw) },
+    primary: { label: HOME_CARD_TEXT.invest.total, value: summary.totalKrw === null ? HOME_CARD_TEXT.invest.totalMissing : formatKrw(summary.totalKrw) },
     secondary:
       profitRate === null
         ? { label: HOME_CARD_TEXT.invest.holdings, value: HOME_CARD_TEXT.count(summary.items.length) }
