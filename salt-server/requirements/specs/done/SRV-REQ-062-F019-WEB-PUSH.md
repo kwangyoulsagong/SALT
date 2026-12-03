@@ -9,7 +9,7 @@ labels: [API 정의, API 연동, 알림]
 created: 2026-11-21
 revised: 2026-12-03
 status: done
-source: "사용자 2026-11-21 \"새 브랜치 파고 다음 파이프라인 진행\" — `F019-mobile-pwa-global-plan.md` 순서 4 · `FEATURE-019` FR-12 · `ADR-012` 푸시 행"
+source: "`F019-mobile-pwa-global-plan.md` 순서 4 · `FEATURE-019` FR-12 · `ADR-012` 푸시 행"
 ---
 
 ## Summary

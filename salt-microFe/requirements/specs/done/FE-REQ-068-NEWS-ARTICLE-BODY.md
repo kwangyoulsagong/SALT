@@ -8,7 +8,6 @@ priority: medium
 labels: [UI 정의, 뉴스]
 created: 2026-11-09
 revised: 2026-12-03
-source: 사용자 2026-11-09 "상세 모달에 뉴스 기사 렌더링 해야지" · "국내도 똑같에"
 ---
 
 ## Summary

@@ -10,7 +10,6 @@ created: 2026-10-30
 revised: 2026-12-03
 status: done
 completed: 2026-11-04
-source: 사용자 "로고도 … 참고해서 svg로 우리만의 로고도 만들어줘 req 작성"
 ---
 
 ## Summary
@@ -101,14 +100,14 @@ SALT 로고(소금 물방울 심볼 + `Salt` 글자 로고)와 놓이는 자리(
 - **2026-12-03**: 스펙 형식 개편(`requirements/SPEC-TEMPLATE.md`) — 내용 변경 없음. 본문은 최종 디자인만 적고 초안 · 시안 · 정정은 아래 항목으로 옮겼다
   - 구현: 모양 `@repo/tokens` `BRAND_MARK` · 컴포넌트 `@repo/ui/logo`(Storybook 포함) · 머리 `AppNavigation` `brand` ← `@repo/web-shared/layout` `HeaderBrand` · 정적 파일은 `pnpm brand:icons` 가 토큰에서 생성(`--check` 검사, 컴포넌트 · 스크립트에 hex 0, FR-4) · 사람용 사본 `docs/design-system/brand/*.svg` · 셸 `public/favicon.ico`(기본 아이콘) 삭제
   - 미해결: 상표 검색(같은 업종 `SALT` 표장) — KIPRIS 자동 조회 실패, 출시 전 사용자 확인(Q2)
-  - 닫힘: 글자 로고는 영문 `Salt`만(사용자 2026-11-04)
+  - 닫힘: 글자 로고는 영문 `Salt`만
   - FR-6(앱 RN 같은 경로)은 앱 폐기(`ADR-012`)로 해당 없음. 경로 데이터 한 곳은 `BRAND_MARK`
   - 초안(2026-10-30, 쓰지 않음): 소금 결정(정육면체) 등각 세 면 `#C9B8FF` · `#7949FF` · `#5A2FE0` + `SALT` 선 글자 3종(`salt-symbol.svg` · `salt-logo.svg` · `salt-logo-dark.svg`)
-  - 시안 거절(사용자 2026-11-04 "큐브야 더 이쁜거 없나" · "기준 앱 느낌으로"): 큐브 · 알갱이 셋 · 평면 7종 · 평면 5종. 기준 금융 앱 심볼 원본(.ai · PNG)과 실제 로고 SVG 19개를 잰 뒤 다섯째 후보에서 골랐다(구조 실측: 그라데이션 0/19 · 색 1~2 · 덩어리 하나 · 은행 곡선 30~43% vs 생활 앱 57~100%, 3D 심볼 원본은 1920×1784 이미지 + 마스크 · 단색 두 벌 실루엣 겹침 0.993 · 상자 가로세로 1.08 · 채움 62% · 여백 10~13% · 원본 색상 207°→229° · 채도 .69~.90 · 명도 .90~.97). 후보 페이지 `https://claude.ai/artifact/KfsoUSLM9t4DmxDgs4fVpf`(비공개)
+  - 시안 거절: 큐브 · 알갱이 셋 · 평면 7종 · 평면 5종. 기준 금융 앱 심볼 원본(.ai · PNG)과 실제 로고 SVG 19개를 잰 뒤 다섯째 후보에서 골랐다(구조 실측: 그라데이션 0/19 · 색 1~2 · 덩어리 하나 · 은행 곡선 30~43% vs 생활 앱 57~100%, 3D 심볼 원본은 1920×1784 이미지 + 마스크 · 단색 두 벌 실루엣 겹침 0.993 · 상자 가로세로 1.08 · 채움 62% · 여백 10~13% · 원본 색상 207°→229° · 채도 .69~.90 · 명도 .90~.97). 후보 페이지 `https://claude.ai/artifact/KfsoUSLM9t4DmxDgs4fVpf`(비공개)
 - **2026-11-20**: `FE-REQ-071` 짝(휴대폰 PWA zone) — `pnpm brand:icons` 가 휴대폰 zone PWA 아이콘 넷(`public/m/icons/`)도 굽는다 — 휴대폰 zone 은 Next 파일 규칙 아이콘을 두지 않는다
 - **2026-11-20**: 파일만 걸침 — `ADR-012`(RN 폐기 → 휴대폰 PWA `/m`): 이 REQ 파일의 주석 · 문서에서 지운 RN REQ 참조를 `ADR-012` 로 바꿨다(`apps/mobile` 레이어 규칙 · 훅 시험 케이스는 뺐다). 동작 변경 0. 루트 `requirements/specs/done/F019-s0-decision-slice.md`
 - **2026-11-09**: FE-066 · 067(검색 모달 · 머리 내비 — 커밋 `334084aa`, 루트 `requirements/specs/in-progress/FE-066-067-search-header-slice.md`) — `AppTabLink` 주석 — 머리 글자 링크 · 하단 탭 · 로고가 같은 링크 한 벌. 로고 자리 그대로(머리 첫 칸)
-- **2026-11-04**: 사용자 "파비콘도 똑같은 아이콘으로" — 브라우저 탭 아이콘(`icon.svg` · `favicon.ico` 16 · 32)을 로고와 같은 **입체** 물방울로. FR-5 의 "16 은 단색"을 이 결정으로 대체(단색은 `Logo` `depth={false}` · 한 색 인쇄 자리에만)
+- **2026-11-04**: — 브라우저 탭 아이콘(`icon.svg` · `favicon.ico` 16 · 32)을 로고와 같은 **입체** 물방울로. FR-5 의 "16 은 단색"을 이 결정으로 대체(단색은 `Logo` `depth={false}` · 한 색 인쇄 자리에만)
 - **2026-11-04**: 결함 수정 — 로고 → 홈 링크를 홈 탭과 같은 `AppTabLink`(prerender · 계측 · 대기 문구 끔) · `icon.svg` 단색(브라우저 탭은 SVG 를 고른다, FR-5) · 머리 로고 숨김을 CSS 순서와 무관하게
 - **2026-11-04**: 남은 확인 — 번들 main 대조 닫음(공용 그대로 · 머리 페이지 +1~3 kB) · 홈 아이콘 파일 점검(불투명 · iOS 마스크). 상표(Q2) KIPRIS 자동 조회 실패 → 사용자 · 실기기 `QA-001` · `ui-native` `RN-REQ-001` 남음
 - **2026-11-04**: **done** — 최종 디자인(소금 물방울 · 은회색 · "Salt") · FR-1~5 구현(`25f182f6`) · FR-6 경로 데이터 한 곳까지(컴포넌트는 `RN-REQ-001`). 초안 큐브 폐기. 루트 `requirements/specs/done/F000-brand-logo-slice.md`

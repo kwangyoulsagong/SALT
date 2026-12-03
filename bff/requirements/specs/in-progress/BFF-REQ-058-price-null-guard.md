@@ -7,7 +7,7 @@ title: "시세 null 가드 — 거래 전 신규 상장 티커가 캐시 · 화�
 priority: high
 created: 2026-12-02
 status: in-progress
-source: "수집 모니터(OPS-006) W1 — 2026-12-02 15:06 부터 BFF 시세 워커가 5초마다 서버 `/investment/internal/update-prices` 500. 사용자 \"베스트케이스로 · 고쳐야지\". 서버 짝 `SRV-REQ-067`"
+source: "수집 모니터(OPS-006) W1 — 2026-12-02 15:06 부터 BFF 시세 워커가 5초마다 서버 `/investment/internal/update-prices` 500. 서버 짝 `SRV-REQ-067`"
 ---
 
 ## 목적

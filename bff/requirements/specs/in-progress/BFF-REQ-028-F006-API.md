@@ -27,7 +27,7 @@ created: 2026-09-09
 | **GET** | **`/api/app/coach/messages/:messageId/stream`** | **SSE** | 웹·모바일 |
 | GET | `/api/app/coach/conversations` | 대화 목록 (커서) | 웹·모바일 |
 | GET | `/api/app/coach/conversations/:id/messages` | 메시지 목록 (역순 커서) | 웹·모바일 |
-| DELETE | `/api/app/coach/conversations/:id` | 삭제 (사용자 요청) | 웹·모바일 |
+| DELETE | `/api/app/coach/conversations/:id` | 삭제 | 웹·모바일 |
 | GET | `/api/app/home` | **집계 1콜** | 모바일 |
 | GET | `/api/app/home/blocks/:block` | 블록 1개(`total-asset` · `weekly-plan` · `coach`) | 웹 |
 | GET | `/api/app/alerts` | 알림 **1종** 목록 *(개정 2026-09-21)* | 웹·모바일 |

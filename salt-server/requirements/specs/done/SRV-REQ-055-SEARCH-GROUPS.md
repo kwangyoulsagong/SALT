@@ -8,14 +8,14 @@ priority: medium
 labels: [API 정의, API 연동, 검색]
 created: 2026-11-10
 revised: 2026-12-03
-source: "`FE-REQ-066` FR-8(사용자 결정 D4 2026-11-09 — 2단계 포함) · 곁 칸 · 업종 이동 결정(사용자 2026-11-10)"
+source: "`FE-REQ-066` FR-8(2단계 포함) · 곁 칸 · 업종 이동"
 ---
 
 ## Summary
 
 검색 모달(`FE-REQ-066`) 2단계의 서버 경로 셋을 정의한다. 결과 묶음(업종 · 지수 · 뉴스) · 지금 뜨는 업종 · 곁 칸(같은 업종 · 함께 태그)이다. 원천은 전부 이미 모으는 것이라 DDL 0 이다: 업종 지수(`kr_sector_index_quote` · `kr_index_name`, `DB-REQ-041`) · 국내 시황 제목(`kr_news_title`) · 코인 기사 태그(`news_articles.symbols`) · 시장 지수(`kr_index_quotes`).
 
-국내 시황 제목은 제목 하나에 종목 하나만 붙어 온다(2026-11-10 실측: 3,059건 중 함께 언급 0, 같은 제목이 여러 종목에 있는 건 자동 시황 목록 45건뿐). 그래서 곁 칸 근거를 국내는 같은 업종, 코인은 같은 기사에 함께 태그로 정했다(사용자).
+국내 시황 제목은 제목 하나에 종목 하나만 붙어 온다(2026-11-10 실측: 3,059건 중 함께 언급 0, 같은 제목이 여러 종목에 있는 건 자동 시황 목록 45건뿐). 그래서 곁 칸 근거를 국내는 같은 업종, 코인은 같은 기사에 함께 태그로 정했다.
 
 ## API Specs
 
@@ -170,4 +170,4 @@ GET /api/investment/search/related?sector=
   - `salt-server/src/market/application/SearchExtras.ts` — 국내 소유자 판정 걷기(`ADR-011`) — 시세 · 관심 · 거래 · 국내 판단 · 미러 · 복기 · 해설은 로그인 전체(시세는 게스트 포함), 전망 셋만 소유자
   - `salt-server/src/market/application/__tests__/searchExtras.test.ts` — 테스트를 새 계약으로 — 비소유자 거절 단언을 "누구나 · 키 꺼짐만 숨김"으로
   - `salt-server/src/market/presentation/investment.controller.ts` — 국내 소유자 판정 걷기(`ADR-011`) — 시세 · 관심 · 거래 · 국내 판단 · 미러 · 복기 · 해설은 로그인 전체(시세는 게스트 포함), 전망 셋만 소유자
-- **2026-11-10**: 신규 · done — FR-1~6 `dd0bbdcc`. 곁 칸 근거를 "뉴스 관련주"에서 같은 업종 · 함께 태그로(원천 실측 · 사용자 결정)
+- **2026-11-10**: 신규 · done — FR-1~6 `dd0bbdcc`. 곁 칸 근거를 "뉴스 관련주"에서 같은 업종 · 함께 태그로(원천 실측)

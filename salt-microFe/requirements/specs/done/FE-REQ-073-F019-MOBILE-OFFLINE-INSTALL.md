@@ -8,7 +8,7 @@ priority: medium
 labels: [기능 정의, 휴대폰]
 created: 2026-11-20
 revised: 2026-12-03
-source: 사용자 "마지막 화면 한 벌만" · ADR-012
+source: "ADR-012"
 ---
 
 ## Summary

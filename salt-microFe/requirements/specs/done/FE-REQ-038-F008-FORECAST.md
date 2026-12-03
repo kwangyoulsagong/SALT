@@ -116,7 +116,7 @@ source: pm/requirements/specs/in-progress/FEATURE-008-forecast-intelligence.md
 ## Changelog
 
 - **2026-12-03**: 스펙 형식 개편(`requirements/SPEC-TEMPLATE.md`) — 내용 변경 없음. 표(FEATURE-008 대응 · 상태)와 파일 중간에 섞여 있던 Changelog 줄을 아래에 모았다
-  - 대체됨: FR-1(기간별 90% 범위 띠 + 가격 표, FEATURE-008 FR-65)은 FR-8(선 + 부채꼴, 사용자 "이 차트는 사람들이 모를거같에")로 대체
+  - 대체됨: FR-1(기간별 90% 범위 띠 + 가격 표, FEATURE-008 FR-65)은 FR-8(선 + 부채꼴)로 대체
   - 은퇴: FR-7 해설 SSE 스트리밍 카드(단계 체크리스트 · 타자 표시 · 뉴스 출처 칩 · `규칙 기반 설명` 배지 · 막힌 모드 자리)는 2026-11-11 은퇴 — 해설은 배치가 미리 만든 것을 읽는다(`GET /api/app/ai-coach/explanation`, `BFF-REQ-052` FR-2 · `SRV-REQ-053` FR-3 · `FE-REQ-064` FR-2). `POST …/explain` · `…/explain/stream` 과 중계 · 화면은 지웠다(제거 = 404)
   - FEATURE-008 대응: FR-2 FR-65 · FR-3 FR-10 · 67 · FR-4 FR-66 · FR-5 ADR-003 · FR-6 FR-62 · 64 · FR-9 FR-62 · FR-10 FR-62 · 64 · FR-11 a11y · FR-12 사용자 요청 · FR-13 FR-29~31 · FR-14 FR-32 · 53 · FR-7 FR-60~64
   - 완료일: FR-13 2026-09-24 · FR-14 2026-09-27
@@ -134,4 +134,4 @@ source: pm/requirements/specs/in-progress/FEATURE-008-forecast-intelligence.md
 - **2026-10-23**: **F011 슬라이스 5d — 국내 주식이 같은 카드를 쓴다.** `ForecastCard` 에 선택 prop `assetType`(기본 `crypto`). `kr_stock` 이면 거래일 안내 줄 · 기준가 "개장 전 · 직전 거래일 종가" · 시나리오 "기간 끝에 판다면 — 보유 N주". 코인 출력 무변경(prop 생략 = 이전과 같은 JSX). 문구는 `FORECAST_MESSAGES.kr`. 근거 `FE-REQ-041` FR-23 · `reports/checklists/FE-REQ-038.md` §슬라이스 5d
 - **2026-10-23**: F011 5e — 막힘 문구 4개(국내 상태, `FC-REQ-020` FR-9). 코인 경로에는 나오지 않는 사유
 - **2026-09-27**: **F008 슬라이스 23 — FR-14 쏠림 신호 카드.** 주요 사건 카드의 반응 분포를 `ReactionDetail` 로 떼어 두 카드가 같이 쓴다(동작 변화 없음). 근거 `reports/checklists/FE-REQ-038.md` §슬라이스 23
-- **2026-09-27**: FR-7 — 판단이 막힌 모드에서 해설 카드가 자리째 사라지던 것을 고쳤다(사용자 신고 "AI 코치해설은 왜 없어짐?"). C06(`6c18593`) 이후 판단 표본을 live 만 세면서 표본 20 미만 종목의 판단이 닫혔고, 카드가 `null` 을 돌려 기능이 없어진 것처럼 보였다. 자리 · 이유 · 표본 수만 남기고 3종 규칙은 그대로. 슬라이스 3(`68d6bd0`)이 거래 기록 폼 아래로 밀어 둔 해설 · 수익 플랜을 위로 되돌렸다. 사용자 결정(2026-09-27): 게이트 유지 · 이유 표시 · 위로 이동. 근거 `reports/checklists/FE-REQ-038.md` §2026-09-27
+- **2026-09-27**: FR-7 — 판단이 막힌 모드에서 해설 카드가 자리째 사라지던 것을 고쳤다. C06(`6c18593`) 이후 판단 표본을 live 만 세면서 표본 20 미만 종목의 판단이 닫혔고, 카드가 `null` 을 돌려 기능이 없어진 것처럼 보였다. 자리 · 이유 · 표본 수만 남기고 3종 규칙은 그대로. 슬라이스 3(`68d6bd0`)이 거래 기록 폼 아래로 밀어 둔 해설 · 수익 플랜을 위로 되돌렸다. 결정(2026-09-27): 게이트 유지 · 이유 표시 · 위로 이동. 근거 `reports/checklists/FE-REQ-038.md` §2026-09-27

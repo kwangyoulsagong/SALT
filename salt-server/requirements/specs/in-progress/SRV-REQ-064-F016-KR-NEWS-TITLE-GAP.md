@@ -9,7 +9,6 @@ labels: [스키마 정의, 뉴스]
 created: 2026-12-01
 revised: 2026-12-03
 status: in-progress
-source: "사용자 2026-12-01 \"4일 출근을 못했어 — 수집 잘되고 있는지\" · \"새브랜치 파고 고쳐줘\""
 ---
 
 ## Summary

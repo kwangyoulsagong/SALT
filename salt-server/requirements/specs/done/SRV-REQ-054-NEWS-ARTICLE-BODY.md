@@ -8,7 +8,7 @@ priority: medium
 labels: [API 정의, API 연동, 뉴스]
 created: 2026-11-09
 revised: 2026-12-03
-source: 사용자 2026-11-09 "상세 모달에 뉴스 기사 렌더링" · "국내도 똑같에" · ADR-009 개정
+source: "ADR-009 개정"
 ---
 
 ## Summary

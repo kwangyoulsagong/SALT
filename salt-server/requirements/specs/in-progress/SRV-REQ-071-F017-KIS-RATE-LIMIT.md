@@ -9,7 +9,7 @@ labels: [스키마 정의, 시장]
 created: 2026-12-02
 revised: 2026-12-03
 status: in-progress
-source: "SRV-REQ-057 FR-3 미충족(결정 4 받는 양 우선) → 사용자 \"베스트케이스로 · 고쳐야지\" (2026-12-02)"
+source: "SRV-REQ-057 FR-3 미충족(결정 4 받는 양 우선) (2026-12-02)"
 ---
 
 ## Summary

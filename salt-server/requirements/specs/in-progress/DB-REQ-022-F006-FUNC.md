@@ -116,6 +116,6 @@ revised: 2026-12-03
 - **2026-11-19**: 남은 FR 대조(루트 `requirements/specs/done/WEB-perf-req-close-slice.md`) — 대체 근거 추가, in-progress 유지
 - **2026-11-19**: 파일만 걸침(`feat/f006-pc-panel-grid`)
 - **2026-11-18**: 대화 불변식 일부 구현(`F006-coach-conversation-slice.md`), 2단계(`feat/f006-coach-conversation-s2`) FR-10 · 11 · 13 · 14 완료 · FR-12 정정
-- **2026-11-18**: 포지션 1 · 2단계(`feat/f006-position-overview` · `feat/f006-position-trades`, `F006-position-overview-slice.md`) — FR-70~74. FR-73 을 FIFO 로 정정(사용자 결정). 마이그레이션 0
+- **2026-11-18**: 포지션 1 · 2단계(`feat/f006-position-overview` · `feat/f006-position-trades`, `F006-position-overview-slice.md`) — FR-70~74. FR-73 을 FIFO 로 정정. 마이그레이션 0
 - **2026-10-28**: FR-81~83 을 F000 에서 먼저 닫음(`3320883`)
 - **2026-09-21**: `ADR-002` · 갭 감사(D5 · D6 · B12 · B13 · B14) 반영 — INV-10~15 · FR-70~74 · FR-80~84 추가. 근거 `pm/requirements/reports/feature-audits/2026-09-21-storyboard-gap.md`

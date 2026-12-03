@@ -8,7 +8,7 @@ priority: medium
 labels: [스키마 정의, 코치]
 created: 2026-11-02
 revised: 2026-12-03
-source: 사용자 결정 2026-11-02 "로컬 llm 이 있는 사람은 터미널로 claude 나 코덱스로 하고 없거나 모바일이면 제미나이 지금으로" · pm/requirements/specs/in-progress/FEATURE-008-forecast-intelligence.md FR-45 · FR-69 · 구현 중 사용자 "스트리밍도 제대로 안 되는 느낌으로 하다가 그냥 정보 짝 나와 — 스트리밍 제대로 만들어" · "클로드 코덱스가 들어왔으니 더 정확하게 — 더 분석 잘하니까"(같은 날)
+source: "pm/requirements/specs/in-progress/FEATURE-008-forecast-intelligence.md FR-45 · FR-69"
 ---
 
 ## Summary
@@ -170,4 +170,4 @@ F008 해설 다듬기에 쓰는 공급자를 고르는 규칙을 정의한다. �
 - **2026-11-10**: F018 로그인 없이 시세 보기(`ADR-011` · 루트 `requirements/specs/done/F018-public-market-guest-slice.md`)가 이 REQ 의 파일을 걸침 — 이 REQ 의 FR 은 그대로, 바뀐 몫:
   - `salt-server/src/shared/infrastructure/__tests__/ownerGateScope.test.ts` — 기계 검사 — 소유자 판정(`isForecastOwner`)은 전망 셋 + 해설 라우팅만 · `isKrStockViewer` 0
 - **2026-11-02**: 구현(`feat/f008-explain-llm-routing`) · 블라인드 3회 · 라벨 누출 검사(`prompt_label`) — 라우터 · 로컬 CLI(격리 · 그룹 종료) · 원장 `provider` · `dropped_sentences`(마이그레이션 `20261102120000_llm_call_provider`) · 토큰 상한은 Gemini 만. 사용자 추가 요구로 **FR-13 진짜 스트리밍 · FR-14 깊은 분석** 더함. launchd PATH 에 `~/.local/bin`(`OPS-002`)
-- **2026-11-02**: 작성 — 사용자 결정. 블라인드 A/B · Gemini 할당량 소진(같은 날)이 근거
+- **2026-11-02**: 작성. 블라인드 A/B · Gemini 할당량 소진(같은 날)이 근거

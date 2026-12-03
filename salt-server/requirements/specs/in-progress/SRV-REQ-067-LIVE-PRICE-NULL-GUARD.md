@@ -9,7 +9,6 @@ labels: [스키마 정의, 시장]
 created: 2026-12-02
 revised: 2026-12-03
 status: in-progress
-source: "수집 점검 실측(2026-12-02 15:06 KST 부터 관심 목록 시세 반영 5초마다 500) → 사용자 \"베스트케이스로 · 고쳐야지\""
 ---
 
 ## Summary

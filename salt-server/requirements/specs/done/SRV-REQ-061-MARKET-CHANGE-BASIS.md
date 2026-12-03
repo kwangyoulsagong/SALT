@@ -9,7 +9,7 @@ labels: [스키마 정의, 시장]
 created: 2026-11-20
 revised: 2026-12-03
 status: done
-source: "FE-REQ-074 검증 2회차에서 찾음 · 사용자 2026-11-20 \"베스트 케이스로\""
+source: "FE-REQ-074 검증 2회차에서 찾음"
 ---
 
 ## Summary

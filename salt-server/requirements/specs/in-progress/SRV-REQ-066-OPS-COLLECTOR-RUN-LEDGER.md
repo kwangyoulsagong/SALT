@@ -9,7 +9,7 @@ labels: [스키마 정의, 플랫폼]
 created: 2026-12-02
 revised: 2026-12-03
 status: in-progress
-source: "OPS-006 딥리서치(서버 실행 원장은 서버 변경이라 사용자 결정) → 사용자 \"네 베스트케이스로\" (2026-12-02)"
+source: "OPS-006 딥리서치(2026-12-02)"
 ---
 
 ## Summary

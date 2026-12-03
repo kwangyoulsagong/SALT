@@ -79,7 +79,7 @@ F000 정리 · 편집의 웹 기능 동작을 정의한다. 관심 종목 · 검
 |---|---|---|
 | FR-20 | 행 선택 | `onClick` 을 추가한다. `onMouseEnter` 는 유지한다(PC hover 동작을 없애지 않는다) |
 | FR-21 | 키보드 | `onKeyDown` Enter / Space 선택을 추가한다 |
-| FR-22 | 선택 표시 | 선택된 행을 시각적으로 표시하되 hover 와 선택을 구분한다. 선택 행에는 색을 칠하지 않고(05b0427 사용자 결정) 선택은 우측 프리뷰가 말한다 |
+| FR-22 | 선택 표시 | 선택된 행을 시각적으로 표시하되 hover 와 선택을 구분한다. 선택 행에는 색을 칠하지 않고(05b0427 결정) 선택은 우측 프리뷰가 말한다 |
 | FR-23 | hover | 터치 기기에서 hover 가 sticky 가 되지 않게 한다(`@media (hover: hover)`) |
 
 ### 반응형 동작 (FR-30 ~ FR-32)
@@ -143,7 +143,7 @@ F000 정리 · 편집의 웹 기능 동작을 정의한다. 관심 종목 · 검
   - 이전 값: FR-7 구현은 검색 화면만이었고 관심 종목 탭은 행에 `isHeld` 가 없어 해제할 수 있었다(2026-10-30 이후 서버 행 `isHeld` 로 검색 + 관심 종목 탭 모두 막음). FR-63 문구는 "초대 코드가 있으신가요?" 였으나 계정이 없는 사람이 읽는 문장으로 바꿨다(2026-09-23)
 - **2026-11-26**: 걸침 — `FE-REQ-062`(`feat/fe-req-062-interaction-motion`): 표 행 `transition: all` → 칸(`td`) 면 전환(`HOVER_TRANSITION`). 터치 기기 호버 판정(`hover: hover`) 그대로
 - **2026-11-20**: 파일만 걸침 — `ADR-012`(RN 폐기 → 휴대폰 PWA `/m`): 이 REQ 파일의 주석 · 문서에서 지운 RN REQ 참조를 `ADR-012` 로 바꿨다(`apps/mobile` 레이어 규칙 · 훅 시험 케이스는 뺐다). 동작 변경 0. 루트 `requirements/specs/done/F019-s0-decision-slice.md`
-- **2026-11-20**: `FE-REQ-072` 가 걸침 — 표 호버 주석에서 기준 서비스 이름을 지웠다(사용자 2026-11-20 "토스 언급 지우고" — 이름 검사 `check-done.mjs` 6번 목록에 넣음). 값 · 동작 변경 0
+- **2026-11-20**: `FE-REQ-072` 가 걸침 — 표 호버 주석에서 기준 서비스 이름을 지웠다(이름 검사 `check-done.mjs` 6번 목록에 넣음). 값 · 동작 변경 0
 - **2026-11-18**: 파일만 걸침(`feat/f006-alerts-screen`) — `@repo/ui` 표 정렬 화살표 색을 `text.tertiary` → `neutral.500`(같은 옛 hex — 토큰이 바뀌어도 모양 그대로). 루트 `requirements/specs/in-progress/F006-alerts-screen-slice.md`
 - **2026-11-10**: F018 로그인 없이 시세 보기(`ADR-011` · 루트 `requirements/specs/done/F018-public-market-guest-slice.md`)가 이 REQ 의 파일을 걸침 — 이 REQ 의 FR 은 그대로, 바뀐 몫:
   - `salt-microFe/packages/domain-invest/src/features/toggle-watchlist/ui/WatchlistStarButton.tsx` — 게스트 ★ → 로그인 링크(모든 ★ 자리 한 곳)
@@ -152,7 +152,7 @@ F000 정리 · 편집의 웹 기능 동작을 정의한다. 관심 종목 · 검
 - **2026-11-09**: FE-066 · 067(검색 모달 · 머리 내비 — 커밋 `b37bf890`, 루트 `requirements/specs/in-progress/FE-066-067-search-header-slice.md`) — FR-80 정정(`?q=` 는 `/search` 로 연 모달만) · FR-83 칩마다 × · **결함 고침** 최근 검색 저장이 setState 업데이터 안이라 모달 언마운트로 사라졌다 → 바로 저장
 - **2026-11-05**: 금융 팁 S2b 확인 2회차(루트 `requirements/specs/done/MONEY-S2b-tips-quiz-diff-slice.md`) — 이 REQ 에 걸린 몫: 세션 갱신 실패 뒤 로그인 이동(FR-62 후반)의 공개 경로 예외가 `isPublicPath`(접두) — 공개 금융 팁 글에서는 세션만 비우고 제자리 (`cf93acb1`)
 - **2026-11-05**: FE-REQ-013 FR-80 2단계 쿠키 세션(`feat/fe-req-013-fr80-cookie-session`, 루트 `requirements/specs/done/F000-cookie-session-slice.md`): FR-53 저장 위치가 **쿠키**가 됐다(머리 정정의 "아직 `localStorage`" 닫힘) · 갱신(FR-62)은 셸 Route Handler 로 · `RedirectSignedIn` 은 `useHasSession`(`721063fc`)
-- **2026-11-03**: MONEY-F2(`FE-REQ-054`) — **기존 결함 수정** `f6587a53` — 로그인 화면(`RedirectSignedIn`)이 Redux 사용자(`USER`)로, 셸 미들웨어 표지 쿠키는 토큰으로 판단해 토큰 없이 `USER` 만 남은 브라우저는 들어올 때마다 로그인 화면이 비쳤다가 홈으로 갔다(사용자 보고 "여전히 localhost:3000 들어가면 로그인 창 갔다가 홈으로"). 판단을 토큰(`useHasAccessToken`) 하나로 · 토큰 없는 `USER` 는 복원(`useInitializeAuth`) 때 지운다 — 이 REQ 의 로그인 화면 판단이 바뀌었다(FR-61 "보호는 미들웨어 몫"은 그대로)
+- **2026-11-03**: MONEY-F2(`FE-REQ-054`) — **기존 결함 수정** `f6587a53` — 로그인 화면(`RedirectSignedIn`)이 Redux 사용자(`USER`)로, 셸 미들웨어 표지 쿠키는 토큰으로 판단해 토큰 없이 `USER` 만 남은 브라우저는 들어올 때마다 로그인 화면이 비쳤다가 홈으로 갔다. 판단을 토큰(`useHasAccessToken`) 하나로 · 토큰 없는 `USER` 는 복원(`useInitializeAuth`) 때 지운다 — 이 REQ 의 로그인 화면 판단이 바뀌었다(FR-61 "보호는 미들웨어 몫"은 그대로)
 - **2026-11-02**: MONEY-F1(`FE-REQ-053`) 에서 이 REQ 가 걸렸다 — shared 레이어 → `@repo/web-shared`(import 경로 치환)(`20971abf`) · 투자 화면 `apps/web/src` → `packages/domain-invest/src`(내용 무변경) · 투자 zone 조립(`b00b0cea`). 파일 11개(경로 이동 내용 무변경 6 · 수정 5 · 추가 0 · 삭제 0). 계약 · 동작 무변경
 - **2026-10-30**: 파일만 걸침 — 웹 `messages.ts` · `types.ts` · 서버 `ports.ts`(파일이 이 REQ 를 언급) — 차트 주기 `week` 추가. 검색 · 관심 동작 무변경. 이 REQ 내용 무변경 — F004 슬라이스 19 차트 1주 탭. 루트 `requirements/specs/done/F004-chart-week-tab-slice.md`
 - **2026-10-30**: **검색 동작 · 상한 구현**(`c7e13616`) — FR-5 상한 409 → 인라인(토스트 없음) · FR-6 별 → 관심 목록 · 검색 같이 무효화 · FR-7 보유 ★ 해제 막기(검색 + 관심 종목 탭 — 서버 행 `isHeld`) · FR-80 주소 `?q=`(replace) · FR-81 300ms · 앞 요청 취소(쿼리 키) · FR-82 공백 제거 · 빈 값은 추적 목록 · FR-83 행을 눌렀을 때만 최근 검색 저장(try/catch) · FR-84 클라이언트 전용. FR-3 · 4(낙관적 갱신)는 기존 결정 그대로 — 관심 행에 가격이 있어 그리지 않는다(`useToggleWatchlist` 주석). 루트 `requirements/specs/in-progress/F000-asset-search-slice.md`
@@ -160,5 +160,5 @@ F000 정리 · 편집의 웹 기능 동작을 정의한다. 관심 종목 · 검
 - **2026-10-28**: `F000-api-error-normalize`(파일만 걸침) — `apiFetch` 에 410 개발 경고 · `SignInError` → `ApiError`(`code` 그대로 — 로그인 문구 매핑 무변경). 동작 무변경(4xx 재시도 0 유지)
 - **2026-09-23**: **FR-62 · FR-63 구현.** 로그인이 MSW 목(`POST /api/v1/auth/login`)을 부르고 있던 것을 실제 계약(`POST /api/auth/login`, BFF 프록시 · `{email,password}` → `{user,accessToken,refreshToken}`)으로 바꿨다. 401 이면 `apiFetch` 가 갱신하고 1회 재시도하며, 리프레시까지 거부되면 세션을 비우고 로그인으로 보낸다. FR-63 문구는 "아직 계정이 없나요? / 초대 코드로 시작하기" 로 **바꿨다**(계정이 없는 사람이 읽는 문장). 근거 `reports/checklists/FE-REQ-011.md` §10
 - **2026-09-21**: **스토리보드 갭 감사 반영.** 추가: FR-6 · 7(★ 단일 소스에 검색 포함 · 보유 ★ 해제 금지 — D8) · FR-80~84(검색 동작 — 디바운스 · 취소 · URL 동기화 · 최근 검색 로컬) · FR-85~88(북마크 — 낙관적 · 단일 소스 · 알림과 분리, D5) · FR-90~92(목표 수량 폼, 기본안 B5). 개정: FR-5 상한이 실제로 생겼다(추적 10, `409 TRACKED_ASSET_LIMIT`). 근거: `pm/requirements/reports/feature-audits/2026-09-21-storyboard-gap.md`
-- **2026-09-21**: **터치 선택 절 판정.** FR-23 pass(`(hover: hover)`) · FR-30 유지. **FR-22 는 다르게** — 선택 행에 색을 칠하지 않는다(05b0427 사용자 결정, 팔레트 밖 보라). 선택은 우측 프리뷰가 말하고 `aria-selected` 를 둔다 — 그 값이 `memoKey` 누락으로 첫 행에 멈춰 있던 것을 고쳤다. 같은 작업에서 `MarketOrder.Ascending` 이 빈 문자열이던 것(오름차순 = 내림차순)과 기간 변동률 표시를 고쳤다. 근거: `requirements/reports/checklists/F000-market-table.md`
+- **2026-09-21**: **터치 선택 절 판정.** FR-23 pass(`(hover: hover)`) · FR-30 유지. **FR-22 는 다르게** — 선택 행에 색을 칠하지 않는다(05b0427 결정, 팔레트 밖 보라). 선택은 우측 프리뷰가 말하고 `aria-selected` 를 둔다 — 그 값이 `memoKey` 누락으로 첫 행에 멈춰 있던 것을 고쳤다. 같은 작업에서 `MarketOrder.Ascending` 이 빈 문자열이던 것(오름차순 = 내림차순)과 기간 변동률 표시를 고쳤다. 근거: `requirements/reports/checklists/F000-market-table.md`
 - **2026-09-21**: **실시간 수신 표시를 구현하고 `in-progress` 로 옮겼다.** 닫힌 것: FR-11 · FR-12("연결 끊김 · 재연결 중", 기준 시각을 쓰지 않는다) · FR-13(헤더를 `RealtimeAsOf` 로 떼어 표가 리렌더되지 않는다) · FR-14(`FE-REQ-010` FR-2 에서). **FR-10 은 다르게** — 수신 시각을 `entities/market/model` 이 아니라 `wsClient.getLastMessageAt()` 에 둔다. 수신 시각은 시세가 아니라 연결의 사실이고 `shared/api` 가 그 연결을 소유한다. **남은 것**: FR-1~5 · FR-20~73 중 미구현분. 근거: `requirements/reports/checklists/F000-realtime-reliability.md`

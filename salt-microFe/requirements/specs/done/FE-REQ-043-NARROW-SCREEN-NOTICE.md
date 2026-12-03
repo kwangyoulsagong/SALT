@@ -8,7 +8,6 @@ priority: medium
 labels: [UI 정의, 공통]
 created: 2026-09-30
 revised: 2026-12-03
-source: 사용자 결정 2026-09-30 — 휴대폰 화면은 별도 화면이 맡고, 웹은 좁은 화면에서 PC 접속을 안내한다
 ---
 
 ## Summary
@@ -70,10 +69,10 @@ source: 사용자 결정 2026-09-30 — 휴대폰 화면은 별도 화면이 맡
 
 - **2026-12-03**: 스펙 형식 개편(`requirements/SPEC-TEMPLATE.md`) — 내용 변경 없음. 파일 중간에 섞여 있던 Changelog 줄을 아래에 모았다
   - 구현: 가르는 것은 CSS 미디어 쿼리뿐(`max-width: 767px`) — `AppShell` 이 본문과 `NarrowScreenNotice` 를 같이 렌더, 서버는 폭을 모르므로 JS 분기 없음(하이드레이션 · 깜빡임). 문구 `NARROW_SCREEN_MESSAGES`(`shared/i18n`). 결과 `aria-live`. 예외: 공개 zone(`web-tips`)은 `PublicShell` 이라 안내를 띄우지 않는다(`FE-REQ-058` FR-7)
-  - 결정: 버튼 색은 앱 기본 보라(사용자 2026-09-30). FR-1~6 중 FR-6(앱 웹뷰에서 안내 끄기 — `SALTApp/` UA · `data-embed`)은 `FE-REQ-072` 에서 걷었다
+  - 결정: 버튼 색은 앱 기본 보라. FR-1~6 중 FR-6(앱 웹뷰에서 안내 끄기 — `SALTApp/` UA · `data-embed`)은 `FE-REQ-072` 에서 걷었다
 - **2026-11-26**: 걸침 — `FE-REQ-062`(`feat/fe-req-062-interaction-motion`): 본문 `main` 을 `RouteMain`(같은 zone 안 이동 때 본문 투명도)으로 — 768 미만 안내 · 랜드마크 하나 그대로
 - **2026-11-20**: `FE-REQ-072` 가 걸침(`feat/fe-req-072-mobile-screens`) — 768 미만 안내에서 앱 웹뷰 예외(`data-embed`)를 뺐다 — 앱이 없다(`ADR-012`). 휴대폰은 `/m` 으로 이동, 대응표 밖은 안내 그대로. 루트 `requirements/specs/done/F019-s2-mobile-screens-slice.md`
-- **2026-11-20**: `ADR-012`(RN 폐기 → 휴대폰 PWA `/m`) — 안내 버튼 위 문구 "PC로 접속해 주세요" → **"데스크톱으로 이동해 주세요"**(사용자). 안내는 대응 `/m` 화면이 없는 데스크톱 경로의 대비로 남는다(`FE-REQ-071` FR-8). FR-6 앱 웹뷰 계약은 `FE-REQ-072` FR-4 에서 걷는다. 루트 `requirements/specs/done/F019-s0-decision-slice.md`
+- **2026-11-20**: `ADR-012`(RN 폐기 → 휴대폰 PWA `/m`) — 안내 버튼 위 문구 "PC로 접속해 주세요" → **"데스크톱으로 이동해 주세요"**. 안내는 대응 `/m` 화면이 없는 데스크톱 경로의 대비로 남는다(`FE-REQ-071` FR-8). FR-6 앱 웹뷰 계약은 `FE-REQ-072` FR-4 에서 걷는다. 루트 `requirements/specs/done/F019-s0-decision-slice.md`
 - **2026-11-19**: 파일만 걸침 — 뉴스 창 · 거래 시트를 나중에 받는 공용 훅 `useLazyComponent`(청크 실패면 화면 그대로 · 한 줄 `BOUNDARY_MESSAGES.lazyFailed`). 루트 `WEB-perf-req-close-slice.md` 판단 12
 - **2026-11-18**: F006 알림 화면(`feat/f006-alerts-screen`) — 파일만 걸침 — `AppShell` 머리 오른쪽에 벨. 좁은 화면 안내 무변경. 루트 `requirements/specs/in-progress/F006-alerts-screen-slice.md`
 - **2026-11-17**: **F017 v4 순서 6 — 화면 정리**(`feat/f017-v4-s6-screen-cleanup`, 파일만 걸침) — `@repo/core/embed` 에 `IN_APP_WEBVIEW` 선택자 — 앱 웹뷰에서만 패널 글자 13 · 누름 칸 44(`RN-REQ-032` FR-7). 좁은 화면 안내 규칙은 그대로

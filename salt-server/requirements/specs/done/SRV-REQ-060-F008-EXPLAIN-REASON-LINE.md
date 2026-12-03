@@ -9,7 +9,7 @@ labels: [스키마 정의, 코치]
 created: 2026-11-18
 revised: 2026-12-03
 status: done
-source: salt-server/requirements/specs/done/SRV-REQ-059-F008-AGENT-EXPLAINER.md (3회차 원인 분리 · 사실 오류 공통 지적) · 사용자 2026-11-18 "베스트 케이스" · 결정 둘(주의 칸 비움 · 원인 줄 서버 고정)
+source: "salt-server/requirements/specs/done/SRV-REQ-059-F008-AGENT-EXPLAINER.md (3회차 원인 분리 · 사실 오류 공통 지적)"
 ---
 
 ## Summary
@@ -55,14 +55,14 @@ source: salt-server/requirements/specs/done/SRV-REQ-059-F008-AGENT-EXPLAINER.md 
 
 ### 주의 칸 (FR-5)
 
-- 규칙이 준 주의가 없으면 **비운다**(사용자 결정).
+- 규칙이 준 주의가 없으면 **비운다**.
 - 내부 문구("이 판단에 규칙이 적은 주의 사항은 없습니다.")는 0 이다.
 
 ### 원인 단계 '없음' (FR-6)
 
 | 항목 | 내용 |
 |---|---|
-| 원인 줄 | **서버 문장 그대로**(`fixedCauseLine`, 사용자 결정) |
+| 원인 줄 | **서버 문장 그대로**(`fixedCauseLine`) |
 | 프롬프트 | 두 프롬프트 모두 모델에게 원인을 쓰게 하지 않는다 |
 | 검증 | 모델이 원인을 다시 말하면 버린다(`cause_rewrite`) |
 | 스트림 순서 | 판단 다음 · 모델 근거보다 먼저 한 번(저장 순서와 같게) |
@@ -84,5 +84,5 @@ source: salt-server/requirements/specs/done/SRV-REQ-059-F008-AGENT-EXPLAINER.md 
 - **2026-12-03**: 스펙 형식 개편(`requirements/SPEC-TEMPLATE.md`) — 내용 변경 없음
   - 확인: FR-1~7 done(FR-1 은 FR-3 판정으로 지움)
 - **2026-11-26**: `explain-prompt@4` → `@5`(최근 흐름 지시, `SRV-REQ-063` FR-2) — 원인 줄 규칙 그대로
-- **2026-11-18**: A/B 판정 — 차이 없음 → **켜지 않음**(FR-3). 같은 평가지의 공통 결함 셋을 규칙으로(FR-4 ~ 6, FR-5 · 6 은 사용자 결정) · 판 올림(FR-7) → done
+- **2026-11-18**: A/B 판정 — 차이 없음 → **켜지 않음**(FR-3). 같은 평가지의 공통 결함 셋을 규칙으로(FR-4 ~ 6, FR-5 · 6 은 결정) · 판 올림(FR-7) → done
 - **2026-11-18**: 신규(in-progress) — `feat/srv-req-060-explain-reason-line`(PR #197 위). FR-1 · 측정 스크립트

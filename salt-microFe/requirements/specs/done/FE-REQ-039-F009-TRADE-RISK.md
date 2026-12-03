@@ -93,7 +93,7 @@ source: pm/requirements/specs/in-progress/FEATURE-009-behavior-risk-coach.md
 | 입력 | 월 허용 손실 · 1회 최대 손실(원). 비우면 지움(`null`) |
 | 시작 상태 | 기준이 없으면 펼친 채로 시작. 이미 % 로 정한 기준은 한 줄로 보인다 |
 | IPS 3문항(FR-22) | 원/% 고르기(`SegmentedControl`, 단위를 바꾸면 칸을 비움) · 한 종목 상한(%, 비우면 기본 60%, 고치지 않으면 보내지 않음). 기준이 없으면 `세 가지만 정하면` 안내와 함께 펼친 채 시작 |
-| 위치(FR-22) | 코치 대화 화면이 없어 게이지 패널에서(2026-09-27 사용자 결정) |
+| 위치(FR-22) | 코치 대화 화면이 없어 게이지 패널에서 |
 
 - % 는 적은 숫자를 비율로 옮길 뿐이다 — 원 환산은 서버.
 - 손절 % 프리셋과 켈리 섹션은 두지 않는다(하지 않는 것).
@@ -195,12 +195,12 @@ source: pm/requirements/specs/in-progress/FEATURE-009-behavior-risk-coach.md
 - **2026-11-10**: 매입가 숨김 토글 — 리포트 위험 칸에서 빼고 포트폴리오 · 코치 설정에 · 문구 "포트폴리오와 홈 투자 카드"(`FE-REQ-069`)
 - **2026-11-05**: FE-REQ-013 FR-80 2단계 쿠키 세션(`feat/fe-req-013-fr80-cookie-session`, 루트 `requirements/specs/done/F000-cookie-session-slice.md`): 파일만 걸침 — `packages/domain-invest/src/entities/coach/api/useBehaviorMirror.ts` `packages/domain-invest/src/entities/coach/api/useCoachProfile.ts` `packages/domain-invest/src/entities/coach/api/useRiskBudget.ts` `packages/domain-invest/src/entities/coach/api/useTradePlans.ts` `packages/domain-invest/src/features/record-transaction/ui/RecordTradeCard.tsx`(이 REQ 가 머리 주석 주인)에서 토큰 헤더(`authHeader()`)를 뺐다 · 로그인 여부 `useHasSession`. 토큰은 httpOnly 쿠키 · 같은 origin 이라 브라우저가 싣는다(`721063fc`). 화면 · 동작 무변경
 - **2026-11-03**: MONEY-S1b — `2bcea756` 숫자 칸을 `useNumberFields` 로: 칩 · 현재가 버튼 · 기록 뒤 비우기도 같은 규칙(안내가 남지 않음) · 1.2e-7 현재가 "1.27" 결함 닫음 · 원래 점을 받던 칸이라 price 규칙
-- **2026-11-03**: MONEY-S1b — `7d22f6a1` 위험 기준 칸(원 · % · 한 종목 상한 · 투자금 · 목표 변동성) · 거래 기록 칸(수량 · 가격 · 손절): 받을 수 없는 입력(전각 점 · 가운뎃점 · 공백 — 지우면 숫자가 이어 붙어 10,005)은 값을 두고 칸 아래 안내. core 규칙 won · price · decimal. 사용자 결정(투자 동결 중이어도 같은 원인이라 같이)
+- **2026-11-03**: MONEY-S1b — `7d22f6a1` 위험 기준 칸(원 · % · 한 종목 상한 · 투자금 · 목표 변동성) · 거래 기록 칸(수량 · 가격 · 손절): 받을 수 없는 입력(전각 점 · 가운뎃점 · 공백 — 지우면 숫자가 이어 붙어 10,005)은 값을 두고 칸 아래 안내. core 규칙 won · price · decimal. 결정(투자 동결 중이어도 같은 원인이라 같이)
 - **2026-11-02**: MONEY-F1(`FE-REQ-053`) 후속 — `c5ec66ed` — 매입가 숨김 토글 설명: 숨는 자리 둘(홈 투자 카드 · 코치 리포트 "내 보유"). FR-13 본문도 그 자리 정정. 실화면 켬/끔 확인
 - **2026-11-02**: MONEY-F1(`FE-REQ-053`) 에서 이 REQ 가 걸렸다 — shared 레이어 → `@repo/web-shared`(import 경로 치환)(`20971abf`) · 셸 홈 → 도메인 요약 카드(투자 블록 · 매입가 숨김 잎 삭제)(`417076d8`) · 투자 화면 `apps/web/src` → `packages/domain-invest/src`(내용 무변경) · 투자 zone 조립(`b00b0cea`) · 조회 훅 렌더 중 `localStorage` 토큰 읽기 → `useHasAccessToken`(`/search` 수화 불일치 수정)(`b4a59677`). 파일 28개(경로 이동 내용 무변경 12 · 수정 15 · 추가 0 · 삭제 1). 화면 · 동작이 바뀐 몫은 위 커밋 설명대로
 - **2026-10-30**: F004 슬라이스 18 — FR-13 토글 코드 수정: 저장 응답을 숨김 한 필드가 아니라 설정 전체로 읽는다(`toCoachProfileSettings`) · 낙관적 갱신은 캐시가 있을 때만. 같은 토글이 설정 화면 `/settings` "보기"에도 놓인다(리포트 자리 그대로). 동작 변화 없음
 - **2026-10-30**: BFF 경유 국내 주식 저장 확인(임시 계정) — 미검증 실경로 0. **done 이동** — 남은 것은 `QA-001` · 조건부 후속
-- **2026-10-29**: 파일만 — 입력 디바운스 훅 `useDebouncedValue` 를 `features/record-transaction/lib` → `shared/lib`(주문 전 체크 `FE-REQ-026` FR-150~ 도 같은 300ms). 거래 기록 폼 동작 무변경. 같은 페이지에 주문 전 체크 카드가 생겼다 — 사이즈 계산과 따로 둔다(사용자 결정 2026-10-29)
+- **2026-10-29**: 파일만 — 입력 디바운스 훅 `useDebouncedValue` 를 `features/record-transaction/lib` → `shared/lib`(주문 전 체크 `FE-REQ-026` FR-150~ 도 같은 300ms). 거래 기록 폼 동작 무변경. 같은 페이지에 주문 전 체크 카드가 생겼다 — 사이즈 계산과 따로 둔다
 - **2026-10-29**: FR-13 후속 확인 — 8개 경로 화면 글자 대조(보유 손익률은 홈에만) · 768 · 390 앱 웹뷰 토글 터치 · 설정 지연(손익률 안 그림) · 실패(보임). 코드 무변경. 남은 것 소유자 계정 화면(`QA-001`)
 - **2026-10-29**: FR-13 완료(슬라이스 10) — 매입가 숨김 토글 · 홈 보유 요약 손익률 숨김. 서버 · BFF 무변경(S1 저장 · S3 통과 그대로). 주인 `FE-REQ-010` FR-5(보유 요약) Changelog
 - **2026-10-29**: 전수 조사 — 현재와 다른 서술 정정(머리 블록). 본문은 당시 기록으로 둠

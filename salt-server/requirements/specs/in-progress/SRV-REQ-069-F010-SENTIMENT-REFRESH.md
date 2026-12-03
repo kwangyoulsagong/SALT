@@ -9,7 +9,7 @@ labels: [스키마 정의, 시장]
 created: 2026-12-02
 revised: 2026-12-03
 status: in-progress
-source: "OPS-006 수집기 전수 조사(market_sentiments 11-16 뒤 멈춤) → 사용자 \"베스트케이스로 · 고쳐야지\""
+source: "OPS-006 수집기 전수 조사(market_sentiments 11-16 뒤 멈춤) →"
 ---
 
 ## Summary

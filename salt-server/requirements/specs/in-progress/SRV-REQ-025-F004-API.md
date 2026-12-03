@@ -300,7 +300,7 @@ type ExplainResult =
 | 관심 종목 (FR-54) | 관심 종목 응답(`/api/watchlist`)에 판단 · 신호 필드를 추가하지 않는다(D4) |
 | 해설 요청 (FR-58) | 요청은 `{ symbol, mode }` 뿐이다(C01 · `FEATURE-008` FR-40). 서버가 시세 · 근거 · 종목 뉴스 5건을 판단이 본 같은 재료로 조립한다. 게이트가 열렸는데 현재가가 없으면 `renderable: false · blockedReason: facts_unavailable`. 뉴스 조회 실패는 뉴스 없이 간다. 서버 발급 스냅샷 ID 는 두지 않았다 — 화면이 보내는 사실이 0 이라 대조할 것이 없다 |
 | 해설 캐시 키 (FR-57) | 모델 · 시스템 지시 · 프롬프트 전체의 SHA-256 이다(C02). 가격 · 변동률 · 거래대금 · 근거 · 뉴스(제목 · 요약 · 출처 · 감성) · 기간 · 프롬프트 문구 · 모델 중 하나라도 다르면 다른 키다. 가격 버킷 · 뉴스 제목 앞자리 같은 요약 키를 쓰지 않는다. TTL 5분 · 상한 500건(만료 먼저, 그다음 오래된 것) |
-| 모드의 기간 (FR-56) | 모드의 기간은 채점 기간 하나다 — 단타 24시간 · 장기 30일(C05, 사용자 결정 "채점 기준으로 통일"). `validity.code` 는 `scalp_24h` · `long_term_30d`, 판단 `timeframe` 은 `24h` · `30d`, 해설 `timeframe` 은 "판단 뒤 24시간" · "판단 뒤 30일"이다. 출처는 도메인 `COACH_HORIZON` 하나다 |
+| 모드의 기간 (FR-56) | 모드의 기간은 채점 기간 하나다 — 단타 24시간 · 장기 30일(C05). `validity.code` 는 `scalp_24h` · `long_term_30d`, 판단 `timeframe` 은 `24h` · `30d`, 해설 `timeframe` 은 "판단 뒤 24시간" · "판단 뒤 30일"이다. 출처는 도메인 `COACH_HORIZON` 하나다 |
 | `worstObservedReturn` (FR-55) | 성적표의 "가장 나빴던 값"은 `worstObservedReturn` 이다(C04). 대상: `signal-performance` 무인자 · `groupBy` · `scoreboard` 그룹 · `detail.signalTrackRecord` · 종목 판단 `trackRecord`. 진짜 MDD 가 필요하면 시간순 자산 곡선으로 별도 필드를 만든다 |
 
 ### 3. 조회 동작
@@ -381,7 +381,7 @@ type ExplainResult =
 - **2026-11-17**: F008 슬라이스 24 2단계(`feat/f008-slice24-s2-earnings-window`, 루트 `requirements/specs/in-progress/F008-slice24-kr-market-events-slice.md`) — 짝 — `/api/coach/events` Swagger 에 `earnings` 블록 · 종류 둘
 - **2026-11-16**: 단타 키 `@4` → `@5`(예측 쪽 재생 코드 가드 정정 — FC-REQ-028). 응답 모양 무변경
 - **2026-11-16**: 단타 방향 확률 사전등록 키 `short-direction@3` → `@4`(`SHORT_DIRECTION_KEY` · 라우트 문서 주석) — 예측 배치의 동결 재생(FC-REQ-028 2026-11-16). 응답 모양 무변경
-- **2026-11-14**: LLM 하루 상한 300 → 360 · 토큰 150만 → 180만(사실 추출 몫 60 을 위에 얹어 해설 몫 270 유지 — 사용자 "베스트케이스로", 로컬 CLI 먼저라 추가 비용은 Gemini 대체 때만)
+- **2026-11-14**: LLM 하루 상한 300 → 360 · 토큰 150만 → 180만(사실 추출 몫 60 을 위에 얹어 해설 몫 270 유지, 로컬 CLI 먼저라 추가 비용은 Gemini 대체 때만)
 - **2026-11-14**: LLM 상한 남길 몫을 배치 순서 셋으로(`reservedCallsBehind` — 해설 → 오늘 등락 한 줄 → 사실 추출, F017 v4 2c). 상한 300 그대로 · 사실 추출 몫 60 더함
 - **2026-11-13**: F017 v4 1d 짝(`SRV-REQ-053` FR-13) — `coachReport.routes.ts`(머리 주인)에 `GET /api/coach/panel` 경로 · Swagger. 기존 경로 변경 0
 - **2026-11-13**: F017 v4 순서 1a 짝(`feat/f017-v4-s1-scenario-always` — 이 REQ 가 머리 주인인 파일): `coachReport.routes.ts` · `coachTools.controller.ts` 시나리오 Swagger · 주석을 v4 계약으로(지평 넷 · 두 출처 · 404 없음) — 이 REQ 의 경로 변경 0. 주인 REQ `SRV-REQ-053` FR-10 · `BFF-REQ-052` FR-4 · `FE-REQ-064` FR-8

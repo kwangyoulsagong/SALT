@@ -130,6 +130,6 @@ revised: 2026-12-03
 - **2026-10-30**: F004 슬라이스 19 차트 1주 탭 — 기간 표에 `1w`(서버 주봉). 엔진 · 정규화 무변경(일봉과 같은 `date` 키 · `intraday=false`). 1주는 실시간 봉 없음 → FR-64 "실시간 아님". Open Questions 주봉 줄 갱신. 루트 `requirements/specs/done/F004-chart-week-tab-slice.md`
 - **2026-10-29**: 전수 조사 — 현재와 다른 서술 정정(머리 블록). 본문은 당시 기록으로 둠
 - **2026-10-28**: `F000-api-error-normalize`(파일만 걸침) — `spec.period === "minute"` → `ChartPeriod.Minute`. 상세 차트 4xx 가 전역 기본값에서 두 번 더 불리던 것이 멎었다(실측 요청 4 → 2). 동작 변화: 위와 같음
-- **2026-09-22**: **FR-23 버튼 모양 개정** — 떨어진 tonal 버튼 셋 → 테두리 캡슐 하나(`FE-REQ-036` FR-5, 사용자 피드백). 가격선에 `zone` 톤 · `priceBand` 추가(`FE-REQ-036` FR-1 · FR-2)
+- **2026-09-22**: **FR-23 버튼 모양 개정** — 떨어진 tonal 버튼 셋 → 테두리 캡슐 하나(`FE-REQ-036` FR-5). 가격선에 `zone` 톤 · `priceBand` 추가(`FE-REQ-036` FR-1 · FR-2)
 - **2026-09-22**: 구현 · 검증. 개정 FR-8(가장자리 표시 왼쪽 · 자리 비움) · FR-23(버튼 캔버스 밖) · FR-24(`pointercancel` ≠ 탭) · FR-43(요약은 전체 구간). 실측 중 발견: 서버 일봉 응답은 시각 키가 `date`(분봉 `timestamp`) — 슬라이스 6 일봉 탭이 NaN 이었다. `next/dynamic` 의 Suspense 가 그리기를 최대 300ms 늦춰 청크를 직접 불러 쓴다. 체크리스트 `requirements/reports/checklists/FE-REQ-034.md`
 - **2026-09-22**: 작성 — 슬라이스 6 상세 차트를 자체 구현 캔버스 차트로 분리. 실시간 병합 버그(문제 4) 발견 · 포함

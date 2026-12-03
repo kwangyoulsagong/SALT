@@ -145,10 +145,10 @@ source: pm/requirements/specs/in-progress/FEATURE-012-savings-goals.md
 - **2026-11-26**: 파일만 걸침 — 저축 목록 페이지 파일 머리. 이 REQ 의 동작 변경 0. 루트 `requirements/specs/in-progress/F000-desktop-dashboard-slice.md`
 - **2026-11-20**: 걸침 — `FE-REQ-076` 2단계(하위 화면 · 팁 카드 판): `/goals/new` 카드 판 — 입력 · 계산 결과 두 카드(결과 상자는 선 없는 정보 상자) · `/goals/[id]` 카드 판. 계산 · 동작 그대로
 - **2026-11-20**: 걸침 — `FE-REQ-076` 1단계(데스크톱 카드 판): `/goals` 카드 판 · 금액 카드(`SummaryBand icon`) · 목표 행 판 40 · 도구 셋 한 카드 — 데이터 · 동작 그대로
-- **2026-11-20**: 하위 화면 같은 틀(사용자 "안한거 ㄱㄱ") — 매달 나가는 돈 · 챌린지 · 사람 장부 · 리볼빙 · 이야기 카드 머리를 `PageFrame` + `BackNav`(가계부 › 이름)로 · 매달 나가는 돈 · 챌린지 · 리볼빙 본문을 목록 \| 입력 카드 2단(`@repo/web-shared/ui/surface.css` `toolGrid` — 1280 이상 나란히, 좁으면 입력이 위) · 빈 목록은 안내 상자 · 매달 나가는 돈 행에 분류 아이콘 · 지출 적기 옆 "이번 달 지금까지"(쓴 돈 · 날마다 막대 · 분류별, 같은 조회 키) · 예산 칸 옆 분류별로 쓴 돈 · 이야기 카드 공개 전 = 안내 \| 예시 카드 · 목표 만들기 = 입력 \| 계산 결과 2단 + 같은 머리. 앱 웹뷰 390 확인(넘침 0)
+- **2026-11-20**: 하위 화면 같은 틀 — 매달 나가는 돈 · 챌린지 · 사람 장부 · 리볼빙 · 이야기 카드 머리를 `PageFrame` + `BackNav`(가계부 › 이름)로 · 매달 나가는 돈 · 챌린지 · 리볼빙 본문을 목록 \| 입력 카드 2단(`@repo/web-shared/ui/surface.css` `toolGrid` — 1280 이상 나란히, 좁으면 입력이 위) · 빈 목록은 안내 상자 · 매달 나가는 돈 행에 분류 아이콘 · 지출 적기 옆 "이번 달 지금까지"(쓴 돈 · 날마다 막대 · 분류별, 같은 조회 키) · 예산 칸 옆 분류별로 쓴 돈 · 이야기 카드 공개 전 = 안내 \| 예시 카드 · 목표 만들기 = 입력 \| 계산 결과 2단 + 같은 머리. 앱 웹뷰 390 확인(넘침 0)
 - **2026-11-20**: `FE-REQ-060` FR-14 저축 시작(`feat/fe-req-048-home-card-preview`)이 이 REQ 파일을 걸침 — 목표 만들기가 `?template=` 를 읽어 그 템플릿으로 시작(모르는 값이면 기본) · `AddGoalPage` 가 `searchParams` 를 받는다. 계산 · 문구 정책 무변경. 루트 `requirements/specs/in-progress/F000-home-dashboard-slice.md`
 - **2026-11-19**: 화면 틀 `FE-REQ-060` 2단계 — `/goals` 목표 카드 → 목표 행 + 미리보기 `?goal=` · 요약 띠(서버 `overview`) · 사이드(나눠 넣기 · 저울 · 엽서 접힘) · 상세 `DetailTabs`(진행 · 기록 · 회고 · 고정 열 넣기). `GoalCard` 삭제(소비처 0). 폼 다섯에 `compact`(입력 32). 숫자 · 문구 정책 무변경. 루트 `requirements/specs/in-progress/MONEY-desktop-savings-slice.md`
-- **2026-11-19**: `FE-REQ-048` 데스크톱 홈(`feat/fe-req-048-home-desktop`)이 이 REQ 파일을 걸침 — 홈 브리핑에서 저축 팁 칸을 뺐다(코드에 박힌 문장 하나 — 사용자 결정). 목표 목록 이동 기록은 그대로
+- **2026-11-19**: `FE-REQ-048` 데스크톱 홈(`feat/fe-req-048-home-desktop`)이 이 REQ 파일을 걸침 — 홈 브리핑에서 저축 팁 칸을 뺐다(코드에 박힌 문장 하나). 목표 목록 이동 기록은 그대로
 - **2026-11-18**: F006 알림 화면(`feat/f006-alerts-screen`) — 파일만 걸침 — `TEMPLATE_LABEL` 이 `@repo/core/labels` `GOAL_TEMPLATE_LABEL` 을 가리킨다(글자 같음). 루트 `requirements/specs/in-progress/F006-alerts-screen-slice.md`
 - **2026-11-18**: FR-5 이어서 · FR-7 오늘 돈 done(O4) — 구간 문장 아래 적중 이력 한 줄(판정 수 · 맞은 수 · 사람 수 — 서버 값) 또는 이유 · `TodayMoneyBox`(그때 물가 · 지금 물가 · 값어치 · 같은 값어치 · 출처 · "고칠지는 직접" — 숫자 없으면 이유 한 줄). 팬 차트는 여전히 실채점 뒤. 루트 `requirements/specs/in-progress/MONEY-O4-personal-projection-scoring-slice.md`
 - **2026-11-13**: 서버 S3d 짝(루트 `requirements/specs/done/MONEY-S3d-identity-classify-usage-slice.md`) — `ops/salt.sh` 웹 zone 줄에 `web-tips` 3005(저축 줄은 그대로)
@@ -168,7 +168,7 @@ source: pm/requirements/specs/in-progress/FEATURE-012-savings-goals.md
 - **2026-11-03**: MONEY-S1b 리뷰 4차 — `d4f948a4` 꺼내기 쪽 모르는 사유 · 빈 오류 코드 대체 문구
 - **2026-11-03**: MONEY-S1b 리뷰 3차 — `6f90828c` 대출 칸 대체 문구(빈 · 모르는 사유 → 중립 문구, 오류처럼 보이지 않게)
 - **2026-11-03**: MONEY-S1b 리뷰(high) — `9f74c874` 대출 줄 "처음 k개월 · 나머지" · 1달 "한 번에" · 나눌 수 없으면 대출 칸만 사유(꺼내기 칸 유지) · 필드 없을 때 NaN 경로 제거. 번들 `/goals/[id]` 150 kB 그대로
-- **2026-11-03**: MONEY-S1b 미검증 닫기(사용자 "확인 못한거 다 확인") — 셸 3010 경유 13단계 실측 · `/api/session` 404 없음 · 결함 1(0% 이자 8원) 서버 `4fda31db` + 화면 `cd3bc574`(마지막 달 한 줄 · 작은 금액 사유)
+- **2026-11-03**: MONEY-S1b 미검증 닫기 — 셸 3010 경유 13단계 실측 · `/api/session` 404 없음 · 결함 1(0% 이자 8원) 서버 `4fda31db` + 화면 `cd3bc574`(마지막 달 한 줄 · 작은 금액 사유)
 - **2026-11-03**: MONEY-S1b(F3b) — `84871e70` `ProgressScene` · `6ad345fc` 저울 · 장면 · 실물 · 비상시 · 놓친 달 · 도장 · 엽서 · `5171d03d` 리뷰 반영(기한 문구 · 상한 서버 값 · 오류 문구 · 요청 함수 한 곳) · `88ede7aa` 첫 도장 미리보기. FR-4 · 6 · 8 · 9 · 10 done, FR-2 · 7 부분. FR-6 슬라이더 → 입력칸 정정. 번들 `/goals` 146 → 149 · `/goals/[id]` 146 → 150 kB
 - **2026-11-03**: FR-13 **done** — 저축 목록 · 상세가 서버에서 쿠키로 BFF 를 불러(1.5초 상한 · 실패면 null) `initialData` 로 — 첫 숫자가 HTML 에. `/goals` 는 이제 동적 렌더(ƒ)(`0ef25f6b`)
 - **2026-11-03**: `c82be47c` — ⑦ `reached` 문장 · ⑩ `formatWon` 한 곳 · `issuedAt` 타입 제거

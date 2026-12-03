@@ -135,14 +135,14 @@ source: salt-microFe/requirements/reports/research/2026-11-09-news-ui-measure.md
   - 구현(FR-1): `entities/market/ui/NewsRow` → `entities/market/ui/News/NewsRow` — 행 전체 버튼 · 썸네일 `@repo/ui` `Image` · 메타 색은 2단 `.64`(3단 `.47` 은 글자에 안 쓴다)
   - 구현(FR-2): 세 벌 → 한 벌 · `MarketNewsPreview` · `KrStockNews` · `NewsBadge` 오타(`alignItems: "cetner"`)는 소비처 0 이 돼 파일째 삭제(`77fbd19b`)
   - 구현(FR-3): `@repo/ui` `Modal` `size="article"` · `features/read-news` 대신 `entities/market/ui/News/NewsModal`(미리보기가 entities 층이라 feature 를 부를 수 없다 · 모달은 표시 + 주소 상태뿐 — 뮤테이션 0) · 면 `#FBFCFD` 는 패널 색 토큰(`FE-REQ-047` FR-14) 전이라 흰 면 · 칩 줄은 머리 아래 고정 · 오른쪽 64 페이드 대신 본문 첫 줄
-  - 구현(FR-4 · 5): 옛 "본문 · 원문 링크 칸 없음(원천에 없다 · `ADR-009`)" · "`content` 본문은 싣지 않는다(사용자 결정 D3)" 는 2026-11-09 정정 — 본문 · 원문 버튼은 `FE-REQ-068`(`ADR-009` 개정). 원문 보기는 `noopener noreferrer`
+  - 구현(FR-4 · 5): 옛 "본문 · 원문 링크 칸 없음(원천에 없다 · `ADR-009`)" · "`content` 본문은 싣지 않는다(결정 D3)" 는 2026-11-09 정정 — 본문 · 원문 버튼은 `FE-REQ-068`(`ADR-009` 개정). 원문 보기는 `noopener noreferrer`
   - 구현(FR-6): `useNewsModal` — 열 때 `push`(뒤로가기 = 닫기) · 모달 안 전환 `replace` · 닫기는 연 것이면 `back`, 주소로 들어왔으면 쿼리만 지움(원안은 `router.replace`)
   - 구현(FR-7): 포커스 가둠 · Esc(`Modal`) · 칩은 링크 · 칩 줄 키보드 스크롤 · 참고 화면은 포커스를 `<body>` 로 돌리지만 우리는 연 행으로 돌린다
   - 구현(FR-8): 남음 — 지금은 같은 모달이 358 폭으로 선다(넘침 0), 시트로 바꾸는 것은 다음 · `screen-mobile.md`
   - 구현(FR-9): 짝 BFF `GET /api/app/market/kr/:code/news/:serial`(원안, 관련 종목 이름 · 등락률 붙임) 대신(새 경로 `/news/:serial` 은 만들지 않았다) **새 경로 없음** — 기존 오늘 소식 항목에 `related`(이름 · 등락률)를 실어 모달이 목록 값으로 연다(서버 하위 쿼리 · BFF 칸 셋). 코인은 기존 목록(6건). `BFF-REQ` · `SRV-REQ` 짝 REQ 를 착수 때 번호 매김
   - 구현: 커밋 `5924a94f`(조사) · `5d6f18f8`(서버) · `d9726f50`(BFF) · `e8e02b90`(ui) · `c274feaa`(FE) · `77fbd19b`(죽은 파일)
   - 확인(Acceptance 남은 것): 실측 표(리서치 §2 · §3)와 계산 스타일 대조 — 행 · 모달 값 차이 0(색 2단 · 막 색 · 모서리는 우리 규칙 · 토큰 쪽으로 적은 차이만) · 세 자리가 같은 컴포넌트(grep — 옛 행 마크업 0) · 모달에 `content` 0 · Esc · 배경 · 닫기 · 뒤로가기 · 새로고침 · 포커스 복귀 Playwright · 1024 ~ 1600 넘침 0 · 390 웹뷰 바텀 시트 · axe 새 요소 0
-  - 결정: 사용자 결정 대기 — 리서치 문서 §7 D1 ~ D4
+  - 결정: 결정 대기 — 리서치 문서 §7 D1 ~ D4
 - **2026-11-19**: `FE-REQ-047` 데스크톱 틀(`feat/fe-req-047-desktop-shell`)이 이 REQ 파일을 걸침 — 뉴스 줄 글자 · 면 하드코딩을 토큰으로 — 값 같음
 - **2026-11-19**: F003 v2 순서 3(`feat/f003-v2-s3-plan-screen`, 루트 `F003-v2-s3-plan-screen-slice.md`)이 이 REQ 의 파일을 걸침 — `ROUTES.plan` 한 줄. 이 REQ 의 FR 은 그대로
 - **2026-11-18**: F006 알림 화면(`feat/f006-alerts-screen`) — 파일만 걸침 — `ROUTES.alerts` 한 줄. 루트 `requirements/specs/in-progress/F006-alerts-screen-slice.md`
@@ -155,6 +155,6 @@ source: salt-microFe/requirements/reports/research/2026-11-09-news-ui-measure.md
 - **2026-11-10**: `searchNewsToView` — 검색 결과 뉴스를 같은 모달 모양으로(국내 본문은 관련 종목 첫 코드, 공시 · 종목 없음은 본문 찾기 0). 뉴스 모달 "다른 소식" 제목 `moreSearch` · `NEWS_MESSAGES` 를 model barrel 로(`FE-REQ-066` `19539c95`)
 - **2026-11-09**: FE-066 · 067(검색 모달 · 머리 내비 — 커밋 `f91a5061`, 루트 `requirements/specs/in-progress/FE-066-067-search-header-slice.md`) — `Modal` 에 `size="search"` · `onEscape` · `initialFocusRef` · 포커스 가둠 안정화(처리기 ref · `open && mounted`) — 뉴스 모달(`article`)도 같은 가둠을 쓴다. 주소로 연 모달이 첫 렌더에 가둠을 놓치던 것도 같이 닫힘
 - **2026-11-09**: 기사 본문(`SRV-REQ-054` · `BFF-REQ-053` · `FE-REQ-068` 주인) — `NewsArticleView.bodyRef` · 모달 본문 칸(`ArticleBodyBlock`) · 국내 안내 문구 — FR-4 · 5 정정
-- **2026-11-09**: FR-4 · 5 정정 — 본문 0 → 본문은 `FE-REQ-068`(사용자 결정 · `ADR-009` 개정)
+- **2026-11-09**: FR-4 · 5 정정 — 본문 0 → 본문은 `FE-REQ-068`(`ADR-009` 개정)
 - **2026-11-09**: to-do → in-progress — FR-1~7 · 9 done(FR-3 · 6 · 9 정정). 남은 것 FR-8(390 바텀 시트)
 - **2026-11-09**: 신규(to-do) — 참고 화면 실측 · 데이터 제약 · 설계(`2026-11-09-news-ui-measure.md`)

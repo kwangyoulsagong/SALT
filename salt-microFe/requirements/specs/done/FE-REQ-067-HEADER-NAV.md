@@ -8,7 +8,7 @@ priority: medium
 labels: [UI 정의, 내비]
 created: 2026-11-09
 revised: 2026-12-03
-source: 사용자 2026-11-09 — "우리도 투자 탭은 헤더로 하는 게 맞아 보인다" · "이건 새 REQ 로". 리서치 `requirements/reports/research/2026-11-09-search-modal-header-nav.md` §2 · §6
+source: "리서치 `requirements/reports/research/2026-11-09-search-modal-header-nav.md` §2 · §6"
 ---
 
 ## Summary
@@ -79,5 +79,5 @@ source: 사용자 2026-11-09 — "우리도 투자 탭은 헤더로 하는 게 �
 - **2026-11-13**: 서버 S3d 짝(루트 `requirements/specs/done/MONEY-S3d-identity-classify-usage-slice.md`) — 공용 `ZoneNavigation` 마운트 효과에 도메인 방문 계측 한 번(도메인 zone · 공개 경로 아님 · 로그인일 때) · `ZoneLink` `onClick` 칸
 - **2026-11-10**: D1 되돌림 — `FE-REQ-069`(`f193c6aa`, 커밋 대조 `29b9a212`): 레일 복원 · 머리 = 투자 zone 메뉴 · 검색칸 투자 zone 만. 링크 · 검색칸 값은 이어 씀
 - **2026-11-10**: in-progress → done — zone 전환 계측(A/B 운영 빌드 `a1a2feea` vs `0602fdad` · 순수 CDP · Chrome 157): prerender 적중 10/10 vs 10/10, 누름→보임 중앙 2·1 vs 1·1ms, 미적중 80·73 vs 119·73ms — 퇴행 0. 재는 법 보완 — 포인터를 올린 **직후**(moderate 200ms 전) 세션을 끊는다
-- **2026-11-09**: D1 = 안 B(사용자) · to-do → in-progress — FR-1~5 `334084aa`: 머리에 홈 · 저축 · 가계부 · 투자 링크 + 검색칸, 왼쪽 레일 삭제, 768~1023 은 하단 탭 그대로(같은 항목 두 벌, 폭으로 하나만), 링크는 같은 `AppTabLink`(prerender 표지 · 계측 · 대기 문구 끔), 문서 간 전환 이름 `rail` 삭제(`header` · `bottom` 남음), `/` 판정 순수 함수 + 경계 표 테스트. 정정 문서 `FE-REQ-054` FR-1 · `screen-desktop.md` §1 · §3 · `FE-REQ-047` · 메모리 `app-nav-tab-style`. 이 안은 11-10 되돌림
+- **2026-11-09**: D1 = 안 B · to-do → in-progress — FR-1~5 `334084aa`: 머리에 홈 · 저축 · 가계부 · 투자 링크 + 검색칸, 왼쪽 레일 삭제, 768~1023 은 하단 탭 그대로(같은 항목 두 벌, 폭으로 하나만), 링크는 같은 `AppTabLink`(prerender 표지 · 계측 · 대기 문구 끔), 문서 간 전환 이름 `rail` 삭제(`header` · `bottom` 남음), `/` 판정 순수 함수 + 경계 표 테스트. 정정 문서 `FE-REQ-054` FR-1 · `screen-desktop.md` §1 · §3 · `FE-REQ-047` · 메모리 `app-nav-tab-style`. 이 안은 11-10 되돌림
 - **2026-11-09**: 신규(to-do) — 안 A(투자 하위 내비만 머리) · 안 B(도메인 레일을 머리로) 결정 대기(D1). 안 A 는 고르지 않음. 참고 국내 증권 앱 웹은 머리 52 안에 내비 링크 + 오른쪽 검색칸

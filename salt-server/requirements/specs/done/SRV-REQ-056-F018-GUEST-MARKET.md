@@ -8,7 +8,7 @@ priority: high
 labels: [API 정의, API 연동, 플랫폼]
 created: 2026-11-10
 revised: 2026-12-03
-source: "`FEATURE-018` · `ADR-011`(사용자 결정 2026-11-10)"
+source: "`FEATURE-018` · `ADR-011`"
 ---
 
 ## Summary

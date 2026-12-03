@@ -8,7 +8,7 @@ priority: high
 labels: [UI 정의, 투자]
 created: 2026-11-10
 revised: 2026-12-03
-source: 사용자 2026-11-10 — "헤더바 좌측은 유지이고 헤더에는 투자 관련 메뉴들만 위로" · "검색은 투자에서만" · "국내 주식 코인 주식을 헤더로" · "내 리포트 포트폴리오 헤더에" · "증권사는 대부분 포트폴리오는 따로" · "주식 코인은 다르니까 탭이 다른 거 맞고". 리서치 `requirements/reports/research/2026-11-10-invest-header-portfolio.md`
+source: "리서치 `requirements/reports/research/2026-11-10-invest-header-portfolio.md`"
 ---
 
 ## Summary

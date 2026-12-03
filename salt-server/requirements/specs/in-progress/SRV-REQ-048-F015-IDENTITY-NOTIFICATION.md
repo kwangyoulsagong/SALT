@@ -164,7 +164,7 @@ POST /api/notification/read-all
 - **2026-11-13**: **서버 S3d**(루트 `requirements/specs/done/MONEY-S3d-identity-classify-usage-slice.md`) — FR-6 · 7 done(정정: 분류 표 대신 표 주석). 수용 기준 둘
 - **2026-11-12**: **서버 S3c**(루트 `requirements/specs/done/MONEY-S3c-identity-my-data-slice.md`) — FR-3 · 4 done(정정 둘: 저장 0 · 이벤트 대신 BFF 순서 + 지우기 허가), Open Question 닫음(판정 원장 사람 칸 0). FR-6 · 7 은 S3d. 수용 기준 2 충족 · 새 기준 하나
 - **2026-11-12**: 서버 S3b 확인 2회차(루트 체크리스트) — 새 결함 0
-- **2026-11-12**: 서버 S3b 마이그레이션 적용(사용자 승인) · 새 가입자 Express 쓰기 확인. FR-8 남은 것: HS 삭제(2026-11-27)
+- **2026-11-12**: 서버 S3b 마이그레이션 적용 · 새 가입자 Express 쓰기 확인. FR-8 남은 것: HS 삭제(2026-11-27)
 - **2026-11-12**: **서버 S3b**(`MONEY-S3b-identity-accounts`, 루트 `requirements/specs/in-progress/MONEY-S3b-identity-accounts-slice.md`) — FR-8 · 9 구현 · 로컬 운영 적용(Flyway V2 · 가져오기 대조 5 · 6 · 6 · BFF 라우팅 둘). 수용 기준 3 충족. 남은 것: Prisma 마이그레이션 적용(승인 대기) · HS 삭제(11-27) · FR-3 · 4 · 6 · 7(S3c)
 - **2026-11-12**: F016 단계 D(짝 — 이 REQ 가 머리 주인인 파일): coach `domain/ports.ts`(머리 주인) — 포트 셋(`MoveCardReader` · `MoveSummaryStore` · `MoveSummaryWriter`) · 사용량 `purpose` 에 `move_summary` 추가. 알림 · identity 몫 변경 0
 - **2026-11-11**: F017 v2 단계 5 — `coach/domain/ports.ts` 에 `ShortHorizonReader` 포트(머리 주석 주인)

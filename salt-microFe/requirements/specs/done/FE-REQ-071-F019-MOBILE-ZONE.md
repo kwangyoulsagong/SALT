@@ -8,7 +8,7 @@ priority: high
 labels: [구조 정의, 휴대폰]
 created: 2026-11-20
 revised: 2026-12-03
-source: 사용자 "pwa에도 전용 마이크로프론트엔드로 하고 서로 url이 다를듯" · ADR-012
+source: "ADR-012"
 ---
 
 ## Summary

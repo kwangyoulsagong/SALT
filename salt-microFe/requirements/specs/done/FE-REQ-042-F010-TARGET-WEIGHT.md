@@ -112,7 +112,7 @@ source: requirements/reports/research/2026-09-27-ai-judgment-upgrade.md §4-3 6 
 
 - **2026-12-03**: 스펙 형식 개편(`requirements/SPEC-TEMPLATE.md`) — 내용 변경 없음. 설계 원칙 · 상태 열 · 번호 주석을 아래로 옮겼고 표 · 줄글이 섞인 Changelog 를 한 목록으로 모았다
   - 구현: core 타입 `TargetWeightView` · `TargetWeightResult`(BFF 계약 사본) · 엔드포인트 · 쿼리 키 · `useTargetWeights`(수화 뒤 토큰, 60초, 4xx 재시도 없음, FR-1) · `@repo/core/coach` `targetWeight.ts` 계약 동기화(`no_room` · `gapCapped` · `no_record` · `outsideRuleWeight` · `fundableKrw` · `altShare` · `live` · `recordSource`, FR-9, `ccd1b15`) · FR-13 `4335b7d` · FR-14 `1efb44d`(화면 실측 전)
-  - 범위 밖: FR-8 홈 `이번 주 목표 비중` 한 줄(홈은 사용자 결정). 코치 리포트 위험 게이지 합산 재배치는 FR-13 으로 완료
+  - 범위 밖: FR-8 홈 `이번 주 목표 비중` 한 줄(홈은 결정). 코치 리포트 위험 게이지 합산 재배치는 FR-13 으로 완료
   - 번호: `FE-REQ-041` 은 F011(국내 주식)이 예약. 첫 커밋 메시지(`26eef7c` · `e1ef668`)에는 041 로 적혀 있고 `11e7a65` 에서 코드 주석을 고쳤다
   - 이 REQ 의 이름은 `비중 안내`(`FEATURE-010` OQ 3 결정). 리서치 §9-4 의 `[오늘의 판정]` 자리(`FE-REQ-040` FR-9)를 확률 없이 채운다. 새 화면 0
 - **2026-11-05**: FE-REQ-013 FR-80 2단계 쿠키 세션(`feat/fe-req-013-fr80-cookie-session`, 루트 `requirements/specs/done/F000-cookie-session-slice.md`): 파일만 걸침 — `packages/domain-invest/src/entities/coach/api/useTargetWeights.ts`(이 REQ 가 머리 주석 주인)에서 토큰 헤더(`authHeader()`)를 뺐다 · 로그인 여부 `useHasSession`. 토큰은 httpOnly 쿠키 · 같은 origin 이라 브라우저가 싣는다(`721063fc`). 화면 · 동작 무변경
@@ -121,5 +121,5 @@ source: requirements/reports/research/2026-09-27-ai-judgment-upgrade.md §4-3 6 
 - **2026-10-30**: 파일만 걸침 — `fsd-widgets.md` 위젯 표에 `asset-search` 행 — F000 종목 검색 슬라이스. 루트 `requirements/specs/in-progress/F000-asset-search-slice.md`
 - **2026-10-28**: `F000-api-error-normalize`(파일만 걸침) — 재시도 판정 → `retryWhileRetriable(1)`. 동작 변화: 연결 실패(`TypeError`) · 429 는 다시 부르지 않는다
 - **2026-10-07**: FR-14 — 재료 정지 막힘 문구(F010 슬라이스 7)
-- **2026-09-29**: FR-9~13 — target-weight@2 알트 규칙 밖 · 라이브 · 투자 화면 요약 띠로 재배치(사용자 지적 "invest 메인에 다 있어야 하나")
+- **2026-09-29**: FR-9~13 — target-weight@2 알트 규칙 밖 · 라이브 · 투자 화면 요약 띠로 재배치
 - **2026-09-29**: 초판 · FR-1~7 완료(`26eef7c` · `e1ef668` · 번호 정정 `11e7a65`)

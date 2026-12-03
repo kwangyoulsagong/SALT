@@ -114,7 +114,7 @@ decision: requirements/decisions/ADR-001-microfrontend-replacement.md
   - 열린 문제: 현재 `ACCESS_TOKEN_KEY` · `REFRESH_TOKEN_KEY` 가 `localStorage` 에 있어 서버 컴포넌트가 읽으려면 쿠키여야 하고 zone 간 공유에도 쿠키가 필요(`FE-REQ-007` Open Question). 라우팅 파일은 `src` 슬라이스를 re-export
   - 전수 조사(2026-10-29): 현재와 다른 서술 정정(머리 블록)
 - **2026-11-20**: `FE-REQ-072` 가 걸침(`feat/fe-req-072-mobile-screens`) — 데스크톱 zone 다섯 루트 레이아웃에서 앱 웹뷰 첫 스크립트 · `suppressHydrationWarning` 을 뺐다(`<html>` 속성이 서버 HTML 과 같아졌다). 스트리밍 경계 무변경. 루트 `requirements/specs/done/F019-s2-mobile-screens-slice.md`
-- **2026-11-20**: 로컬 셸 포트 3000 → 3100(사용자 "3000번 회사거 해야해서", 주인 `OPS-002`) — 이 REQ 파일에 박힌 3000 만 3100 으로(레지스트리 셸 `devPort` · BFF `WEB_ORIGINS` 기본값 `localhost:3100,127.0.0.1:3100` · 측정 안내 주소 · zone 이름 표 주석). 동작 변경은 포트뿐
+- **2026-11-20**: 로컬 셸 포트 3000 → 3100(주인 `OPS-002`) — 이 REQ 파일에 박힌 3000 만 3100 으로(레지스트리 셸 `devPort` · BFF `WEB_ORIGINS` 기본값 `localhost:3100,127.0.0.1:3100` · 측정 안내 주소 · zone 이름 표 주석). 동작 변경은 포트뿐
 - **2026-11-19**: `FE-REQ-047` 데스크톱 틀(`feat/fe-req-047-desktop-shell`)이 이 REQ 파일을 걸침 — zone 루트 레이아웃에서 `next/font` 글꼴 변수(`FONT_VARIABLES`)를 뺐다 — 스트리밍 경계 · 레이아웃 구조는 그대로
 - **2026-11-19**: 파일만 걸침 — 뉴스 창 · 거래 시트를 나중에 받는 공용 훅 `useLazyComponent`(청크 실패면 화면 그대로 · 한 줄 `BOUNDARY_MESSAGES.lazyFailed`). 루트 `WEB-perf-req-close-slice.md` 판단 12
 - **2026-11-10**: F018 로그인 없이 시세 보기(`ADR-011` · 루트 `requirements/specs/done/F018-public-market-guest-slice.md`)가 이 REQ 의 파일을 걸침 — 이 REQ 의 FR 은 그대로, 바뀐 몫:

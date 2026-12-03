@@ -9,7 +9,6 @@ labels: [스키마 정의, 뉴스]
 created: 2026-12-02
 revised: 2026-12-03
 status: in-progress
-source: "사용자 2026-12-02 \"백필 확인좀 전체 수집\" · \"네네 고쳐주세요\""
 ---
 
 ## Summary

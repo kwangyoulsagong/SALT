@@ -12,7 +12,7 @@ revised: 2026-12-03
 
 `pm/storyboard/SALT-Storyboard.html` 에서 확정한 화면 27개(PC · 모바일 각각)를 구현하려면 필요한 `@repo/ui` 의 토큰 3종과 컴포넌트 20종을 정의한다. 범위는 `salt-microFe/packages/ui/**` 와 `salt-microFe/docs/design-system/**` 이다. `apps/**` 는 토큰 alias 가 유지되므로 바꾸지 않고, `bff/**` · `salt-server/**` 도 바꾸지 않는다.
 
-핵심은 색을 바꾸는 것이 아니다. 브랜드 · 폰트 · 상승/하락 색은 그대로 유지하고(사용자 결정), 중립 스케일 값 정합 · 타입 스케일에 line-height 부여 · elevation · numeric 토큰 신설과, 화면 문법을 구성하는 레이아웃 프리미티브 컴포넌트를 더한다.
+핵심은 색을 바꾸는 것이 아니다. 브랜드 · 폰트 · 상승/하락 색은 그대로 유지하고, 중립 스케일 값 정합 · 타입 스케일에 line-height 부여 · elevation · numeric 토큰 신설과, 화면 문법을 구성하는 레이아웃 프리미티브 컴포넌트를 더한다.
 
 ## Requirements
 
@@ -23,7 +23,7 @@ revised: 2026-12-03
 - 브랜드/액센트는 `#7949FF` 를 유지한다. 하락이 청색(`#1677EE`)이라 액센트를 청색으로 바꾸면 버튼 · 링크 · 선택 상태가 "하락"과 같은 색조가 되어 의미가 충돌한다. "같은 디자인"의 인상은 중립 스케일 · 타입 리듬 · 여백 · radius · 레이아웃 문법이 만든다.
 - `brand.lighter`(`#E5DBFF`)는 선택 배경, `brand.light`(`#9B7FFF`)는 비활성 강조로 유지한다.
 - AI/LLM 생성물(Gemini 해설 카드)은 브랜드 보라와 구분되도록 별도 accent(`special.purple` 이 아닌 신설 `ai` 그룹)를 쓴다.
-- 제품 화면의 브랜드 색은 `#007AFF` 다(사용자 결정, `pm/requirements/reports/feature-audits/2026-09-21-storyboard-gap.md` D10) — 앱 로컬 토큰(`apps/web/src/shared/ui/tokens.css.ts`). 이 REQ 의 디자인 시스템 토큰 `#7949FF` 는 바꾸지 않는다. 두 값의 공존은 의도된 상태다.
+- 제품 화면의 브랜드 색은 `#007AFF` 다(`pm/requirements/reports/feature-audits/2026-09-21-storyboard-gap.md` D10) — 앱 로컬 토큰(`apps/web/src/shared/ui/tokens.css.ts`). 이 REQ 의 디자인 시스템 토큰 `#7949FF` 는 바꾸지 않는다. 두 값의 공존은 의도된 상태다.
 
 #### 중립 스케일 (D-2)
 
@@ -314,7 +314,7 @@ numeric: { tabular: "tabular-nums" }
 - **2026-11-10**: FR-31 `AssetIcon` 이니셜 판 색 — `status.successDark`(4.37:1)가 "흰 글자 4.5:1 이상만" 주석을 어겼다(검색 모달 곁 칸 axe). 같은 자리에 `warningDark` · 목록을 `fallbackPalette()` 로 떼고 대비 불변식 테스트(`e00053f8`)
 - **2026-11-04**: 로고(`FE-REQ-051`) — 파일만 걸침(`25f182f6`): `packages/tokens/src/index.ts` 에 `colors.brand.mark` 6색 추가(로고 · 파비콘 전용). 이 REQ 가 정한 토큰 값 diff 0
 - **2026-11-03**: MONEY-F2(`FE-REQ-054`) — 파일만 걸침 — `packages/tokens/src/index.ts` 에 도메인 색 `colors.domain` 5개 추가(`1c4c3ee9`). 이 REQ 가 정한 토큰(곡률 · 간격 등) 값 diff 0
-- **2026-09-21**: **D-1 보강 — 제품 화면 브랜드 `#007AFF`(앱 로컬 토큰).** 디자인 시스템 토큰은 교체하지 않는다(사용자 결정, 감사 문서 D10)
+- **2026-09-21**: **D-1 보강 — 제품 화면 브랜드 `#007AFF`(앱 로컬 토큰).** 디자인 시스템 토큰은 교체하지 않는다(감사 문서 D10)
 - **2026-09-09**: **Figma 생성기를 제거하고 코드 구현으로 방향 전환.** 측정 기반 생성(토큰·Storybook 실측)은 정확했지만, 코드에 없는 컴포넌트를 새로 디자인하는 데는 맞지 않는 도구였다 — 구조와 명세 추적성은 나오지만 시각적 완성도가 나오지 않아 조립한 화면이 와이어프레임 수준에 머물렀다. `salt-microFe/tools/figma-plugin/`을 삭제하고, 본 REQ의 A(토큰 FR-1~12)와 B(1차 컴포넌트 12종 FR-20~31)를 `packages/ui`에 직접 구현하는 것으로 방향을 바꾼다. 생성기 코드는 커밋 `86d73b9`에 남아 있어 필요하면 되살릴 수 있다
 - **2026-09-09**: **Figma 컴포넌트를 실측 기반으로 전면 교체.** CSS를 읽어 해석하던 방식을 버리고, 실행 중인 Storybook에서 실제 렌더 결과를 측정하는 방식으로 바꿨다. ① `?args=variant:ghost;size:lg`로 prop을 주입해 **238개 조합**을 렌더시켜 측정하고 Component Set 12개로 만들었다. variant 이름이 `variant=ghost, size=lg` 형태라 Figma 속성 패널에 실제 props가 드롭다운으로 뜬다. ② 스토리 174개도 측정해 Component Set 16개로 만들었다(조합형 스토리 대조용). ③ **CSS 해석으로 만든 신규 12종(FR-20~FR-31)은 Figma에서 제거했다** — 코드에 없어 측정할 수 없고 근사치라 서로 겹치는 문제가 있었다. 스펙은 본 REQ와 `pm/storyboard`에 남아 있고, 구현되면 Storybook 스토리가 생기므로 그때 실측으로 들어온다. 측정·검증 도구는 `salt-microFe/tools/figma-plugin/measure/`에 있다
 - **2026-09-09**: **FR-29 `SegmentedControl` 제외.** `variant="pill"`은 `FilterTabs`(회색 트랙 + 흰 활성 알약)와, `variant="underline"`은 `Tabs`와 시각·역할이 겹친다. 이미 있는 것을 다시 만들지 않는다는 판단으로 신규 컴포넌트 대신 `component-index.md`에 "겹치는 컴포넌트 고르기" 표를 추가했다. `FilterTabs`에 `role="tablist"`/`aria-selected`가 없는 건 별도 과제로 남는다

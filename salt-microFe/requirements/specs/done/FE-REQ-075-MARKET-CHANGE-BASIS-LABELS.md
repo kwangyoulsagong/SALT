@@ -8,7 +8,7 @@ priority: high
 labels: [기능 정의, 투자]
 created: 2026-11-20
 revised: 2026-12-03
-source: "FE-REQ-074 검증 2회차 · 사용자 2026-11-20 \"베스트 케이스로\" · 짝 SRV-REQ-061"
+source: "FE-REQ-074 검증 2회차 · 짝 SRV-REQ-061"
 ---
 
 ## Summary

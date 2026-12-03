@@ -9,7 +9,6 @@ labels: [스키마 정의, 뉴스]
 created: 2026-12-02
 revised: 2026-12-03
 status: in-progress
-source: "수집 점검 — 본문 덮임(켜진 매체) 18% → 사용자 \"베스트케이스로 · 고쳐야지\" (2026-12-02)"
 ---
 
 ## Summary

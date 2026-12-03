@@ -7,7 +7,7 @@ title: "지난 날 해설 — `GET /api/app/ai-coach/explanation/history`"
 priority: high
 created: 2026-11-26
 status: in-progress
-source: "사용자 2026-11-26 \"AI 해설 오늘 것만 나오는데 전 후도 보고 싶어 — 어제 폭락 · 오늘 반등, 오늘 판정을 어제와 견주고 싶다\" · 짝 `SRV-REQ-063` · `FE-REQ-079`"
+source: "짝 `SRV-REQ-063` · `FE-REQ-079`"
 ---
 
 ## 목적

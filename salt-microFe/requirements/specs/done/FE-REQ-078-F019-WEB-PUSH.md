@@ -9,7 +9,7 @@ labels: [기능 정의, 휴대폰]
 created: 2026-11-21
 revised: 2026-12-03
 status: done
-source: "사용자 2026-11-21 \"새 브랜치 파고 다음 파이프라인 진행\" — `FEATURE-019` FR-12"
+source: "`FEATURE-019` FR-12"
 ---
 
 ## Summary
