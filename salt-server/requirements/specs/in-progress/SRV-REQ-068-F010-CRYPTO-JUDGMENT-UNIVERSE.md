@@ -9,7 +9,7 @@ labels: [스키마 정의, 코치]
 created: 2026-12-02
 revised: 2026-12-03
 status: in-progress
-source: "예측 운영 점검 `ledger:judgment_ledger missing` 7/7일 · 원장 코인 행 11-20 뒤 0 실측 →"
+source: "예측 운영 점검 `ledger:judgment_ledger missing` 7/7일 · 원장 코인 행 11-20 뒤 0 실측"
 ---
 
 ## Summary
