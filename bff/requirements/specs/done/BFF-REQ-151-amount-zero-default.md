@@ -45,5 +45,8 @@ created: 2026-12-03
 
 ## Changelog
 
+- **2026-12-03**: 구현 · done. 고친 자리의 린트 예외 주석 8개는 모두 지웠다. 검증 `bff/requirements/reports/checklists/BFF-REQ-151.md`
+- 구현: BFF `bff/src/services/plan.viewmodel.ts` · `bff/src/services/behavior-mirror.viewmodel.ts`, 테스트 `bff/src/services/__tests__/plan.viewmodel.test.ts` · `bff/src/services/__tests__/app-behavior-mirror.test.ts`
+- 구현: 화면 `salt-microFe/packages/core/src/plan/plan.ts` · `salt-microFe/packages/core/src/coach/behaviorMirror.ts` · `salt-microFe/packages/domain-invest/src/entities/plan/lib/format.ts` · `salt-microFe/packages/domain-invest/src/entities/plan/model/messages.ts` · `salt-microFe/packages/domain-invest/src/entities/plan/ui/PlanFacts.tsx` · `salt-microFe/packages/domain-invest/src/features/edit-plan-settings/model/messages.ts` · `salt-microFe/packages/domain-invest/src/features/edit-plan-settings/ui/PlanSettingsForm.tsx` · `salt-microFe/packages/domain-invest/src/entities/coach/ui/MirrorLines.tsx`
 - **2026-12-03**: 새로 씀. BFF-REQ-150 린트가 찾은 금액 기본값 `0` 8곳
 - 구현 대상: `bff/src/services/plan.viewmodel.ts` 7 · `behavior-mirror.viewmodel.ts` 1. 화면 소비처 `@repo/core` `plan/plan.ts` · `coach/behaviorMirror.ts`, `domain-invest` 적립 계획 · 행동 거울 화면
