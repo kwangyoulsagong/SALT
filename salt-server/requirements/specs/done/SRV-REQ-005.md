@@ -2,39 +2,63 @@
 id: SRV-REQ-005
 title: Investment Coach Server > 신호 성과 추적
 priority: medium
-labels: [기능 정의, API 연동]
+labels: [기능 정의, API 연동, API 정의]
 created: 2026-05-25
+revised: 2026-12-03
 ---
-
-> **2026-10-29 전수 조사 — 아래 본문 중 지금과 다른 것** (본문은 당시 기록으로 둔다)
-> - **대체** — 성적은 최근 insight 100건이 아니라 원장 `coach_recommendation_snapshots` 채점(`SRV-REQ-024` FR-176), `maxDrawdown` → `worstObservedReturn`(`SRV-REQ-025` FR-55), `insufficient_data` = 표본 20 미만
-
 
 ## Summary
 
-서버는 AI Coach insight와 가격 이력을 비교해 신호 성과 metrics를 계산한다.
+추천 신호의 과거 성적을 주는 `/api/signal-performance` 계약을 정의한다.
 
-## Background
+표본은 원장 `coach_recommendation_snapshots`의 30일 뒤 채점 결과다(`SRV-REQ-024` FR-176). 표본이 20 미만이면 적중률을 채워 넣지 않는다.
 
-AI 코치 판단의 품질을 개선하려면 과거 신호가 이후 가격 흐름에서 어떤 성과를 냈는지 추적해야 한다. 서버는 샘플 수, 승률, 평균 수익률, 최대 낙폭을 반환해야 한다.
+## API Specs
 
-## Requirements
+### 신호 성적표
 
-- `GET /api/signal-performance`는 인증 사용자 기준으로 동작한다.
-- optional `symbol`, `signalKey` query를 지원한다.
-- 최근 AI Coach insight 최대 100건을 기준으로 성과 샘플을 만든다.
-- 각 insight의 생성 이후 첫 가격과 최신 가격을 비교해 `returnRate`와 `win`을 계산한다.
-- 응답은 `status`, `sampleCount`, `winRate`, `avgReturn`, `maxDrawdown`, `samples`, `generatedAt`을 포함한다.
+```
+GET /api/signal-performance
+```
 
-## Acceptance Criteria
+#### Query Parameter
 
-- [ ] route가 `/api/signal-performance`에 등록된다.
-- [ ] 사용자별 insight query에 `userId`와 `type: ai_coach`가 포함된다.
-- [ ] feedback insight는 성과 샘플에서 제외된다.
-- [ ] 샘플은 최대 20개만 응답한다.
-- [ ] 데이터가 부족하면 `status: insufficient_data`를 반환한다.
+| 이름 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `symbol` | string | X | 종목 |
+| `signalKey` | string | X | `coach.<action>` 또는 `<action>` |
+| `groupBy` | `signalType` | X | 있으면 판단 성적표(`/api/coach/scoreboard`와 같은 표) |
 
-## Notes
+#### Response — 200
 
-- 구현 위치: `salt-server/src/modules/signal-performance/**`
-- 2026-10-29: 전수 조사 — 현재와 다른 서술 정정(머리 블록). 본문은 당시 기록으로 둠
+| 필드 | 설명 |
+|---|---|
+| `status` | `active` \| `insufficient_data` |
+| `signalType` · `sampleCount` | 그룹 · 표본 수 |
+| `winRate` · `avgReturn` · `worstObservedReturn`(`SRV-REQ-025` FR-55) | 성적. 표본 0이면 `null` |
+| `alwaysUpRate` · `excessWinRate` · `lowSample` · `horizonHours` · `claim` | 기준 · 초과분 |
+| `samples[]` | `symbol` · `action` · `judgedAt` · `entryPrice` · `exitPrice` · `returnRate` · `outcome` |
+| `generatedAt` | 생성 시각 |
+
+## API Integration
+
+### 1. 요청 조건
+
+- `authMiddleware` 뒤. 원장은 `userId`로 거른다.
+
+### 2. Empty / Error
+
+| 상태 | 결과 |
+|---|---|
+| 표본 20 미만 | `status: insufficient_data` |
+
+### 3. 검증
+
+- 샘플은 최대 20개다.
+
+## Changelog
+
+- **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
+  - 이전: 최근 AI Coach insight 최대 100건(`type: ai_coach`, feedback insight 제외)의 생성 뒤 첫 가격과 최신 가격을 비교해 `returnRate` · `win`을 계산하고 `maxDrawdown`을 줬다
+  - 이전 구현 위치: `salt-server/src/modules/signal-performance/**`
+- **2026-10-29**: 전수 조사 — 대체. 성적은 최근 insight 100건이 아니라 원장 `coach_recommendation_snapshots` 채점(`SRV-REQ-024` FR-176), `maxDrawdown` → `worstObservedReturn`(`SRV-REQ-025` FR-55), `insufficient_data` = 표본 20 미만

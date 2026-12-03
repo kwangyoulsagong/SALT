@@ -2,38 +2,62 @@
 id: SRV-REQ-004
 title: Investment Coach Server > 익절/손절 플랜
 priority: medium
-labels: [기능 정의, API 연동]
+labels: [기능 정의, API 연동, API 정의]
 created: 2026-05-25
+revised: 2026-12-03
 ---
-
-> **2026-10-29 전수 조사 — 아래 본문 중 지금과 다른 것** (본문은 당시 기록으로 둔다)
-> - 구현 위치는 `src/modules/profit-plan/**` 가 아니라 `src/coach/application/ListProfitPlans.ts`(DDD 이관)
-
 
 ## Summary
 
-서버는 보유 종목별 손실 제한, 1차 익절, 추세 유지 단계 계획을 생성한다.
+보유 코인마다 손실 제한 · 1차 익절 · 추세 유지 단계를 주는 `/api/profit-plan` 계약을 정의한다.
 
-## Background
+가격 단계는 검토 지점이지 목표가가 아니다. 주문은 실행하지 않는다.
 
-사용자는 수익 구간에서 너무 빨리 팔거나 손실 구간에서 계획 없이 버틸 수 있다. 서버는 보유 종목의 수익률과 평균 매수가를 기준으로 단계형 계획을 제공해야 한다.
+## API Specs
 
-## Requirements
+### 익절 · 손절 계획 목록
 
-- `GET /api/profit-plan`은 인증 사용자 기준으로 동작한다.
-- optional `symbol` query가 있으면 해당 보유 종목만 조회한다.
-- 보유 종목이 없으면 `status: empty`, 있으면 `status: active`를 반환한다.
-- 각 plan은 `status`, `currentPrice`, `averageBuyPrice`, `unrealizedProfitRate`, `stages`, `warnings`, `generatedAt`을 포함한다.
-- stages는 손실 제한, 1차 익절 검토, 추세 유지 구간을 포함한다.
+```
+GET /api/profit-plan
+```
 
-## Acceptance Criteria
+#### Query Parameter
 
-- [ ] route가 `/api/profit-plan`에 등록된다.
-- [ ] 사용자별 portfolio holding query에 `userId`와 `assetType: crypto`가 포함된다.
-- [ ] 수익률 기준으로 `take_profit_review`, `stop_loss_review`, `raise_stop_review`, `hold_plan` 상태를 구분한다.
-- [ ] 주문 실행 side effect가 없다.
+| 이름 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `symbol` | string | X | 그 보유 종목만 |
 
-## Notes
+#### Response — 200
 
-- 구현 위치: `salt-server/src/modules/profit-plan/**`
-- 2026-10-29: 전수 조사 — 현재와 다른 서술 정정(머리 블록). 본문은 당시 기록으로 둠
+| 필드 | 설명 |
+|---|---|
+| `status` | `active` \| `empty` |
+| `plans[].status` | `take_profit_review` · `stop_loss_review` · `raise_stop_review` · `hold_plan` |
+| `plans[].symbol` · `currentPrice` · `averageBuyPrice` · `totalQuantity` · `currentValue` · `unrealizedProfit` · `unrealizedProfitRate` | 보유 |
+| `plans[].stages[]` | 손실 제한 · 1차 익절 검토 · 추세 유지 구간. `price` · `action` · `ratio` · `gapFromCurrent` |
+| `plans[].basis` | `volatility` \| `fixed` |
+| `plans[].warnings` · `generatedAt` | 안내 · 생성 시각 |
+
+## API Integration
+
+### 1. 요청 조건
+
+- `authMiddleware` 뒤. 보유는 `userId` + `assetType: crypto`로 읽는다.
+- 상태는 보유 수익률과 평균 매수가로 가른다. 실현 변동성이 있으면 σ 배수, 없으면 고정 비율을 쓴다.
+
+### 2. Empty / Error
+
+| 상태 | 결과 |
+|---|---|
+| 보유 없음 | `status: empty` |
+| 변동성 없음 · 조회 실패 | `basis: fixed` |
+
+### 3. 검증
+
+- 주문 실행 side effect가 없다.
+
+## Changelog
+
+- **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
+  - 이전 구현 위치: `salt-server/src/modules/profit-plan/**`
+- **2026-10-29**: 전수 조사 — 구현 위치는 `src/modules/profit-plan/**` 가 아니라 `src/coach/application/ListProfitPlans.ts`(DDD 이관)
