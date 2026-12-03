@@ -14,36 +14,53 @@ source: SRV-REQ-066
 
 ## Summary
 
-스케줄 회차의 실행 원장 표 `collector_run` 을 정의한다. `SRV-REQ-066` 의 저장 몫이다.
+스케줄 회차의 실행 원장 표 `collector_run` 을 정의한다.
 
-회차마다 한 행이고, 30초마다 모아 한 문장으로 쓴다. 보존은 30일. 사람 행이 아니라 `user_id` 가 없다(`userRows` 대상 아님). 시각은 `timestamptz` 로, 기존 수집 표의 UTC 벽시계 `timestamp` 와 달리 세션 시간대(서울)에 흔들리지 않는다(`OPS-006` 조사).
+회차마다 한 행이고 30초마다 모아 한 문장으로 쓴다. 30일 보관한다. 사람 데이터가 아니라 `user_id` 가 없다(SRV-REQ-066).
+
+---
 
 ## Data Definition
 
-### collector_run (FR-1)
+### collector_run
 
-상태: done(`20261202150000_collector_run`).
+| 컬럼 | 타입 | 설명 |
+|---|---|---|
+| `id` | text | 회차 |
+| `job` | text | 작업 이름 |
+| `process` | text | `server` \| `news` |
+| `started_at` | timestamptz(3) | 시작 |
+| `finished_at` | timestamptz(3) | 끝 |
+| `status` | text | `ok` \| `failed` \| `skipped`. CHECK 제약 |
+| `duration_ms` | int | 걸린 시간 |
+| `rows` | int, null | 새로 쓴 행 수 |
+| `cursor_before` | text, null | 회차 시작 때 진행 위치 |
+| `cursor_after` | text, null | 회차 끝 때 진행 위치 |
+| `remaining` | int, null | 남은 양 |
+| `note` | text, null | 메모 |
+| `error` | text, null | 오류 |
 
-| 컬럼 | 설명 |
+- `skipped` 는 이전 회차가 아직 돌아 락에 막힌 경우다.
+- 시각은 시간대를 담는 타입이다. 세션 시간대에 따라 값이 흔들리지 않는다.
+
+### 인덱스
+
+| 이름 | 컬럼 | 쓰임 |
+|---|---|---|
+| `collector_run_job_finished_idx` | `(job, finished_at DESC)` | 작업별 최근 회차 |
+| `collector_run_finished_idx` | `(finished_at)` | 오래된 행 정리 |
+
+### 마이그레이션
+
+| 항목 | 내용 |
 |---|---|
-| `id` · `job` · `process` | 회차 · 작업 · 프로세스 |
-| `started_at` · `finished_at` · `duration_ms` | 시작 · 끝 · 걸린 시간 |
-| `status` | CHECK(ok · failed · skipped) |
-| `rows` | 쓴 행 수 |
-| `cursor_before` · `cursor_after` · `remaining` | 진행 위치 · 남은 양 |
-| `note` · `error` | 메모 · 오류 |
+| 이름 | `20261202150000_collector_run` |
+| 되돌리기 | `DROP TABLE collector_run`. 기존 표는 바뀌지 않는다 |
 
-### 인덱스 (FR-2)
-
-상태: done.
-
-| 인덱스 | 쓰임 |
-|---|---|
-| `(job, finished_at DESC)` | 작업별 최근 회차 |
-| `(finished_at)` | 정리 |
+---
 
 ## Changelog
 
-- **2026-12-03**: 스펙 형식 개편(`requirements/SPEC-TEMPLATE.md`) — 내용 변경 없음
-  - 확인: `prisma migrate deploy` 적용 · `prisma generate` · 마이그레이션 모양 시험(`runLedger.test.ts`) / 되돌리기 — 새 표 하나라 `DROP TABLE collector_run` 이 전부(기존 표 변경 0)
-- **2026-12-02**: 신규 · 적용
+- **2026-12-03**: 대상별로 나눠 다시 씀
+  - FR: FR-1, FR-2 모두 이 파일
+- **2026-12-02**: 신규, 적용

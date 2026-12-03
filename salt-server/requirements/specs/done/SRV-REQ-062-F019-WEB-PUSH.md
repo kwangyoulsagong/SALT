@@ -3,7 +3,7 @@ id: SRV-REQ-062
 feature: F019
 area: backend
 kind: API
-title: "알림 > 웹 푸시 API 정의 · 연동 — 기기 구독 · VAPID 보내기 회차 · 사라진 구독 지움(notification 서비스)"
+title: "알림 > 웹 푸시 > 설정 조회 · 기기 구독 API 정의 · 연동"
 priority: high
 labels: [API 정의, API 연동, 알림]
 created: 2026-11-21
@@ -14,99 +14,139 @@ source: "`F019-mobile-pwa-global-plan.md` 순서 4 · `FEATURE-019` FR-12 · `AD
 
 ## Summary
 
-알림이 한 건 생기면 그 사람의 기기마다 웹 푸시를 한 번 보내는 서버 계약을 정의한다. 기기 구독 등록 · 해제 · 설정 조회 엔드포인트와 보내기 회차의 동작을 다룬다. 서비스는 Kotlin `notification`(구독만 하던 서비스 — `SRV-REQ-048` FR-5)이다.
+휴대폰 웹이 웹 푸시를 켜고 끌 때 부르는 API 를 정의한다.
 
-도메인별 켬/끔은 기존 설정(`notification_pref`)이 그대로 정한다. 꺼진 도메인은 알림 행이 안 생기니 푸시도 0 이다. 기기 구독은 새 표 `push_subscription`(`DB-REQ-046`)에 둔다.
+서버가 켜져 있는지와 공개키를 조회하고, 이 기기의 구독을 등록하거나 해제한다. 기기 하나에 구독 한 행이고 사람 하나에 10대까지 둔다.
+
+---
 
 ## API Specs
 
-### 기기 구독 등록 · 해제 (FR-1)
+응답은 모두 `{ "success": true, "message": "success", "data": … }` 모양이다. 아래 예시는 `data` 만 적는다. 세 API 모두 로그인한 사용자만 부른다.
 
-- 등록은 브라우저 `toJSON()` 모양을 받는다. 다시 불러도 행은 하나다. 같은 주소를 다른 사람이 넣으면 주인이 바뀐다.
-- 해제는 본인 것만 지운다. 없어도 성공이다.
+### GET /api/notifications/push/config
 
+- 푸시가 켜져 있는지와 서버 공개키를 돌려준다.
+
+#### Response — 200
+
+```json
+{ "enabled": true, "publicKey": "BPx…(base64url)" }
 ```
-PUT /api/notifications/push/subscription
-DELETE /api/notifications/push/subscription
+
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `enabled` | boolean | 서버 푸시가 켜져 있는가. 기본 `false` |
+| `publicKey` | string \| null | 브라우저가 구독할 때 쓰는 VAPID 공개키. 꺼져 있으면 `null` |
+
+---
+
+### PUT /api/notifications/push/subscription
+
+- 이 기기의 구독을 등록한다. 다시 불러도 행은 하나다.
+
+#### Request Body
+
+| 이름 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `endpoint` | string | 예 | 푸시 서비스 주소. 1024자까지 |
+| `keys.p256dh` | string | 예 | 받는 쪽 공개키. base64url, 풀면 65바이트이고 첫 바이트가 `0x04`. 128자까지 |
+| `keys.auth` | string | 예 | 받는 쪽 인증 비밀. base64url, 풀면 16바이트. 64자까지 |
+
+`endpoint` 는 아래를 모두 만족해야 한다.
+
+| 조건 | 값 |
+|---|---|
+| 프로토콜 | `https` |
+| 호스트 | `fcm.googleapis.com` · `push.services.mozilla.com` · `push.apple.com` · `notify.windows.com` 과 그 하위 도메인 |
+| 포트 | 적지 않는다 |
+| 사용자 정보 | 없다 |
+
+#### Response — 200
+
+```json
+true
 ```
 
 #### Error
 
 | 코드 | 경우 |
 |---|---|
-| 400 `PUSH_SUBSCRIPTION_INVALID` | 형식 · 허용 주소 · 키 길이(65 · 16) 틀림 |
-| 503 `PUSH_DISABLED` | 서버 푸시 꺼짐 |
+| 400 `Validation error` | 필수 값이 비었거나 길이를 넘는다 |
+| 400 `PUSH_SUBSCRIPTION_INVALID` | 주소가 허용 조건에 맞지 않거나 키 모양이 틀리다 |
+| 401 | 로그인하지 않았다 |
+| 503 `PUSH_DISABLED` | 서버 푸시가 꺼져 있다 |
 
-### 푸시 설정 조회 (FR-4)
+---
 
-- 응답은 `{ enabled, publicKey }` 이다.
+### DELETE /api/notifications/push/subscription
 
+- 이 기기의 구독을 해제한다. 본인 것만 지우고, 없어도 성공이다.
+
+#### Request Body
+
+| 이름 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `endpoint` | string | 예 | 지울 구독 주소. 1024자까지 |
+
+#### Response — 200
+
+```json
+true
 ```
-GET /api/notifications/push/config
-```
 
-- 설정 `salt.notification.push.*` 는 기본 꺼짐이다. 켜면 키 둘 · subject · 공개 주소가 다 있어야 기동한다. 키 짝이 틀려도 기동 실패한다.
-- 키는 `node ops/vapid-keys.mjs` 로 만든다.
+#### Error
+
+| 코드 | 경우 |
+|---|---|
+| 400 `Validation error` | `endpoint` 가 비었거나 길이를 넘는다 |
+| 401 | 로그인하지 않았다 |
+
+---
 
 ## API Integration
 
-### 1. 요청 조건 · 불변식
-
-| 번호 | 내용 |
-|---|---|
-| 1 | 잠금 화면에 금액 · 이름 · 종목 0 — 문장은 종류마다 고정 한 줄(`PushMessage`), 알림 인자를 싣지 않는다. 누르면 탭(`/m/goals` 등)으로 — 주소에도 id 0 |
-| 2 | 보내는 곳은 알려진 푸시 서비스의 https 만(FCM · Mozilla · Apple · WNS 접미) — 구독 주소는 요청 본문으로 오고 서버가 그곳에 POST 하므로 |
-| 3 | 한 알림은 많아야 한 번 — 보내기 전에 표시(`pushed_at`, `UPDATE … RETURNING` · `SKIP LOCKED`) |
-| 4 | 404 · 410 이면 구독을 지운다 · 그 밖의 실패는 남긴다. 풀 수 없는 키(곡선 밖 점)도 지운다 — 기기 하나가 회차를 멈추지 않는다 |
-| 5 | 사람 하나에 기기 10개까지 — 넘으면 가장 오래 안 연 기기를 뺀다(가짜 주소 수천 개로 알림 한 건이 요청 수천 개가 되지 않게) |
-| 6 | 보낼 때 도메인이 꺼져 있으면 보내지 않는다(알림이 생긴 뒤 회차 전에 끈 경우) |
-
-### 2. 보내기 회차 (FR-2)
+### 1. 요청 조건
 
 | 항목 | 내용 |
 |---|---|
-| 주기 | 10초 고정 지연 · ShedLock `notification-push` |
-| 양 | 한 회차 100건 |
-| 오래된 알림 | 30분 넘은 미표시 알림은 보내지 않고 표시만(서버가 오래 꺼졌다 켜져도 한꺼번에 울리지 않게) |
-| 트랜잭션 | 표시 · 지우기 둘만. HTTP 는 밖 |
+| 순서 | 설정 조회에서 `enabled` 가 `true` 일 때만 브라우저 구독을 만들고 등록한다 |
+| 본문 | 브라우저 구독의 `toJSON()` 값을 그대로 보낸다 |
+| 대조 | 앱이 열릴 때마다 같은 등록 요청을 다시 보낸다 (FE-REQ-078) |
+| 알림 종류별 켬/끔 | 기기 구독이 아니라 `/api/notifications/prefs` 설정을 따른다 (SRV-REQ-048). 끈 종류는 알림 행이 생기지 않아 푸시도 없다 |
 
-### 3. 보내기 (FR-3)
+### 2. 조회 동작
 
-| 항목 | 내용 |
+| 상황 | 결과 |
 |---|---|
-| 암호화 | RFC 8291 `aes128gcm` 한 레코드 |
-| 인증 | RFC 8292 VAPID(ES256 · 12시간 · 푸시 서비스 origin) |
-| 헤더 | `TTL` 86400 · `Urgency normal` · 재시도 0(쓰기) |
-| 본문 | Declarative Web Push(`web_push: 8030` · `notification.navigate` 절대 주소) |
-| 라이브러리 | **0 — JDK 암호만**(`kotlin-platform.md` §1 표 밖 추가 없음) |
+| 같은 `endpoint` 를 다시 등록 | 행은 하나이고 키와 마지막 접속 시각이 바뀐다 |
+| 같은 `endpoint` 를 다른 사용자가 등록 | 구독의 주인이 그 사용자로 바뀐다 |
+| 11번째 기기 등록 | 가장 오래 안 연 기기를 뺀다 |
+| 내 데이터 내보내기 | 주소와 시각만 담고 키 두 개는 뺀다 |
+| 계정 삭제 | 구독을 지운다 |
 
-### 4. 내 데이터 (FR-5)
+### 3. 배치
 
-- `push_subscription` 은 사람 표(등급 `record: 알림 받을 기기`)다.
-- 내보내기엔 주소 · 시각만 담는다(암호 키 둘 뺌).
-- 계정 삭제가 지운다.
+| 위치 | 내용 |
+|---|---|
+| 서비스 | `salt-platform` 의 `notification` (SRV-REQ-048) |
+| 저장 | `notification.push_subscription` (DB-REQ-046) |
+| 설정 | `salt.notification.push.*`. 기본은 꺼짐 |
+| 켜는 조건 | 공개키, 비밀키, subject, 공개 주소가 모두 있어야 서버가 뜬다. 키 두 개가 짝이 아니어도 뜨지 않는다 |
+| 키 만들기 | `node ops/vapid-keys.mjs` |
 
-### 5. 버그 검증 (FR-6, 2026-11-21)
-
-- 불변식 4 · 5 · 6 · 기기 하나의 뜻밖 오류는 그 기기만 실패한다(회차 계속).
-
-### 6. 검증
+### 4. 검증
 
 | 항목 | 기준 |
 |---|---|
-| RFC 8291 | 부록 A 시험 벡터와 바이트까지 같다 |
-| 실 FCM 왕복 | 브라우저 구독 → 저축 목표 도달 → 회차 → FCM → 브라우저 서비스 워커가 풀어 알림 한 장(이름 · 금액 0) |
-| 허용 밖 주소 | `localhost` · 메타데이터 IP · http · 포트 · 접미 흉내는 400 |
+| 허용 밖 주소 | `localhost`, 메타데이터 IP, `http`, 포트 지정, 접미를 흉내 낸 호스트는 400 |
+| 실제 왕복 | 브라우저 구독 → 저축 목표 도달 → 보내기 회차 → FCM → 서비스 워커가 알림 한 장을 띄운다 |
 
-### 7. 하지 않는 것
-
-- 문장 다국어 · 종목 이름을 잠금 화면에(불변식 1) · 묶음 알림(같은 회차 여러 건을 하나로) — 지금 종류는 억제 창(2시간)이 이미 있다.
-- 푸시 서비스 429 의 `Retry-After` 존중 — 재시도 0 이라 그 기기 그 회차만 놓친다.
+---
 
 ## Changelog
 
-- **2026-12-03**: 스펙 형식 개편(`requirements/SPEC-TEMPLATE.md`) — 내용 변경 없음
-  - 확인: FR-1~6 done(2026-11-21)
-- **2026-11-26**: S4a 파일만 걸침 — 시험 컨테이너(PlatformContainers) 계정 · 예측 마이그레이션. 이 REQ 의 동작 변경 0. 루트 `requirements/specs/in-progress/MONEY-S4a-portfolio-plan-slice.md`
-- **2026-11-21**: 신규 · **done**(`feat/f019-s4-web-push`). 짝 `DB-REQ-046` · `BFF-REQ-056` · `FE-REQ-078`. 루트 `requirements/specs/done/F019-s4-web-push-slice.md`
-- **2026-11-21**: 버그 검증 — 고친 넷: 곡선 밖 키가 회차를 멈춰 같은 회차 남의 푸시를 잃던 것 · 기기 상한 없음(증폭) · 알림 뒤 끈 도메인에도 보냄 · 기기 하나의 오류가 회차를 멈춤. 시험 + 변이 4/4 잡힘
+- **2026-12-03**: 대상별로 나눠 다시 씀
+  - FR: FR-1, FR-4, FR-5 이 파일 · FR-2, FR-3, FR-6 SRV-REQ-062-02
+- **2026-11-26**: S4a 에서 시험 컨테이너 설정만 바뀜. 동작 변경 없음
+- **2026-11-21**: 신규, 구현 완료(`feat/f019-s4-web-push`). 짝 `DB-REQ-046` · `BFF-REQ-056` · `FE-REQ-078`

@@ -1,64 +1,105 @@
 ---
 id: SRV-REQ-004
-title: Investment Coach Server > 익절/손절 플랜
+title: "코치 > 익절 · 손절 계획 API 정의"
 priority: medium
-labels: [기능 정의, API 연동, API 정의]
+labels: [API 정의, API 연동, 코치]
 created: 2026-05-25
 revised: 2026-12-03
 ---
 
 ## Summary
 
-보유한 코인마다 손실을 제한할 가격, 첫 익절을 검토할 가격, 추세를 지켜볼 가격을 알려주는 API를 정의한다.
+보유 코인마다 손실 제한, 첫 익절 검토, 추세 유지 가격을 알려주는 API를 정의한다.
 
-이 가격은 다시 살펴볼 지점이지 목표가가 아니다. 주문은 실행하지 않는다.
+종목마다 상태 하나와 단계별 가격, 지금 가격과의 거리를 준다. 이 가격은 다시 살펴볼 지점이지 목표가가 아니다.
+
+---
 
 ## API Specs
 
-### 익절 · 손절 계획 목록
+### GET /api/profit-plan
 
-```
-GET /api/profit-plan
-```
+- 내 코인 보유마다 단계 계획을 만든다.
 
 #### Query Parameter
 
 | 이름 | 타입 | 필수 | 설명 |
 |---|---|---|---|
-| `symbol` | string | X | 그 보유 종목만 |
+| `symbol` | string | X | 1~20자. 그 보유 종목만 |
 
 #### Response — 200
+
+```json
+{
+  "status": "active",
+  "plans": [
+    {
+      "symbol": "BTC",
+      "status": "hold_plan",
+      "currentPrice": 0,
+      "averageBuyPrice": 0,
+      "totalQuantity": 0,
+      "currentValue": 0,
+      "unrealizedProfit": 0,
+      "unrealizedProfitRate": 0,
+      "stages": [{ "price": 0, "gapFromCurrent": 0 }],
+      "basis": "volatility",
+      "warnings": [],
+      "generatedAt": "2026-12-03T00:00:00.000Z"
+    }
+  ]
+}
+```
 
 | 필드 | 설명 |
 |---|---|
 | `status` | `active` \| `empty` |
 | `plans[].status` | `take_profit_review` · `stop_loss_review` · `raise_stop_review` · `hold_plan` |
-| `plans[].symbol` · `currentPrice` · `averageBuyPrice` · `totalQuantity` · `currentValue` · `unrealizedProfit` · `unrealizedProfitRate` | 보유 |
-| `plans[].stages[]` | 손실 제한 · 1차 익절 검토 · 추세 유지 구간. `price` · `action` · `ratio` · `gapFromCurrent` |
+| `plans[].stages[]` | 손실 제한, 1차 익절 검토, 추세 유지 구간. `price`, `action`, `ratio`, `gapFromCurrent` |
 | `plans[].basis` | `volatility` \| `fixed` |
-| `plans[].warnings` · `generatedAt` | 안내 · 생성 시각 |
+| `plans[].warnings` | 안내 문장 |
+
+#### Error
+
+| 코드 | 경우 |
+|---|---|
+| 401 | 로그인하지 않았다 |
+
+---
 
 ## API Integration
 
 ### 1. 요청 조건
 
 - 로그인한 사용자의 코인 보유만 읽는다.
-- 수익률과 평균 매수가로 상태를 정한다. 최근 가격 변동 폭을 알면 그 폭을 기준으로, 모르면 정해진 비율로 가격을 계산한다.
 
-### 2. Empty / Error
+### 2. 응답 → 화면 매핑
+
+| `basis` | 가격선의 근거 |
+|---|---|
+| `volatility` | 그 종목의 20일 가격 변동 폭의 배수 |
+| `fixed` | 변동 폭을 모를 때의 고정 비율. 0.92배, 1.12배, 1.25배 |
+
+### 3. 조회 동작
+
+- 변동 폭은 보유 종목 전부를 한 번에 읽는다.
+
+### 4. Empty / Error
 
 | 상태 | 결과 |
 |---|---|
 | 보유 없음 | `status: empty` |
-| 변동성 없음 · 조회 실패 | `basis: fixed` |
+| 변동 폭 없음 또는 읽기 실패 | `basis: fixed` |
 
-### 3. 검증
+### 5. 검증
 
 - 아무것도 주문하지 않는다.
 
+---
+
 ## Changelog
 
-- 구현: `assetType: crypto`, 변동성은 σ 배수
-- **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
-  - 이전 구현 위치: `salt-server/src/modules/profit-plan/**`
-- **2026-10-29**: 전수 조사 — 구현 위치는 `src/modules/profit-plan/**` 가 아니라 `src/coach/application/ListProfitPlans.ts`(DDD 이관)
+- **2026-12-03**: 대상별로 나눠 다시 씀
+  - FR: 요구 번호 없음
+- **2026-10-29**: 구현 위치 정정. `src/coach/application/ListProfitPlans.ts`
+- **2026-05-25**: 신규
