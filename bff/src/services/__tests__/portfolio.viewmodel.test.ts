@@ -72,9 +72,26 @@ describe("toPortfolioSummaryViewModel", () => {
     const vm = toPortfolioSummaryViewModel(undefined, names([]), true);
 
     assert.deepEqual(vm.items, []);
-    assert.equal(vm.totalKrw, 0);
+    assert.equal(vm.totalKrw, null);
     assert.equal(vm.fxRateUsed, null);
   });
+
+  /** 총액은 서버 값만 — 없으면 null 이고, 종목 평가 금액을 더해 만들지 않는다(BFF-REQ-149). */
+  for (const [label, totalKrw, expected] of [
+    ["서버 총액", 1_000_000, 1_000_000],
+    ["보유 없음 0", 0, 0],
+    ["총액 없음", undefined, null],
+    ["총액 null", null, null],
+  ] as const) {
+    it(`총액 — ${label}`, () => {
+      const vm = toPortfolioSummaryViewModel(
+        { items: [{ symbol: "BTC", assetType: "crypto", currentValue: 500, profitRate: 0 }], totalKrw },
+        names([]),
+        false,
+      );
+      assert.equal(vm.totalKrw, expected);
+    });
+  }
 
   it("환율 기준은 서버 값을 그대로 전달한다", () => {
     const vm = toPortfolioSummaryViewModel(

@@ -79,6 +79,7 @@ source: pm/requirements/specs/in-progress/FEATURE-015-shell-onboarding-feature.m
 | 매입가를 숨김 | `오늘 처음 본다면, 지금 값으로 이만큼 담을까요?` |
 | 이번 주 적립 계획이 있음 | `이번 주 적립 계획 {금액}` |
 
+- 서버가 보유 평가 합계를 주지 않으면 투자 카드의 금액 자리에 `-`를 보여 준다. `0원`으로 채우지 않는다.
 - 투자 카드에 코치 판단은 싣지 않는다.
 - 숨긴 도메인은 최근 기록과 다가오는 일에서 뺀다.
 
@@ -94,6 +95,8 @@ source: pm/requirements/specs/in-progress/FEATURE-015-shell-onboarding-feature.m
 
 ## Changelog
 
+- **2026-12-03**: 보유 평가 합계가 없으면 투자 카드 금액 자리에 `-` (BFF-REQ-149)
+  - 구현: `HOME_CARD_TEXT.invest.totalMissing`
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-1~4 · 9 · 12 · 13 BFF-REQ-046 · FR-5 BFF-REQ-125 · FR-14 BFF-REQ-126 · FR-6 BFF-REQ-127 · FR-8 BFF-REQ-128 · FR-7 BFF-REQ-129 · FR-10 · 11 BFF-REQ-130
 - **2026-11-26**: 홈 시장 영역 추가, 내 데이터 서비스에 `portfolio` 추가

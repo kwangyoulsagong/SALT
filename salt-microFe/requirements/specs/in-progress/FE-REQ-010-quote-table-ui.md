@@ -100,6 +100,8 @@ source: pm/requirements/specs/in-progress/FEATURE-000-realtime-quote-table-featu
 
 ## Changelog
 
+- **2026-12-03**: 투자 화면 내 보유의 합계가 `null`이면 금액 자리에 `-` (BFF-REQ-149)
+  - 구현: `InvestmentSummary.tsx` · `PORTFOLIO_MESSAGES.totalMissing`
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-2 · FR-7 · FR-50~55 · FR-62 · FR-105 · FR-106 은 이 파일 · FR-6 · FR-8 · FR-60 · FR-61 · FR-63 · FR-100 · FR-107 FE-REQ-277 · FR-101 FE-REQ-278 · FR-30~38 · FR-65 · FR-102 FE-REQ-279, 05 · FR-3 · FR-40~45 FE-REQ-281 · FR-80~87 · FR-104 FE-REQ-282, 08 · FR-90~93 FE-REQ-284, 10 · FR-20~24 · FR-26 FE-REQ-286, 12 · FR-21 · FR-22 · FR-25 · FR-64 FE-REQ-288 · FR-70~78 · FR-103 FE-REQ-066 · FR-5 FE-REQ-069 · FR-4 는 대상 화면이 없어져 뺌 · FR-9 FE-REQ-056
 - **2026-11-26**: 필터 선택 면 미끄러짐, 필터를 바꿔도 필터가 유지되도록 수정 (FE-REQ-062)

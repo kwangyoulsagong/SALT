@@ -79,7 +79,11 @@ export const InvestmentSummary = ({ trailing, purchasePrice = "shown" }: Investm
                         <Text color="tertiary">
                           {PORTFOLIO_MESSAGES.totalLabel}
                         </Text>
-                        <RolledTotal totalKrw={holdings.data.totalKrw} />
+                        {holdings.data.totalKrw === null ? (
+                          <Text variant="bodyLarge">{PORTFOLIO_MESSAGES.totalMissing}</Text>
+                        ) : (
+                          <RolledTotal totalKrw={holdings.data.totalKrw} />
+                        )}
                       </FlexBox>
                     ) : null}
                     {purchasePrice === "hidden" && holdings.data.items.length > 0 ? (

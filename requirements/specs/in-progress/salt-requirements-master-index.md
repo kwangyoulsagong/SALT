@@ -913,7 +913,8 @@ ACL** 로 바뀌었다. 남은 것은 FR-33(`auth`·`goal`·`notification`·동�
 
 | 날짜 | 변경 |
 |---|---|
-| 2026-12-03 | 코드 대조로 확인한 빈 곳 to-do 9건 — `BFF-REQ-147`(총액 null) · `BFF-REQ-148` · `FE-REQ-428`(뉴스 북마크) · `FE-REQ-427`(판단 피드백) · `FE-REQ-429`(가계부 지난달 적중) · `FE-REQ-430`(목표 비중 문구) · `SRV-REQ-246`(해설 스트림 호출 제한) · `FC-REQ-060`(유의 · 주의 라이브 통계) · `FC-REQ-061`(규칙 IC 라이브 원장) |
+| 2026-12-03 | 코드 대조로 확인한 빈 곳 to-do 9건 — `BFF-REQ-149`(총액 null) · `BFF-REQ-148` · `FE-REQ-428`(뉴스 북마크) · `FE-REQ-431`(판단 피드백) · `FE-REQ-429`(가계부 지난달 적중) · `FE-REQ-430`(목표 비중 문구) · `SRV-REQ-247`(해설 스트림 호출 제한) · `FC-REQ-062`(유의 · 주의 라이브 통계) · `FC-REQ-061`(규칙 IC 라이브 원장) |
+| 2026-12-03 | **보유 요약 총액 없음**(`fix/bff-149-portfolio-total-null`, `BFF-REQ-149` done) — 서버가 총액을 주지 않으면 BFF `totalKrw: null`, 홈 투자 카드 · 투자 화면 합계는 `-`(`0원` 아님). 같이: to-do 4건 번호가 기존 스펙과 겹쳐 옮김(`BFF-REQ-147` → 149 · `FE-REQ-427` → 431 · `SRV-REQ-246` → 247 · `FC-REQ-060` → 062). 루트 `requirements/specs/done/F000-portfolio-total-null-slice.md` |
 | 2026-12-03 | 전 영역 스펙을 대상별로 나눠 다시 씀(`docs/spec-format-rewrite`). 형식은 `requirements/SPEC-TEMPLATE.md`. 나눈 스펙은 새 번호(`FE-REQ-080`~ · `BFF-REQ-059`~ · `SRV-REQ-073`~ · `DB-REQ-049`~ · `FC-REQ-032`~ · `FEATURE-020`~)와 `split_from`, 체크리스트 · 회고는 원래 번호. 원래 파일 이름도 바뀜 |
 | 2026-12-03 | 나눈 스펙 두 개의 번호를 옮김 — 먼저 열린 국내 5분봉 작업(`fix/srv-req-073-minute-refetch`)이 `SRV-REQ-073` · `DB-REQ-049` 를 쓰고 있었다. 프로필 API `SRV-REQ-073` → `SRV-REQ-248`, 중복 방지와 인덱스 `DB-REQ-049` → `DB-REQ-135` |
 | 2026-11-17 | F008 슬라이스 24 2단계 확인 3회차 — **장중 · 재기동 뒤 504 근본 원인**: 예측 `latest_open` · `earliest_open` · `symbols` 가 봉 표(10GB)를 통째로 훑음(6분마다 4.5GB · 최장 189초) → skip-scan + 실DB 가드. 서버 보관 지우기 매시 · 연결 풀 화면/배치 나눔 · 부팅 실행 락 · 진단 둘(`DB-REQ-017`). DART 014 재시도 → 영구 실패 `empty`(`SRV-REQ-058`). 규칙 `done-checklist` §1 세 줄 · 예측 `performance.md` · 서버 `performance-database.md` |

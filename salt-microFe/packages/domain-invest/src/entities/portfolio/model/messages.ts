@@ -9,6 +9,8 @@ export const PORTFOLIO_MESSAGES = {
   profitRate: (rate: number) =>
     `${rate > 0 ? "+" : rate < 0 ? "−" : ""}${Math.abs(rate).toFixed(2)} %`,
   totalLabel: "합계",
+  /** 서버가 총액을 주지 않았을 때 금액 자리 — `0 원`이 아니다(`BFF-REQ-149`) */
+  totalMissing: "-",
   /**
    * 매입가 숨김이 켜졌을 때 손익률 자리 대신 목록 아래 한 줄(F009 FR-27). 물음이다 — 사라는 말이 아니다.
    * 문장은 `entities/coach` 매도 프레이밍과 같은 뜻이다(슬라이스를 넘어 가져오지 않는다)
