@@ -9,9 +9,9 @@ revised: 2026-12-03
 
 ## Summary
 
-추천 신호의 과거 성적을 주는 `/api/signal-performance` 계약을 정의한다.
+추천이 과거에 얼마나 맞았는지 알려주는 API를 정의한다.
 
-표본은 원장 `coach_recommendation_snapshots`의 30일 뒤 채점 결과다(`SRV-REQ-024` FR-176). 표본이 20 미만이면 적중률을 채워 넣지 않는다.
+추천을 기록해 둔 표(`coach_recommendation_snapshots`)를 30일 뒤 채점한 결과를 쓴다(`SRV-REQ-024` FR-176). 표본이 20 미만이면 적중률을 채워 넣지 않는다.
 
 ## API Specs
 
@@ -44,7 +44,7 @@ GET /api/signal-performance
 
 ### 1. 요청 조건
 
-- `authMiddleware` 뒤. 원장은 `userId`로 거른다.
+- 로그인한 사용자의 기록만 읽는다.
 
 ### 2. Empty / Error
 

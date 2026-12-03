@@ -9,7 +9,7 @@ revised: 2026-12-03
 
 ## Summary
 
-서버 signal performance를 성과 카드용 `metrics` · `samples`로 바꾸는 `/api/app/signal-performance`를 정의한다.
+서버의 추천 성적을 화면의 성과 카드에 맞게 지표(`metrics`)와 사례(`samples`)로 나눠 주는 API를 정의한다.
 
 ## API Specs
 

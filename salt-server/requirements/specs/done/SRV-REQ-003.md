@@ -9,9 +9,9 @@ revised: 2026-12-03
 
 ## Summary
 
-사용자 거래 내역에서 반복 행동(과매매 · 패닉셀 · 추격매수)을 감지하는 `/api/behavior-coach` 계약을 정의한다.
+거래 내역에서 과매매, 급하게 팔기, 따라 사기 같은 반복 행동을 찾아주는 API를 정의한다.
 
-판정은 저장하지 않고 요청 때 센다(`SRV-REQ-038` FR-13). 감지한 패턴에 맞는 규칙을 함께 준다.
+결과는 저장하지 않고 요청할 때 계산한다(`SRV-REQ-038` FR-13). 찾은 행동에 맞는 규칙도 함께 알려준다.
 
 ## API Specs
 
@@ -35,8 +35,8 @@ GET /api/behavior-coach
 
 ### 1. 요청 조건
 
-- `authMiddleware` 뒤. 조회는 사용자 `userId`로 거른다.
-- `AnalyzeTradingBehavior`가 판정 창 안의 거래를 최대 200건 읽는다.
+- 로그인한 사용자의 거래만 읽는다.
+- 정해진 기간 안의 거래를 최대 200건까지 본다.
 
 ### 2. Empty / Error
 
@@ -48,6 +48,7 @@ GET /api/behavior-coach
 
 ## Changelog
 
+- 구현: `AnalyzeTradingBehavior`, `authMiddleware`
 - **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
   - 이전: 호출 시 `BehaviorAnalysisService.generateBehaviorAnalysis(userId)`를 실행하고, 활성 insight를 severity/createdAt 순으로 읽었다. 경고 필드는 insight id/title/summary/severity/confidence/payload
   - 이전 구현 위치: `salt-server/src/modules/behavior-coach/**`, `salt-server/src/modules/investment-insight/behavior-analysis.service.ts`

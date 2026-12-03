@@ -9,9 +9,9 @@ revised: 2026-12-03
 
 ## Summary
 
-보유 코인마다 손실 제한 · 1차 익절 · 추세 유지 단계를 주는 `/api/profit-plan` 계약을 정의한다.
+보유한 코인마다 손실을 제한할 가격, 첫 익절을 검토할 가격, 추세를 지켜볼 가격을 알려주는 API를 정의한다.
 
-가격 단계는 검토 지점이지 목표가가 아니다. 주문은 실행하지 않는다.
+이 가격은 다시 살펴볼 지점이지 목표가가 아니다. 주문은 실행하지 않는다.
 
 ## API Specs
 
@@ -42,8 +42,8 @@ GET /api/profit-plan
 
 ### 1. 요청 조건
 
-- `authMiddleware` 뒤. 보유는 `userId` + `assetType: crypto`로 읽는다.
-- 상태는 보유 수익률과 평균 매수가로 가른다. 실현 변동성이 있으면 σ 배수, 없으면 고정 비율을 쓴다.
+- 로그인한 사용자의 코인 보유만 읽는다.
+- 수익률과 평균 매수가로 상태를 정한다. 최근 가격 변동 폭을 알면 그 폭을 기준으로, 모르면 정해진 비율로 가격을 계산한다.
 
 ### 2. Empty / Error
 
@@ -54,10 +54,11 @@ GET /api/profit-plan
 
 ### 3. 검증
 
-- 주문 실행 side effect가 없다.
+- 아무것도 주문하지 않는다.
 
 ## Changelog
 
+- 구현: `assetType: crypto`, 변동성은 σ 배수
 - **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
   - 이전 구현 위치: `salt-server/src/modules/profit-plan/**`
 - **2026-10-29**: 전수 조사 — 구현 위치는 `src/modules/profit-plan/**` 가 아니라 `src/coach/application/ListProfitPlans.ts`(DDD 이관)

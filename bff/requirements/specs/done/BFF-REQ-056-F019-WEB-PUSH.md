@@ -14,7 +14,7 @@ source: "`SRV-REQ-062` 짝 — F019 순서 4"
 
 ## Summary
 
-웹 푸시 경로 셋(`/api/app/me/push`: 설정 · 이 기기 구독 넣기 · 빼기)을 정의한다.
+웹 푸시 설정을 읽고, 이 기기의 알림 구독을 켜고 끄는 API를 정의한다.
 
 ## API Specs
 
@@ -32,7 +32,7 @@ GET /api/app/me/push
 PUT /api/app/me/push/subscription
 ```
 
-- 브라우저 `toJSON()`에서 `endpoint` · `keys.p256dh` · `keys.auth`만 넘긴다. 값 판정은 서버(400 그대로). 204.
+- 브라우저가 준 구독 정보에서 `endpoint` · `keys.p256dh` · `keys.auth`만 넘긴다. 값 판정은 서버(400 그대로). 204.
 
 ### 구독 빼기 (FR-3)
 
@@ -46,9 +46,10 @@ DELETE /api/app/me/push/subscription
 
 ### 1. 요청 조건
 
-- 라우팅 표(`config/server-routes.json`)는 그대로다. `/notifications` 줄이 `/notifications/push/*`를 platform으로 보낸다.
+- `/notifications/push/*`는 기존 알림 설정에 따라 Kotlin 서버로 간다. 새로 설정할 것은 없다.
 
 ## Changelog
 
+- 구현: `toPushConfig` · `config/server-routes.json`
 - **2026-12-03**: 새 스펙 형식으로 다시 씀
 - **2026-11-21**: 신규 · done(`feat/f019-s4-web-push`) — 시험 3(설정 경계 6 · 본문 고르기 · 경로 1:1) · 설치 Chrome → BFF → Kotlin → FCM 확인. 루트 `F019-s4-web-push-slice.md`

@@ -9,9 +9,9 @@ revised: 2026-12-03
 
 ## Summary
 
-AI Coach 화면 계약(`/api/app/ai-coach`)의 preview · detail · profile · feedback을 정의한다.
+AI 코치 화면이 쓰는 미리보기, 상세, 설정, 피드백 API를 정의한다.
 
-서버 판단 점수 `score`는 decision card에 그대로 전달한다. 주문 실행 · 주문 ID · 거래소 deep link · 자동매매 필드는 없다. 상세 · 해설 계약의 현재 기준은 `BFF-REQ-023` · `BFF-REQ-024`다.
+서버가 계산한 판단 점수(`score`)는 그대로 화면에 전달한다. 주문, 거래소로 바로 가는 링크, 자동매매 같은 값은 없다. 상세와 해설은 `BFF-REQ-023`, `BFF-REQ-024`가 지금 기준이다.
 
 ## API Specs
 
@@ -46,7 +46,7 @@ GET /api/app/ai-coach/detail?symbol=&mode=
 
 ### 1. 요청 조건
 
-- 모든 경로가 `authMiddleware` 뒤. 토큰을 서버에 전달한다.
+- 모두 로그인해야 하고, 받은 토큰을 서버에 그대로 전달한다.
 
 ### 2. 서버 호출
 

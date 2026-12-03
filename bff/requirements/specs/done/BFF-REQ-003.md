@@ -9,7 +9,7 @@ revised: 2026-12-03
 
 ## Summary
 
-서버 행동 분석을 코치 카드와 추천 규칙으로 바꾸는 `/api/app/behavior-coach`를 정의한다.
+서버의 행동 분석 결과를 화면의 코치 카드와 추천 규칙으로 바꿔 주는 API를 정의한다.
 
 ## API Specs
 
@@ -28,7 +28,7 @@ GET /api/app/behavior-coach
 
 ### 1. 요청 조건
 
-- 토큰을 서버 `/behavior-coach`에 전달한다. controller는 service 호출과 envelope만.
+- 받은 토큰으로 서버 `/behavior-coach`를 호출한다.
 
 ### 2. 응답 → 화면 매핑
 

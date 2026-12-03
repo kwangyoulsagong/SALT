@@ -9,15 +9,15 @@ revised: 2026-12-03
 
 ## Summary
 
-AI Coach(`/api/ai-coach`)의 점수 기반 판단 · 프로필 · 피드백 · 생성 REST 계약을 정의한다.
+AI 코치의 판단 점수, 투자 성향 설정, 피드백, 추천 생성 API를 정의한다.
 
-점수는 서버가 계산해 BFF와 프론트로 보낸다. 주문 실행 객체 · 주문 상태 · 주문 ID는 만들지 않는다. 구현은 `salt-server/src/coach/**`이고, 인증 · 요청 제한 기준은 `SRV-REQ-025`다.
+점수는 서버가 계산해 BFF와 프론트에 보낸다. 주문은 만들지 않는다. 인증과 요청 제한은 `SRV-REQ-025`를 따른다.
 
 ## API Specs
 
 ### 최신 추천 · 종목 코치
 
-- `symbol` · `mode` · `preview` 중 하나라도 있으면 종목 코치(점수 · 판단), 없으면 저장된 최신 추천을 준다.
+- `symbol`, `mode`, `preview` 중 하나라도 있으면 그 종목의 점수와 판단을 준다. 아무것도 없으면 저장해 둔 최신 추천을 준다.
 
 ```
 GET /api/ai-coach
@@ -42,7 +42,7 @@ GET /api/ai-coach
 
 ### 추천 생성
 
-- 생성을 접수한다. 후보마다 점수를 매겨 정렬하고, 저장 payload에 `recommendation.score` · `candidates[].score` · `debug.topCandidateFactors[]`를 담는다.
+- 추천 생성을 접수한다. 후보마다 점수를 매겨 순서를 정하고, 저장하는 내용에 `recommendation.score` · `candidates[].score` · `debug.topCandidateFactors[]`를 담는다.
 
 ```
 POST /api/ai-coach/generate
@@ -86,7 +86,7 @@ PATCH /api/ai-coach/profile
 
 ### 피드백
 
-- `InvestmentInsight`로 기록만 한다. 주문은 실행하지 않는다.
+- 피드백은 기록만 한다. 주문은 실행하지 않는다.
 
 ```
 POST /api/ai-coach/feedback
@@ -111,9 +111,9 @@ POST /api/ai-coach/feedback
 
 ### 1. 요청 조건
 
-- 위 경로는 모두 `authMiddleware` 뒤에 있다.
-- 요청은 Zod schema로 검증한다.
-- 해설은 `GET /api/ai-coach/explanation` · `GET /api/ai-coach/explanation/history`를 쓴다.
+- 모두 로그인해야 쓸 수 있다.
+- 요청 값의 형식을 검사한다.
+- 해설은 `GET /api/ai-coach/explanation`과 `GET /api/ai-coach/explanation/history`에서 받는다.
 
 ### 2. Empty / Error
 
@@ -124,11 +124,12 @@ POST /api/ai-coach/feedback
 
 ### 3. 검증
 
-- 점수는 recommendation · candidates · decision 응답에서 추적할 수 있다.
-- 주문 실행 객체 · 주문 상태 · 주문 ID를 만들지 않는다.
+- 추천, 후보, 판단 응답 모두에서 점수를 확인할 수 있다.
+- 주문 번호나 주문 상태를 만들지 않는다.
 
 ## Changelog
 
+- 구현: `salt-server/src/coach/**`, `authMiddleware`, Zod
 - **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
   - 이전: `POST /api/ai-coach/explain`은 인증 없는 prototype endpoint로 Gemini 해설을 만들고 auth · rate-limit TODO를 남겼다. 점수 계산은 `AICoachScoreEngine`
   - 이전 구현 위치: `salt-server/src/modules/investment-insight/ai-coach/**`, `salt-server/src/modules/investment-insight/ai-investment-coach.service.ts`

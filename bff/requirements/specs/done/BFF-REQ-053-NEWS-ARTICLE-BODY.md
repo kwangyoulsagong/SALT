@@ -13,7 +13,7 @@ source: salt-server/requirements/specs/done/SRV-REQ-054-NEWS-ARTICLE-BODY.md
 
 ## Summary
 
-코인 · 국내 기사 본문을 한 뷰모델로 주는 경로를 정의한다.
+코인 기사와 국내 기사의 본문을 같은 모양으로 주는 API를 정의한다.
 
 숫자 계산은 없고 문단을 그대로 전달한다.
 
@@ -43,8 +43,8 @@ GET /api/app/market/kr/:code/news/:serial/body
 
 ### 1. 요청 조건
 
-- 두 경로가 `app-article-body.service`와 `toArticleBodyVM`을 같이 쓴다.
-- 예산 **20초**(첫 조회 = 서버 검색 4s, 못 찾으면 한 번 더 4s + 페이지 8s = 최악 16s). 캐시 0(서버가 캐시) · 재시도 0(서버가 실패를 캐시). (FR-2)
+- 두 API는 같은 방식으로 응답을 만든다.
+- 최대 **20초**까지 기다린다. 서버가 검색에 4초, 못 찾으면 한 번 더 4초, 기사 페이지에 8초를 써서 가장 오래 걸리면 16초다. 결과와 실패를 서버가 저장하므로 BFF는 따로 저장하거나 다시 시도하지 않는다. (FR-2)
 
 ### 2. Empty / Error (FR-3)
 
@@ -57,10 +57,11 @@ GET /api/app/market/kr/:code/news/:serial/body
 
 ### 3. 검증
 
-- `services/__tests__/article-body.test.ts`. 실서버: 코인 · 국내 문단, 비로그인 401, 형식 400, 없는 기사 404.
+- 실제 서버에서 코인과 국내 본문, 로그인 안 함 401, 형식 오류 400, 없는 기사 404를 확인했다.
 
 ## Changelog
 
+- 구현: `app-article-body.service` · `toArticleBodyVM`, 시험 `services/__tests__/article-body.test.ts`
 - **2026-12-03**: 새 스펙 형식으로 다시 씀
 - **2026-11-10**: F018(`ADR-011`, `requirements/specs/done/F018-public-market-guest-slice.md`) — `bff/src/services/app-article-body.service.ts` 의 "국내 소유자 전용" 주석 · Swagger 정정
 - **2026-11-09**: 확인 2회차 — 예산 15 → 20초(두 번째 검색 뒤 첫 조회가 잘림) · 원문 주소 http(s) 만

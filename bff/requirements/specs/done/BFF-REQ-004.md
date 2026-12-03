@@ -9,7 +9,7 @@ revised: 2026-12-03
 
 ## Summary
 
-서버 profit plan을 보유 종목별 카드로 바꾸는 `/api/app/profit-plan`을 정의한다.
+서버의 익절·손절 계획을 보유 종목별 카드로 바꿔 주는 API를 정의한다.
 
 주문 실행 필드는 없다.
 
