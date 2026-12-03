@@ -4,7 +4,12 @@ import { resolve } from "node:path";
 import { describe, it } from "node:test";
 
 import { toInvestCard } from "../home-card.viewmodel";
-import { toPlanSettingsViewModel, toWeeklyPlanViewModel } from "../plan.viewmodel";
+import {
+  toCompleteWeeklyPlanViewModel,
+  toMonthlySummaryViewModel,
+  toPlanSettingsViewModel,
+  toWeeklyPlanViewModel,
+} from "../plan.viewmodel";
 
 /** 실 DB 응답(2026-11-19 · 지금 예측 — 둘 다 관문 실패 → 정액)과 같은 모양 */
 const item = (over: Record<string, unknown> = {}) => ({
@@ -132,6 +137,28 @@ describe("설정 뷰모델 — 밴드는 읽기 전용", () => {
     assert.equal(vm.bands[0].editable, false);
     assert.equal(vm.bands[0].reasonCode, "hit_rate_on_default_band");
     assert.deepEqual(vm.limits, { minKrw: 10_000, maxKrw: 100_000_000, unitKrw: 1_000 });
+  });
+});
+
+describe("모르는 금액은 0 이 아니라 null(BFF-REQ-151)", () => {
+  it("연속 기록 누적 · 월 요약 실행 · 계획 · 완료 누적 — 서버가 주지 않으면 null, 0 을 주면 0", () => {
+    assert.equal(toWeeklyPlanViewModel({ weekOf: "2026-11-16", items: [], streak: { weeks: 2 } }).streak.cumulativeKrw, null);
+    assert.equal(toWeeklyPlanViewModel({ weekOf: "2026-11-16", items: [] }).streak.cumulativeKrw, null);
+    assert.equal(toWeeklyPlanViewModel({ weekOf: "2026-11-16", items: [], streak: { weeks: 0, cumulativeKrw: 0 } }).streak.cumulativeKrw, 0);
+    const missing = toMonthlySummaryViewModel({ month: "2026-11", progressPct: null });
+    assert.equal(missing.executedKrw, null);
+    assert.equal(missing.plannedKrw, null);
+    const zero = toMonthlySummaryViewModel({ month: "2026-11", executedKrw: 0, plannedKrw: 0, progressPct: null });
+    assert.equal(zero.executedKrw, 0);
+    assert.equal(zero.plannedKrw, 0);
+    assert.equal(toCompleteWeeklyPlanViewModel({ weekOf: "2026-11-16", streakWeeks: 1 }).cumulativeKrw, null);
+    assert.equal(toCompleteWeeklyPlanViewModel({ weekOf: "2026-11-16", streakWeeks: 1, cumulativeKrw: 0 }).cumulativeKrw, 0);
+  });
+  it("적립 한도는 하한 · 상한 · 단위 셋이 다 있어야 쓰고, 하나라도 비면 null", () => {
+    assert.equal(toPlanSettingsViewModel({ configured: false }).limits, null);
+    assert.equal(toPlanSettingsViewModel({ limits: { minKrw: 10_000, maxKrw: 100_000_000 } }).limits, null);
+    assert.equal(toPlanSettingsViewModel({ limits: { minKrw: 10_000, maxKrw: "1", unitKrw: 1_000 } }).limits, null);
+    assert.deepEqual(toPlanSettingsViewModel({ limits: { minKrw: 0, maxKrw: 1, unitKrw: 1 } }).limits, { minKrw: 0, maxKrw: 1, unitKrw: 1 });
   });
 });
 

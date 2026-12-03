@@ -213,6 +213,18 @@ describe("연승 · 연패 · 시간대 (슬라이스 7, BFF-REQ-038 FR-13)", ()
     assert.equal(toTradeTimingView({ bands: [] }), null);
   });
 
+  it("순손익 — 0건 칸은 정의상 0, 거래가 있는데 서버가 주지 않으면 null(BFF-REQ-151)", () => {
+    const view = toTradeTimingView({
+      bands: null,
+      weekdays: [{ key: "mon", count: 2, winRate: 0.5, avgReturn: 0.01, status: "insufficient_sample" }],
+      timedCount: 0,
+      untimedCount: 2,
+    });
+    assert.equal(view?.weekdays[0].netPnlKrw, null);
+    assert.equal(view?.weekdays[1].netPnlKrw, 0);
+    assert.equal(view?.weekdays[1].count, 0);
+  });
+
   it("미러에 실리고, 서버가 아직 안 주면 null — 미러 전체는 산다", () => {
     const view = toBehaviorMirrorViewModel(mirror({ streak: streak(), timing: { bands: null, weekdays: [], timedCount: 0, untimedCount: 0 } }));
     assert.equal(view.streak?.longestWin, 5);

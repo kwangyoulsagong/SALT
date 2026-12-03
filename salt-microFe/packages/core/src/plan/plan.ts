@@ -96,7 +96,8 @@ export interface WeeklyPlanVM {
   items: WeeklyPlanItemVM[];
   /** 없거나 오래되면 null — 금액은 그대로 유효하다 */
   kimchiPremium: { premiumPct: number; costKrwOnPlan: number | null; level: KimchiLevel; asOf: string } | null;
-  streak: { weeks: number; cumulativeKrw: number; skippedLast12: number; plannedLast12: number };
+  /** 누적 금액은 서버가 주지 않으면 `null` — 화면은 `-`(BFF-REQ-151) */
+  streak: { weeks: number; cumulativeKrw: number | null; skippedLast12: number; plannedLast12: number };
   degraded: boolean;
   degradedReasons: string[];
 }
@@ -119,14 +120,16 @@ export interface PlanSettingsVM {
     reasonCode: "hit_rate_on_default_band";
   }>;
   /** 월 적립액 하한 · 상한 · 단위 — 서버 설정값(화면에 숫자를 두지 않는다) */
-  limits: { minKrw: number; maxKrw: number; unitKrw: number };
+  /** 셋 중 하나라도 서버가 주지 않으면 `null` — 화면은 저장을 막는다. `0` 이면 아무 금액이나 통과한다(BFF-REQ-151) */
+  limits: { minKrw: number; maxKrw: number; unitKrw: number } | null;
 }
 
 export interface MonthlySummaryVM {
   /** YYYY-MM(KST) */
   month: string;
-  executedKrw: number;
-  plannedKrw: number;
+  /** 서버가 주지 않으면 `null` — 화면은 `-`(BFF-REQ-151) */
+  executedKrw: number | null;
+  plannedKrw: number | null;
   monthlyBaseKrw: number | null;
   /** 계획 0 이면 null */
   progressPct: number | null;
@@ -144,7 +147,7 @@ export interface CompleteWeeklyPlanInput {
 export interface CompleteWeeklyPlanVM {
   weekOf: string;
   streakWeeks: number;
-  cumulativeKrw: number;
+  cumulativeKrw: number | null;
 }
 
 /** 서버 거부 코드 — 문구는 화면이 고른다 */

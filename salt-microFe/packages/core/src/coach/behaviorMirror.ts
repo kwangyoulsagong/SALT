@@ -147,7 +147,8 @@ export interface TimingBucketView<K extends string> {
   count: number;
   winRate: number | null;
   avgReturn: number | null;
-  netPnlKrw: number;
+  /** 0건이면 정의상 `0`. 거래가 있는데 서버가 주지 않으면 `null`(BFF-REQ-151) */
+  netPnlKrw: number | null;
   status: MirrorStatus;
 }
 

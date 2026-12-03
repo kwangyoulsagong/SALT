@@ -101,7 +101,8 @@ export interface WeeklyPlanVM {
   items: WeeklyPlanItemVM[];
   /** 없거나 오래되면 null — 금액은 그대로 유효하다 */
   kimchiPremium: { premiumPct: number; costKrwOnPlan: number | null; level: KimchiLevel; asOf: string } | null;
-  streak: { weeks: number; cumulativeKrw: number; skippedLast12: number; plannedLast12: number };
+  /** 누적 금액은 서버가 주지 않으면 `null` — 화면은 `-`(BFF-REQ-151) */
+  streak: { weeks: number; cumulativeKrw: number | null; skippedLast12: number; plannedLast12: number };
   degraded: boolean;
   degradedReasons: string[];
 }
@@ -124,14 +125,16 @@ export interface PlanSettingsVM {
     reasonCode: "hit_rate_on_default_band";
   }>;
   /** 월 적립액 하한 · 상한 · 단위 — 서버 설정값(화면에 숫자를 두지 않는다) */
-  limits: { minKrw: number; maxKrw: number; unitKrw: number };
+  /** 셋 중 하나라도 서버가 주지 않으면 `null` — 화면은 저장을 막는다. `0` 이면 아무 금액이나 통과한다(BFF-REQ-151) */
+  limits: { minKrw: number; maxKrw: number; unitKrw: number } | null;
 }
 
 export interface MonthlySummaryVM {
   /** YYYY-MM(KST) */
   month: string;
-  executedKrw: number;
-  plannedKrw: number;
+  /** 서버가 주지 않으면 `null` — 화면은 `-`(BFF-REQ-151) */
+  executedKrw: number | null;
+  plannedKrw: number | null;
   monthlyBaseKrw: number | null;
   /** 계획 0 이면 null */
   progressPct: number | null;
@@ -149,7 +152,7 @@ export interface CompleteWeeklyPlanInput {
 export interface CompleteWeeklyPlanVM {
   weekOf: string;
   streakWeeks: number;
-  cumulativeKrw: number;
+  cumulativeKrw: number | null;
 }
 
 /** 서버 거부 코드 — 문구는 화면이 고른다 */
@@ -290,8 +293,7 @@ export const toWeeklyPlanViewModel = (server: unknown, logos: ReadonlyMap<PlanAs
     kimchiPremium: toKimchi(s.kimchiPremium),
     streak: {
       weeks: num(streak.weeks) ?? 0,
-      // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
-      cumulativeKrw: num(streak.cumulativeKrw) ?? 0,
+      cumulativeKrw: num(streak.cumulativeKrw),
       skippedLast12: num(streak.skippedLast12) ?? 0,
       plannedLast12: num(streak.plannedLast12) ?? 0,
     },
@@ -300,13 +302,21 @@ export const toWeeklyPlanViewModel = (server: unknown, logos: ReadonlyMap<PlanAs
   };
 };
 
+/** 월 적립액 하한 · 상한 · 단위 — 셋이 다 있어야 쓴다. 하나라도 비면 `null`(BFF-REQ-151) */
+const toLimits = (v: unknown): PlanSettingsVM["limits"] => {
+  if (!isObject(v)) return null;
+  const minKrw = num(v.minKrw);
+  const maxKrw = num(v.maxKrw);
+  const unitKrw = num(v.unitKrw);
+  return minKrw === null || maxKrw === null || unitKrw === null ? null : { minKrw, maxKrw, unitKrw };
+};
+
 /** `GET · PATCH /api/plan/settings` → 뷰모델. `editable` 은 리터럴 false — 서버가 다른 값을 줘도 입력 칸 근거가 되지 않는다 */
 export const toPlanSettingsViewModel = (server: unknown): PlanSettingsVM => {
   const s = isObject(server) ? server : {};
   const pending = isObject(s.pending) && num(s.pending.monthlyBaseKrw) !== null && str(s.pending.effectiveWeek) !== null
     ? { monthlyBaseKrw: s.pending.monthlyBaseKrw as number, effectiveWeek: s.pending.effectiveWeek as string }
     : null;
-  const limits = isObject(s.limits) ? s.limits : {};
   return {
     configured: s.configured === true,
     monthlyBaseKrw: num(s.monthlyBaseKrw),
@@ -328,8 +338,7 @@ export const toPlanSettingsViewModel = (server: unknown): PlanSettingsVM => {
         reasonCode: "hit_rate_on_default_band" as const,
       }];
     }),
-    // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
-    limits: { minKrw: num(limits.minKrw) ?? 0, maxKrw: num(limits.maxKrw) ?? 0, unitKrw: num(limits.unitKrw) ?? 0 },
+    limits: toLimits(s.limits),
   };
 };
 
@@ -337,10 +346,8 @@ export const toMonthlySummaryViewModel = (server: unknown): MonthlySummaryVM => 
   const s = isObject(server) ? server : {};
   return {
     month: str(s.month) ?? "",
-    // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
-    executedKrw: num(s.executedKrw) ?? 0,
-    // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
-    plannedKrw: num(s.plannedKrw) ?? 0,
+    executedKrw: num(s.executedKrw),
+    plannedKrw: num(s.plannedKrw),
     monthlyBaseKrw: num(s.monthlyBaseKrw),
     progressPct: num(s.progressPct),
     executedWeeks: num(s.executedWeeks) ?? 0,
@@ -351,6 +358,5 @@ export const toMonthlySummaryViewModel = (server: unknown): MonthlySummaryVM => 
 
 export const toCompleteWeeklyPlanViewModel = (server: unknown): CompleteWeeklyPlanVM => {
   const s = isObject(server) ? server : {};
-  // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
-  return { weekOf: str(s.weekOf) ?? "", streakWeeks: num(s.streakWeeks) ?? 0, cumulativeKrw: num(s.cumulativeKrw) ?? 0 };
+  return { weekOf: str(s.weekOf) ?? "", streakWeeks: num(s.streakWeeks) ?? 0, cumulativeKrw: num(s.cumulativeKrw) };
 };

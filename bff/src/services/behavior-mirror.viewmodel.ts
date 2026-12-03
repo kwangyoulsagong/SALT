@@ -208,7 +208,8 @@ export interface TimingBucketView<K extends string> {
   count: number;
   winRate: number | null;
   avgReturn: number | null;
-  netPnlKrw: number;
+  /** 0건이면 정의상 `0`. 거래가 있는데 서버가 주지 않으면 `null`(BFF-REQ-151) */
+  netPnlKrw: number | null;
   status: MirrorStatus;
 }
 
@@ -327,8 +328,8 @@ const toBuckets = <K extends string>(raw: unknown, keys: readonly K[]): Array<Ti
       count,
       winRate: num(row?.winRate),
       avgReturn: num(row?.avgReturn),
-      // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
-      netPnlKrw: num(row?.netPnlKrw) ?? 0,
+      // 거래가 0건인 칸의 순손익은 모르는 값이 아니라 정의상 0 이다
+      netPnlKrw: count === 0 ? 0 : num(row?.netPnlKrw),
       status: count === 0 ? "insufficient_data" : oneOf(row?.status, MIRROR_STATUSES) ?? "insufficient_data",
     };
   });

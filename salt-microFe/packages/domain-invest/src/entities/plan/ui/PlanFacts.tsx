@@ -1,6 +1,6 @@
 import { ProgressBar } from "@repo/ui/progressBar";
 
-import { signedPct, won } from "../lib/format";
+import { nullableWon, signedPct, won } from "../lib/format";
 import { PLAN_MESSAGES as M } from "../model/messages";
 import type { MonthlySummaryVM, WeeklyPlanVM } from "../model/types";
 import { amountLine, box, boxTitle, list, muted, progressRow } from "./plan.css";
@@ -29,7 +29,7 @@ export const KimchiNote = ({ kimchi }: { kimchi: WeeklyPlanVM["kimchiPremium"] }
 /** 연속 · 누적 · 미실행 — 수만(점수 · 등급 · 비난 0, FR-53 · 54) */
 export const StreakLine = ({ streak }: { streak: WeeklyPlanVM["streak"] }) => (
   <p className={muted}>
-    {M.streak.line(streak.weeks, won(streak.cumulativeKrw))}
+    {M.streak.line(streak.weeks, nullableWon(streak.cumulativeKrw))}
     {streak.plannedLast12 > 0 ? ` · ${M.streak.skipped(streak.skippedLast12, streak.plannedLast12)}` : null}
   </p>
 );
@@ -41,14 +41,14 @@ export const StreakLine = ({ streak }: { streak: WeeklyPlanVM["streak"] }) => (
 export const MonthlySummaryView = ({ summary }: { summary: MonthlySummaryVM }) => (
   <section className={box} aria-label={M.monthly.heading}>
     <h3 className={boxTitle}>{M.monthly.heading}</h3>
-    <p className={amountLine} aria-label={M.monthly.executedAria(won(summary.executedKrw))}>
-      {M.monthly.executed(won(summary.executedKrw))}
+    <p className={amountLine} aria-label={M.monthly.executedAria(nullableWon(summary.executedKrw))}>
+      {M.monthly.executed(nullableWon(summary.executedKrw))}
     </p>
     {summary.progressPct === null ? (
       <p className={muted}>{M.monthly.noPlan(summary.daysLeft)}</p>
     ) : (
       <div className={progressRow}>
-        <p className={muted}>{M.monthly.progress(won(summary.plannedKrw), summary.progressPct.toFixed(1), summary.daysLeft)}</p>
+        <p className={muted}>{M.monthly.progress(nullableWon(summary.plannedKrw), summary.progressPct.toFixed(1), summary.daysLeft)}</p>
         <ProgressBar value={summary.progressPct / 100} label={M.monthly.progressLabel} />
       </div>
     )}
