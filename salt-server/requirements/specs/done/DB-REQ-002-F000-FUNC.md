@@ -13,89 +13,71 @@ source: FEATURE-000, 글로벌 플랜 11절
 
 ## Summary
 
-DB-REQ-004 이후 모든 신규 모델이 따르는 **데이터 정책**(금액 타입 · 반올림 시점 · 멱등 키 · 시각 · JSON · 인덱스 · 보존)을 정의한다.
+새로 만드는 모든 모델이 따라야 하는 데이터 규칙을 정의한다.
 
-이 정책을 어기면 적립 배수 · 코치 금액 · 수량 목표 진행률이 조용히 틀린다. 상시 정책은 `performance-database.md` · `prisma-database.md`가 이어받았다(규칙이 주인).
+이 규칙을 어기면 적립 배수, 코치 금액, 수량 목표 진행률이 티 나지 않게 틀린다. 지금은 `performance-database.md`와 `prisma-database.md`가 이 규칙을 이어받았다.
 
 ## Data Definition
 
-### 금액과 수량
+### 금액과 수량 (FR-1~5)
 
-| 대상 | 정책 |
+| 종류 | 타입 |
 |---|---|
-| 신규 금액 컬럼 (FR-1) | `Decimal @db.Decimal(38, 10)`. 원화 · 달러 공통 |
-| 신규 수량 컬럼 (FR-2) | `Decimal @db.Decimal(38, 18)`. 크립토 소수 8자리 + 여유. `Goal.targetQuantity`도 `Decimal(38, 18)` |
-| 신규 비율 · 환율 컬럼 (FR-3) | `Decimal @db.Decimal(18, 8)` |
-| 기존 `Float` 컬럼 (FR-4) | `PortfolioTransaction.price/quantity/fee/totalAmount` · `PortfolioHolding.*`은 타입을 바꾸지 않고 계산 경로가 읽을 때 `Decimal`로 승격한다 |
-| 반올림 (FR-5) | 원 단위 정수, HALF_UP, **응답 직전 1회만**. DB에는 반올림하지 않은 값을 저장한다 |
+| 금액 | `Decimal(38, 10)` |
+| 수량 | `Decimal(38, 18)` (`Goal.targetQuantity` 포함) |
+| 비율, 환율 | `Decimal(18, 8)` |
 
-### 멱등과 중복 방지
+- 기존 `Float` 칼럼은 바꾸지 않고, 계산할 때 `Decimal`로 바꿔 읽는다.
+- 반올림은 응답 직전에 한 번만 원 단위로 한다. 저장할 때는 반올림하지 않는다.
 
-| 대상 | 정책 |
-|---|---|
-| 외부 유입 모델(지표 · 시세 · 뉴스) (FR-10) | `(source, sourceRef)` 또는 `(자연키, asOf)` 유니크 필수. 예: `IndicatorSnapshot` |
-| worker가 쓰는 모델 (FR-11) | upsert 가능. 같은 시간 버킷 재실행이 row를 늘리지 않는다 |
-| 기존 row (FR-12) | `sourceRef = null`은 유니크 위반이 아니다(Postgres NULL). 기존 데이터를 건드리지 않고 유니크를 추가한다 |
-| `sourceRef` 값 (FR-13) | 외부 시스템의 안정된 식별자만. 행 번호 · 순번을 섞지 않는다 |
+### 중복 막기 (FR-10~13)
 
-### 시각
+- 밖에서 들어오는 데이터(지표, 시세, 뉴스)는 중복을 막는 유일 키가 있어야 한다.
+- 주기 작업을 같은 시간대에 다시 돌려도 데이터가 늘지 않아야 한다.
+- 기존 데이터는 식별자를 비워 두면 유일 키에 걸리지 않는다.
+- 식별자는 바깥 시스템의 고정된 값만 쓴다. 행 번호를 섞지 않는다.
 
-| 대상 | 정책 |
-|---|---|
-| 모든 `DateTime` (FR-20) | UTC 저장 |
-| `weekOf` (FR-22) | **KST 월요일 00:00** 기준 날짜 |
-| 지표 `asOf` (FR-23) | 날짜(date) 단위. 하루 1회 수집 |
+### 시각 (FR-20 · FR-22 · FR-23)
 
-### JSON
+- 모든 시각은 UTC로 저장한다.
+- 주의 기준일은 한국 시간 월요일이다.
+- 지표 기준일은 날짜까지만 저장한다.
 
-| 항목 | 정책 |
-|---|---|
-| 용도 (FR-30) | 표시용 스냅샷 전용. 허용: `seriesJson` · `bandConfigJson` · `hitsJson` · `missesJson` · `scopesJson` · `cipherMeta` |
-| 조건 · 정렬 · 집계 값 (FR-31) | 별도 컬럼으로 승격. `InvestmentInsight.payload.kind` → `kind` 컬럼(`DB-REQ-017`). 신호 성과(`GetSignalPerformance.ts`)는 `coach_recommendation_snapshots`를 읽는다 |
-| 새 코드 (FR-32) | `payload` JSON 조건 쿼리를 추가하지 않는다 |
+### JSON (FR-30~32)
 
-### 인덱스
+- JSON 칼럼은 화면에 보여줄 값만 담는다(`seriesJson`, `bandConfigJson`, `hitsJson`, `missesJson`, `scopesJson`, `cipherMeta`).
+- 검색, 정렬, 합계에 쓰는 값은 따로 칼럼을 만든다.
 
-| 항목 | 정책 |
-|---|---|
-| 신규 모델 (FR-40) | 읽는 쿼리를 스펙에 적고 그 쿼리를 덮는 인덱스만. `EXPLAIN` 결과를 checklist에 첨부 |
-| 정렬 쿼리 (FR-41) | 정렬 컬럼을 인덱스 끝에(`@@index([userId, attributedPnl])` 형태) |
-| 시계열 (FR-42) | `(자연키, timeframe, timestamp)` 복합 인덱스(`PriceHistory` · `TechnicalIndicator` 패턴) |
+### 인덱스 (FR-40~42)
 
-### 보존과 삭제
+- 실제로 읽는 쿼리에 필요한 인덱스만 만들고, 실행 계획을 확인한다.
+- 정렬하는 칼럼은 인덱스 끝에 둔다.
+- 시간 순 데이터는 `(식별자, timeframe, timestamp)` 인덱스를 쓴다.
 
-| 항목 | 정책 |
-|---|---|
-| 원장 3종 (FR-50) | `PortfolioTransaction` · `PortfolioHolding` · `PriceHistory`는 어떤 마이그레이션에서도 row 손실 0. 전후 `count(*)` 비교 |
-| 화면 없는 모델 (FR-51) | 지우지 않는다(FEATURE-000 보류 판정) |
-| `onDelete` (FR-53) | 원장 · 스냅샷 계열 `Cascade`, 발급 이력(`InviteCode.usedByUserId`) `SetNull` |
-| 거래소 API 키 (FR-54) | 저장하지 않는다. `UpbitApiKey` 모델을 만들지 않는다 |
+### 보존과 삭제 (FR-50 · FR-51 · FR-53 · FR-54)
 
-### drop 안전 절차
+- 거래 기록, 보유 내역, 가격 이력은 어떤 마이그레이션에서도 한 건도 사라지면 안 된다.
+- 화면이 없다는 이유로 모델을 지우지 않는다.
+- 사용자를 지우면 원장과 기록은 함께 지우고, 초대 코드 사용 기록은 사용자만 비운다.
+- 거래소 API 키는 저장하지 않는다.
 
-| 항목 | 정책 |
-|---|---|
-| drop 전 (FR-60) | 코드 참조 0을 grep으로 확인하고 결과를 마이그레이션 커밋 메시지에 남긴다 |
-| 스냅샷 (FR-61) | `pg_dump -Fc` + 복원 테스트 1회. 경로를 커밋에 기록 |
-| 단위 (FR-62) | 마이그레이션 1개 = 목적 1개. drop과 add를 섞지 않는다. 이름 `20260909_<purpose>` |
+### 삭제할 때 (FR-60~62)
 
-### 폐기한 번호
+- 지우기 전에 코드에서 쓰는 곳이 없는지 검색하고, 백업을 만들어 복원해 본다.
+- 마이그레이션 하나에는 목적 하나만 담는다.
 
-| 번호 | 사유 |
-|---|---|
-| FR-6 · FR-21 · FR-52 | `ADR-002`(원장 · 청구서 · 세금 삭제). 반올림 설정 `TaxLawConfig` · 세금 기준일 예외 · `YearEndPriceSnapshot` |
+### 없앤 항목 (FR-6 · FR-21 · FR-52)
 
-### 관련
+- 세금 계산을 없애면서 함께 폐기했다(`ADR-002`).
 
-| 대상 | 내용 |
-|---|---|
-| 짝 | `DB-REQ-001`(스키마) · `DB-REQ-003`(마이그레이션) |
-| 적용 대상 | `DB-REQ-004` · `DB-REQ-013`~`DB-REQ-021` (`005`~`012`는 `ADR-002`로 삭제) |
-| 소비 | `SRV-REQ-027`(성능)이 FR-40~42의 인덱스 근거를 검증 |
-| 남은 질문 | 기존 `Float` 원장 컬럼의 `Decimal` 승격은 별도 REQ가 필요하다(`portfolio.service` · `profit-plan.service` · `behavior-coach.service` 영향) |
+### 관련 문서와 남은 질문
+
+- `DB-REQ-001`, `DB-REQ-003`, `DB-REQ-004`, `DB-REQ-013`~`DB-REQ-021`, `SRV-REQ-027`.
+- 기존 `Float` 칼럼 자체를 바꾸려면 별도 작업이 필요하다.
 
 ## Changelog
 
+- 구현: `upsertCreateKeys.test.ts` · `GetSignalPerformance.ts` · drop 전 `pg_dump -Fc`, 마이그레이션 이름 `20260909_<purpose>`
 - **2026-12-03**: 새 스펙 형식으로 다시 씀
   - 사라진 Trace · 수용 기준: 신규 `Float` 0건(`grep "Float" schema.prisma`) · `indicator-sync` 3회 실행에 row 1건 · 일요일 23:59 매수 귀속 주차 · 스키마에 키 모델 0건 · row count 감사
 - **2026-11-19**: 정리 · done — FR 대조(루트 `requirements/specs/done/WEB-perf-req-close-slice.md`, 브랜치 `feat/web-perf-close`)

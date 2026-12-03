@@ -12,9 +12,9 @@ revised: 2026-12-03
 
 ## Summary
 
-인증 표면 축소, 동면 경로 **410 Gone**, 차트 `period` 정정, 검색 · 추적 · 뉴스 계약을 정의한다.
+가입 방식 정리, 꺼 둔 API의 410 응답, 차트 기간 값 정정, 종목 검색·관심 종목·뉴스 API를 정의한다.
 
-초대 · 인증은 Kotlin `identity`, 알림은 Kotlin `notification`이 주인이다. 목표(`/api/goals`)는 Express에서 삭제했다(404, BFF 410).
+지금 초대와 로그인은 Kotlin `identity`가, 알림은 Kotlin `notification`이 맡는다. 목표 API(`/api/goals`)는 이 서버에서 지워 404를 주고, BFF는 410을 준다.
 
 ## API Specs
 
@@ -46,7 +46,7 @@ GET  /api/auth/invite/check?code=
 
 ### 동면 → 410 (FR-7 · FR-8)
 
-`shared/presentation/goneMiddleware` `DORMANT_PATHS` 8경로(`/api/missions*` · `/api/users/points/*` · `/api/users/achievements` · `/api/feed*` · `/api/dashboard*` · `/api/users/dashboard` · `/api/investment-insight/ranking*`(실제 `/top`)). 살아 있는 라우터보다 먼저 마운트하고 1회 로그를 남긴다. 바디 `{ code: 'ENDPOINT_DORMANT', revivable: true }`. `/api/users/profile` · `/investment-insight/insights`는 살아 있다.
+꺼 둔 8개 경로(`/api/missions*` · `/api/users/points/*` · `/api/users/achievements` · `/api/feed*` · `/api/dashboard*` · `/api/users/dashboard` · `/api/investment-insight/ranking*`(실제 `/top`)). 처음 한 번만 로그를 남긴다. 응답 본문은 `{ code: 'ENDPOINT_DORMANT', revivable: true }`. `/api/users/profile` · `/investment-insight/insights`는 살아 있다.
 
 ### 종목 검색 (FR-30)
 
@@ -124,6 +124,7 @@ GET /api/investment/search
 
 ## Changelog
 
+- 구현: 410 경로는 `shared/presentation/goneMiddleware` `DORMANT_PATHS`, 살아 있는 라우터보다 먼저 마운트
 - **2026-12-03**: 새 스펙 형식으로 다시 씀
 - **2026-11-12**: S3b — 초대 규칙을 Kotlin identity 로 이전(`InviteAcceptanceSpec` 8), Express `auth` 삭제
 - **2026-11-10**: F018(`ADR-011`) — 게스트 토큰(`auth/domain/errors.ts` · `auth.controller.ts`). 게스트는 사람 경로 401. `F018-public-market-guest-slice.md`

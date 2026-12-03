@@ -13,9 +13,9 @@ source: pm/requirements/specs/to-do/FEATURE-003-valuation-band-accumulation.md
 
 ## Summary
 
-"이번 주 얼마 넣을지" 한 숫자를 만드는 데이터를 정의한다.
+"이번 주에 얼마 넣을지"를 계산하는 데 필요한 데이터를 정의한다.
 
-지표 · 밴드 · 성적 · 실패 사례는 예측 표 `forecast.accumulation_band`, 사람 데이터는 `plan_settings` · `weekly_plan_executions` 두 표다. 사람 표의 DDL 주인은 Kotlin `portfolio`(Flyway)다.
+지표, 밴드, 성적, 실패 사례는 예측 표(`forecast.accumulation_band`)에 있고, 사용자 데이터는 `plan_settings`와 `weekly_plan_executions` 두 표에 있다. 두 표의 구조는 Kotlin `portfolio` 서비스가 관리한다.
 
 ## Data Definition
 

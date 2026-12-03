@@ -11,89 +11,67 @@ revised: 2026-12-03
 
 ## Summary
 
-`src/modules/{domain}/{routes,controller,service,dto}`를 **Bounded Context 우선 DDD 4층**으로 바꾸는 구조를 정의한다.
+서버 코드를 기술 종류별 묶음에서 업무 영역별 묶음으로 바꾸는 구조를 정의한다.
 
-컨텍스트 이름은 프론트 FSD 슬라이스와 같게 하고, 레이어 위반은 쓰기 시점에 훅이 막는다. 컨텍스트 목록은 `server-architecture.md` §2 레지스트리다.
+영역 이름은 프론트와 똑같이 맞추고, 정해 둔 의존 방향을 어기면 저장할 때 바로 막는다. 영역 목록은 `server-architecture.md`에 있다.
 
 ## Requirements
 
-### 컨텍스트 구성
+### 폴더 구조 (FR-1~5)
 
-| ID | 요구사항 |
-|---|---|
-| FR-1 | `src/{context}/{domain,application,infrastructure,presentation}` |
-| FR-2 | `src/shared/{domain,infrastructure,presentation,config,lib}` (`src/config` · `src/middleware` · `src/utils` 이관) |
-| FR-3 | 조합 컨텍스트는 Aggregate 없이 `application`(+`presentation`)만. `homebriefing`은 F006 `SRV-REQ-029`로 넘겼고 `onboarding`은 은퇴 |
-| FR-4 | 밖으로 열리는 것은 `{context}/application/api/index.ts`뿐 |
-| FR-5 | `src/workers`는 스케줄과 락만. 유스케이스를 부른다 |
+- 영역마다 `domain`, `application`, `infrastructure`, `presentation` 네 층을 둔다.
+- 모든 영역이 같이 쓰는 것은 `shared`에 둔다.
+- 여러 영역을 묶기만 하는 영역은 `application`과 `presentation`만 둔다.
+- 다른 영역은 `application/api`에 공개한 것만 쓸 수 있다.
+- 주기 작업은 실행 시점과 중복 방지만 맡고, 일은 `application`에 시킨다.
 
-### 레이어 규칙 강제
+### 의존 규칙 (FR-10~13)
 
-| ID | 요구사항 |
-|---|---|
-| FR-10 | `.claude/hooks/layer-check.mjs`가 Edit/Write 직전 exit 2로 차단. 규칙 표 `layer-rules.cjs` |
-| FR-11 | 차단: `domain` → 상위 · 타 컨텍스트 · `@prisma/client` · `express` · `zod`, `application` → `infrastructure`, `presentation` → `infrastructure` · 타 컨텍스트, `shared` → 컨텍스트, 컨텍스트 → 타 컨텍스트(`application/api` 제외) |
-| FR-12 | ESLint(`eslint.config.mjs`)는 `layer-rules.cjs`의 `checkImport`를 부르는 커스텀 규칙. 판정은 한 곳 |
-| FR-13 | 레지스트리에 없는 컨텍스트 디렉터리 생성 차단 |
+- `domain`은 다른 층, 다른 영역, DB·웹·검증 라이브러리를 몰라야 한다.
+- `application`과 `presentation`은 `infrastructure`를 직접 쓰지 않는다.
+- `shared`는 특정 영역을 몰라야 한다.
+- 목록에 없는 영역 폴더는 만들 수 없다.
+- 편집기 훅과 린트가 같은 규칙표 하나를 쓴다.
 
-### Shared Kernel
+### 공통 타입 (FR-20~24)
 
-| ID | 요구사항 |
-|---|---|
-| FR-20 | `Money`: `Decimal` 기반 · 통화 태그 · `plus` / `times`. `toKrwInteger()`는 응답 직전 1회 |
-| FR-21 | `Quantity`(8자리) · `UserId` · `Symbol`(대문자) · `AssetType` · `KstDate` |
-| FR-22 | `DomainError` + `ErrorKind`(`NOT_FOUND` · `CONFLICT` · `INVALID` · `BLOCKED` · `FORBIDDEN` 등, 이후 추가는 `ddd-shared.md`). 선택 `details`는 응답 본문 최상위 |
-| FR-23 | `Degraded`(이유 코드 배열) |
-| FR-24 | `shared/infrastructure`: Prisma 단일 인스턴스 · HTTP 팩토리 · 인프로세스 이벤트 버스 · cron |
+- 금액은 `Money`로 다루고, 원 단위 반올림은 응답 직전에 한 번만 한다.
+- 수량, 사용자, 종목, 자산 종류, 한국 날짜도 전용 타입을 쓴다.
+- 업무 오류는 공통 오류 타입 하나로 만들고, HTTP 상태 변환은 한 곳에서 한다.
+- DB 연결, 외부 호출, 내부 이벤트, 예약 실행은 `shared`에 둔다.
 
-### 이관
+### 옮기는 순서 (FR-30~37)
 
-| ID | 요구사항 |
-|---|---|
-| FR-30 | `shared`를 먼저 세운다 |
-| FR-31 | 신규 컨텍스트(`ledger` · `invoice` · `tax` · `plan` · `indicator` · `fx` · `device`)는 각 기능 REQ가 만든다 |
-| FR-32 | `coach`로 통합: `investment-insight/ai-coach` + `signal-performance` + `profit-plan` + `behavior-coach` + `trade-preflight` + `behavior-analysis` |
-| FR-32a | 선행: `portfolio` · `market` · `news`의 `application/api` |
-| FR-32b | 선행: 손절 · 익절, 손익비 · 비중, 점수 엔진의 특성화 테스트 |
-| FR-33 | 이어 `portfolio` · `market` · `auth` · `goal` · `news` · `notification`. 남은 `modules/goals` · `investment-insight` · `user` 이관은 `SRV-REQ-007` FR-15 |
-| FR-34 | 동면 모듈(`mission` · `feed` · `dashboard` · `insight-ranking`)은 옮기지 않고 route만 끈다 |
-| FR-35 | HTTP 경로 유지: `/api/investment` · `/api/portfolio` · `/api/ai-coach` · `/api/profit-plan` · `/api/signal-performance` · `/api/trade-preflight` · `/api/behavior-coach`. 변경은 BFF 계약과 함께, 프론트 먼저 |
-| FR-36 · FR-37 | 컨텍스트 단위 커밋. 옛 경로 re-export 껍데기는 완성 후 삭제 |
+- `shared`를 먼저 만든다. 새 영역은 각 기능 작업에서 만든다.
+- 코치 영역은 보유, 시세, 뉴스의 공개 API와 계산 테스트를 먼저 만든 뒤 합친다.
+- 남은 목표, 투자 인사이트, 사용자 코드는 `SRV-REQ-007` FR-15가 맡는다.
+- 꺼 둔 기능은 옮기지 않고 연결만 끊는다.
+- 옮기는 동안 기존 API 주소는 그대로 동작해야 한다. 바꿀 때는 프론트가 먼저다.
+- 영역 하나씩 커밋하고, 임시로 둔 연결 파일은 끝나면 지운다.
 
-### 유스케이스
+### 유스케이스 (FR-40~44)
 
-| ID | 요구사항 |
-|---|---|
-| FR-40 · FR-41 | `application`은 동사 이름(`RecalculateHoldings` · `GetPositionSummary` · `RecordTransaction`). God 서비스를 쪼갠다 |
-| FR-42 | `prisma.$transaction`은 `application`만. 외부 I/O를 트랜잭션에 넣지 않는다 |
-| FR-43 | 조회는 `domain`의 `*Projection` Port. 목록 · 집계에 Aggregate를 로드하지 않는다 |
-| FR-44 | `payload` JSON 조건 쿼리 신규 0. `InvestmentInsight.kind` 컬럼 승격(`DB-REQ-017`) |
+- 서비스 이름은 동사로 시작하고, 하나가 한 가지 일만 한다.
+- 트랜잭션은 `application`에서만 열고, 그 안에서 외부를 호출하지 않는다.
+- 목록과 합계는 조회 전용으로 읽는다.
+- JSON 안의 값으로 검색하지 않는다.
 
-### 비기능
+### 옮기면서 지킬 것
 
-| 항목 | 기준 |
-|---|---|
-| 동작 동일성 | 순수 계산 특성화 테스트(DB가 비어 있어 스냅샷은 검증이 안 됨) |
-| 성능 | 이관 전후 `performance-server.md` 예산 측정 |
-| 빌드 · 데이터 | 커밋마다 `npm run build`. 스키마 변경 없음(`DB-REQ-*` 몫) |
+- 계산 결과가 바뀌지 않는지 테스트로 확인한다. 데이터가 비어 있어서 응답을 비교하는 방식은 쓸 수 없었다.
+- 성능이 나빠지지 않았는지 전후를 재고, 커밋마다 빌드가 통과해야 한다.
+- DB 구조는 바꾸지 않는다.
 
-### 검증
+### 이 구조를 고른 이유
 
-- 위반 6종이 exit 2(케이스 6개). `grep -rn "@prisma/client" src/*/domain` = 0, `express|zod`도 0, `application` → `infrastructure` import 0
-- `toKrwInteger()`는 `presentation`에서만, `prisma.$transaction`은 `application`에서만
-- 최상위에 컨텍스트와 `shared`만(동면 `modules/` 예외)은 `SRV-REQ-007` FR-15까지 미충족
-
-### 선택한 구조
-
-| 후보 | 버린 / 고른 이유 |
-|---|---|
-| A 현재 유지 | God 서비스 · 경계 · 트랜잭션 · JSON 조건 문제가 그대로 |
-| B 모듈 안 레이어 | 모듈 간 경계를 못 막아 순환이 생긴다 |
-| **C 컨텍스트 우선 DDD** | FSD와 이름 1:1 · `Money` 자리 · 조합 컨텍스트로 부분 실패 설계 |
-| D 전역 레이어 헥사고날 | 도메인이 레이어에 흩어지고 FSD와 이름 축이 안 맞는다 |
+- 새 계산 기능을 둘 자리가 영역으로 정해진다.
+- 금액 규칙을 담을 곳이 생긴다.
+- 프론트와 이름을 맞출 수 있다.
+- 전체를 층으로만 나누는 방식은 업무가 흩어지고, 모듈 안에서만 층을 나누는 방식은 모듈끼리 뒤엉키는 것을 막지 못한다.
 
 ## Changelog
 
+- 구현: `.claude/hooks/layer-check.mjs` · `layer-rules.cjs` · `eslint.config.mjs` · `application/api/index.ts` · 확인 grep(`@prisma/client` · `express|zod` · `application` → `infrastructure`) · `toKrwInteger()` 는 `presentation` 만
 - **2026-12-03**: 새 스펙 형식으로 다시 씀
   - 전환 이유: `src/modules` 18개 도메인의 God 서비스(`investment-insight/` 12파일), `profit-plan.service.ts` 의 `Float` 산술(`currentPrice * 0.94`), `behavior-coach` 의 직접 import, 트랜잭션 경계 없음, `payload.kind` JSON 필터
   - 당시 열린 질문: `Float` 원장 승격 시점(`DB-REQ-007`), `investment-insight` 분배, DI 방식, 조합 엔드포인트

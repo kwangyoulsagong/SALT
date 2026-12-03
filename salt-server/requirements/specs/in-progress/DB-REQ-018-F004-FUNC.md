@@ -12,112 +12,83 @@ revised: 2026-12-03
 
 ## Summary
 
-F004의 데이터 불변식(3종 게이트 · 피드백 유일성 · 쿨다운 · 값 범위 · 종목 판단)을 정의한다.
+AI 코치 추천에서 데이터가 항상 지켜야 하는 규칙을 정의한다.
 
-근거 · 적중률 · 실패사례 3종이 없으면 저장 추천을 렌더하지 않는다. 실패사례는 판단 · 추천 스냅샷 원장(`symbol_judgment_snapshots` · `coach_recommendation_snapshots`)에서 읽는다.
+근거, 과거 적중률, 실패 사례가 모두 있어야 추천을 보여준다. 실패 사례는 지난 판단과 추천을 기록해 둔 표(`symbol_judgment_snapshots`, `coach_recommendation_snapshots`)에서 읽는다.
 
 ## Data Definition
 
-### 불변식
+### 추천을 보여주는 조건 (FR-1~5)
 
-| ID | 불변식 | 지키는 장치 |
-|---|---|---|
-| INV-1 | 한 추천에 피드백 1건 | `@@unique([userId, insightId])` |
-| INV-2 | 피드백은 존재하는 insight를 참조 | FK + `onDelete: Cascade` |
-| INV-3 | `signalType`이 있으면 성적표를 찾을 수 있다 | 매핑 검증. 없으면 렌더하지 않음 |
-| INV-4 | 실패사례가 없으면 렌더하지 않는다 | 원장 조회 + 게이트 |
-| INV-5 | 5분 안에 두 번 재생성하지 않는다 | `CoachGenerationLog` + 쿨다운(`generationCooldown.ts`) |
-| INV-6 | `score` 0~100 | CHECK |
-| INV-7 | `action` 4종 | 서비스 검증 |
-| INV-8 | LLM 프롬프트 · 응답 미저장 | 컬럼 없음 |
-| INV-9 | 개별 미국 주식 신규 매수 추천 0 | 서비스 게이트 |
-| INV-10 | `confidence`가 응답 · 새 컬럼에 없다(D3) | 응답 매퍼 · 스키마 리뷰 |
-| INV-11 | 바이존 · 관찰 구간은 서버 계산, 수익률 · 목표가 없음(D2) | 응답 타입 · FR-63 |
-| INV-12 | 종목 판단 스냅샷은 (종목 · 모드 · 시간 버킷)당 1건 | `dedupeKey` 유니크 |
-| INV-13 | 게이지 표본 < 20이면 `lowSample` | 서비스 판정 |
-| INV-14 | 미보유 개별 주식에는 관찰 구간 없음(D12) | 서비스 게이트 |
-
-### 3종 게이트
-
-| 요소 | 출처 |
+| 필요한 것 | 어디서 오나 |
 |---|---|
-| 근거 | `InvestmentInsight.payload.reasons` + `topCandidateFactors` |
-| 적중률 · 실패사례 | 판단 · 추천 스냅샷 원장 채점(`SRV-REQ-024` FR-105 · FR-134 · FR-176, `GetCoachDetail.ts`) |
+| 근거 | 추천에 저장한 이유(`reasons`)와 주요 요인(`topCandidateFactors`) |
+| 적중률, 실패 사례 | 지난 기록을 채점한 결과(`SRV-REQ-024` FR-105, FR-134, FR-176) |
 
-| 항목 | 규칙 |
-|---|---|
-| FR-1 | `signalType`이 `null`이면 차단 |
-| FR-2 | `signalType` ↔ 성적표 매핑은 데이터로 관리 |
-| FR-3 | 표본 20 미만은 `insufficient_sample`(`SRV-REQ-024` FR-176) |
-| FR-4 | 성적표 데이터를 지우면 렌더되지 않는지 테스트 |
-| FR-5 | 차단은 오류가 아니다. `renderable: false` + `blockedReason` |
+- 신호 종류(`signalType`)가 없으면 성적을 찾을 수 없으므로 보여주지 않는다.
+- 신호 종류와 성적의 연결은 코드가 아니라 데이터로 관리한다.
+- 표본이 20건 미만이면 표본 부족(`insufficient_sample`)으로 본다.
+- 성적 데이터가 없을 때 카드가 안 보이는지 테스트한다.
+- 보여주지 않는 것은 오류가 아니다. `renderable: false`와 이유(`blockedReason`)를 돌려준다.
 
-### 피드백
+### 피드백 (FR-10~14)
 
-| 항목 | 규칙 |
-|---|---|
-| FR-10 · FR-11 | 같은 추천은 upsert 1행. insight 삭제 시 함께 삭제 |
-| FR-12 · FR-13 | `reasonCode` 4종 또는 `null`. `note` 500자 이하 |
-| FR-14 | 점수 엔진 반영은 미결정. 기록만 |
+- 추천 하나에 피드백은 하나다. 다시 남기면 덮어쓴다.
+- 추천을 지우면 피드백도 지운다.
+- 이유(`reasonCode`)는 정해진 4가지 중 하나이거나 비어 있다. 메모는 500자까지다.
+- 피드백을 점수에 반영할지는 정하지 않았다. 지금은 기록만 한다.
 
-### 쿨다운 (구현됨)
+### 다시 만들기 대기 시간 (FR-20~24)
 
-| 항목 | 규칙 |
-|---|---|
-| FR-20 · FR-23 | 5분, `CoachGenerationLog.requestedAt` 기준, 설정값 |
-| FR-21 · FR-22 | 실패 · 거부(`status: cooldown_rejected`)도 로그. 응답 429 / 202 |
-| FR-24 | 워커 생성(`source: worker`)은 대상 아님 |
+- 추천 다시 만들기는 5분에 한 번이다. 이 시간은 설정값이다.
+- 실패한 요청과 거절한 요청(`cooldown_rejected`)도 기록한다.
+- 서버가 주기적으로 만드는 것(`worker`)에는 적용하지 않는다.
 
-### 값 범위
+### 값의 범위 (FR-30~33)
 
-| 항목 | 규칙 |
-|---|---|
-| FR-30 | `score >= 0 AND score <= 100` CHECK |
-| FR-31 | `action`: `buy` · `sell` · `hold` · `rebalance`. 서비스 검증 |
-| FR-32 | `kind`: `recommendation` · `coach_feedback` · `behavior` · `risk` · `symbol_judgment`(`DB-REQ-017` FR-50) |
-| FR-33 | `score`는 확률이 아니다. 응답에 `scoreNote` |
+- 점수(`score`)는 0~100이다. 확률이 아니며 응답에 설명(`scoreNote`)을 함께 보낸다.
+- 행동(`action`)은 `buy`, `sell`, `hold`, `rebalance` 중 하나다.
+- 종류(`kind`)는 `recommendation`, `coach_feedback`, `behavior`, `risk`, `symbol_judgment` 중 하나다.
+- 신뢰도(`confidence`)는 새 코드에서 읽지도 쓰지도 않고 응답에도 넣지 않는다.
 
-### LLM 데이터
+### 저장하지 않는 것 (FR-40~43)
 
-| 항목 | 규칙 |
-|---|---|
-| FR-40 · FR-41 | 프롬프트 · 응답 원문 컬럼 없음. 해설 문장만 `payload.explanation.text` |
-| FR-42 | `CoachGenerationLog`에는 `llmSource`(`llm` / `rule`) · `durationMs`만 |
-| FR-43 | 프롬프트에 계좌 식별자 · 거래소 키를 넣지 않는다 |
+- AI에 보낸 지시문과 AI의 원래 답은 저장하지 않는다. 해설 문장만 저장한다.
+- 생성 기록에는 AI를 썼는지와 걸린 시간만 남긴다.
+- 지시문에 계좌 정보나 거래소 키를 넣지 않는다.
 
-### 추천 범위
+### 추천하지 않는 것 (FR-50~53)
 
-| 항목 | 규칙 |
-|---|---|
-| FR-50 | `assetType == us_stock` && `action == buy` && 미보유 && 개별 종목이면 거부 |
-| FR-51 · FR-52 | 판정 데이터: `InvestmentInsight.assetType` · `action` · `PortfolioHolding` · 지수/ETF 여부. 지수/ETF 분류가 `MarketAsset`에 없다 |
-| FR-53 | `kr_stock`은 저장 추천에서만 제외. 실시간 · 판단 · 구간은 F011이 붙였다(소유자 전용) |
+- 보유하지 않은 미국 개별 종목은 새로 사라고 추천하지 않는다.
+- 이 판정에는 자산 종류, 행동, 보유 여부, 지수/ETF인지가 필요하다. 지수/ETF를 가려낼 데이터는 아직 없다.
+- 국내 주식은 저장하는 추천에서만 뺀다. 실시간 시세, 판단, 가격 구간은 소유자에게 보여준다.
 
-### 종목 판단 · 바이존 · 게이지 (구현됨)
+### 종목 판단 (FR-60~62)
 
-| 항목 | 규칙 |
-|---|---|
-| FR-60 | `signalType` = `<mode>.<action>`(예: `scalp.review_short_opportunity`). 매핑은 데이터 시드(`DB-REQ-019` FR-20~24) |
-| FR-61 | 시간 버킷당 1행(`dedupeKey = symbol_judgment:<symbol>:<mode>:<시간 버킷>`). 별도 표로 구현 |
-| FR-62 | 신규 코드는 `InvestmentInsight.confidence`를 읽지도 쓰지도 않는다 |
-| FR-63 | 바이존은 요청 시 계산. 보유 = `profit-plan` 3단계, 미보유 = `PriceHistory` 종가 분포 하단 · 중앙 · 상단. 수익률 · 목표가 · 도달 시점 저장 0 |
-| FR-64 | 표본 부족이면 `zone.kind: unavailable` + `reasonCode`. 추정 0 |
-| FR-65 | `GaugeTrackRecord.sampleCount < 20`이면 `lowSample: true`. 숨기지 않는다 |
-| FR-66 | 30일 뒤 가격이 없는 최근 30일은 표본에서 제외 |
-| FR-67 | 미보유 개별 `us_stock`은 `reasonCode: out_of_scope`(D12) |
-| FR-68 | 보유 판정은 `PortfolioHolding`(`PortfolioTransaction` 집계, `ADR-002`) |
+- 신호 종류는 `<mode>.<action>` 모양이다. 예: `scalp.review_short_opportunity`.
+- 같은 종목, 같은 모드, 같은 시간대에는 판단 기록이 하나만 남는다.
 
-### 관련 · 남은 질문
+### 가격 구간 (FR-63 · FR-64 · FR-67 · FR-68)
 
-| 대상 | 내용 |
-|---|---|
-| 선행 | `DB-REQ-017`(스키마) · `DB-REQ-013` |
-| 구현 | `SRV-REQ-024` |
-| 질문 | 지수/ETF 분류를 컬럼으로 둘지 화이트리스트(`VOO` · `SPY` · `QQQ`)로 둘지 — FR-50 선결 |
-| 질문 | `signalType` 매핑(`DB-REQ-017`) · 피드백의 점수 반영(FR-14) |
+- 요청할 때 서버가 계산한다. 보유 중이면 익절·손절 3단계 가격, 아니면 지난 종가의 낮은 값, 중간값, 높은 값이다.
+- 수익률, 목표가, 도달 예상 시점은 만들지 않는다.
+- 데이터가 부족하면 구간을 만들지 않고 이유를 알려준다.
+- 보유하지 않은 미국 개별 종목에는 구간을 만들지 않는다.
+- 보유 여부는 거래 기록으로 계산한 보유 내역을 따른다.
+
+### 게이지 적중률 (FR-65 · FR-66)
+
+- 표본이 20건 미만이면 표본이 적다고 표시한다(`lowSample`). 숨기지 않는다.
+- 30일 뒤 가격이 아직 없는 최근 기록은 계산에서 뺀다.
+
+### 관련 문서와 남은 질문
+
+- 먼저 읽을 문서는 `DB-REQ-017`, `DB-REQ-013`이고, 구현은 `SRV-REQ-024`가 맡는다. 신호 종류 연결은 `DB-REQ-019` FR-20~24를 따른다.
+- 지수/ETF를 구분하는 칼럼을 둘지, 허용 목록(`VOO`, `SPY`, `QQQ`)을 둘지 정해야 한다.
 
 ## Changelog
 
+- 구현: `generationCooldown.ts` · `GetCoachDetail.ts` · `@@unique([userId, insightId])` · `score` CHECK · `DB-REQ-017` FR-50
 - **2026-12-03**: 새 스펙 형식으로 다시 씀
   - 이전: 실패사례 출처 `IndicatorTrackRecord.missesJson`, 적중률 `signal-performance` 계산(`InvestmentInsight` + `PriceHistory`), FR-2 · FR-4 는 `IndicatorTrackRecord.indicator` 기준. `kind` 4종
 - **2026-10-29**: 전수 조사 — 실패사례 출처는 원장(`src` 에 `IndicatorTrack*` 0건). FR-3 "표본 1건 + `lowSample`"(B18, `SRV-REQ-024` FR-32) 폐기. FR-20~24 · 60~66 구현 확인, to-do → in-progress
