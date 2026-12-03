@@ -8,4 +8,3 @@
 ## 2026-11-20 셸 포트 3100
 
 - 로컬 포트는 레지스트리 한 곳이 아니라 기본값 여섯 곳(레지스트리 · dev 스크립트 · ops 표 · Server Actions · BFF 웹소켓 origin · SITE_URL)에 흩어져 있었다 — 포트를 바꿀 땐 `grep 3000` 으로 런타임 기본값부터 센다
-- 2026-12-03 BFF 린트(BFF-REQ-150): WebSocket 비활성 연결 끊기 요청 처리 함수가 `return res.json(...)` 과 `next(error)` 를 섞어 쓰고 있었다. 린트가 다시 섞이지 않게 막는다

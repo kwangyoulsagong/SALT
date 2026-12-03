@@ -238,9 +238,3 @@ BFF 295 pass · build. 실검증은 새 코드 BFF 4011(기존 4001 은 watch �
 - 시험 — 키 목록에 `target` · 종류별 갈 곳 · 쪽 경계(552 통과)
 - 미충족: 없음
 - 근거: 루트 체크리스트 `requirements/reports/checklists/F006-alerts-screen.md`
-
-## 2026-12-03 BFF 린트(BFF-REQ-150)
-
-| 항목 | 결과 | 근거 |
-|---|---|---|
-| 검색 반환 정리 후 동작 그대로 | 충족 | `npm test` 645 · main BFF 와 나란히 응답 같음(`bff/requirements/reports/checklists/BFF-REQ-150.md`) |

@@ -49,4 +49,3 @@
 
 - 판단 · 실수는 루트 회고 `MONEY-S4a-portfolio-plan`
 - **Action**: 이 몫은 루트 회고 Action 표
-- 2026-12-03 BFF 린트(BFF-REQ-150): 코치 대화 요청 처리 함수가 `return res.json(...)` 과 `next(error)` 를 섞어 쓰고 있었다. 린트가 다시 섞이지 않게 막는다

@@ -147,7 +147,6 @@ source: pm/requirements/specs/in-progress/FEATURE-011-kr-stock-kis-failure-safet
 
 ## Changelog
 
-- **2026-12-03**: BFF 린트(BFF-REQ-150)로 국내 주식 요청 처리 함수의 반환을 한쪽으로 맞춤. 응답 · 상태 코드는 그대로
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-1~5 · FR-11 · FR-14 이 파일 · 상세 FR-12 · FR-29 · FR-30 BFF-REQ-080 · FR-27 · FR-28 BFF-REQ-081 · FR-6~10 BFF-REQ-082 · FR-13 · FR-15~26 BFF-REQ-083
 - **2026-11-20**: 등락 이름표를 전일 대비와 당일로 바로잡음

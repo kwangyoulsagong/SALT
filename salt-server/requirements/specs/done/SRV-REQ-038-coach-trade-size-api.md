@@ -96,7 +96,6 @@ source: pm/requirements/specs/in-progress/FEATURE-009-behavior-risk-budget-featu
 
 ## Changelog
 
-- **2026-12-03**: BFF 린트(BFF-REQ-150)로 BFF 거래 기록 · 계획 컨트롤러 요청 처리 함수의 반환을 한쪽으로 맞춤. 응답 · 상태 코드는 그대로
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-1~4, FR-8, FR-11, FR-12, FR-10(체크리스트). 국내 확장은 `SRV-REQ-040` FR-38, FR-44, FR-45
 - **2026-10-26**: 국내 주식 갭 시나리오와 매도 거래세 반영

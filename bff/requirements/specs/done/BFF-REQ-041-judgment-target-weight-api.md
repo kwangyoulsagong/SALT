@@ -84,7 +84,6 @@ source: requirements/reports/research/2026-09-27-ai-judgment-upgrade.md §4-3 6 
 
 ## Changelog
 
-- **2026-12-03**: BFF 린트(BFF-REQ-150)로 목표 비중 요청 처리 함수의 반환을 한쪽으로 맞춤. 응답 · 상태 코드는 그대로
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-1 · 2 · 4~7 이 파일 · FR-3 BFF-REQ-084
   - 첫 커밋 `d04bbd2` 메시지의 040은 `11e7a65`에서 041로 정정 (`BFF-REQ-040`은 F011)

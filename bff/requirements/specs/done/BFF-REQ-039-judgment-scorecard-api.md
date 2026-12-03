@@ -91,7 +91,6 @@ source: requirements/reports/research/2026-09-27-ai-judgment-upgrade.md §9-4 ·
 
 ## Changelog
 
-- **2026-12-03**: BFF 린트(BFF-REQ-150)로 판단 채점표 요청 처리 함수의 반환을 한쪽으로 맞춤. 응답 · 상태 코드는 그대로
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-5 · FR-8 이 파일 · FR-1~4 · FR-6 · FR-7 BFF-REQ-079
 - **2026-11-10**: F018 주석 정정(`ADR-011`)

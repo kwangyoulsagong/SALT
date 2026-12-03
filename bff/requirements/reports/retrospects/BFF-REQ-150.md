@@ -5,3 +5,4 @@
 - 금액 키 이름 패턴을 처음엔 `Total` · `Value` 까지 넣었다가 개수(`totalGoals` · `yearsTotal`)가 걸려 `Krw` · `Amount` · `Pnl` 로 좁혔다. 이름으로 세는 규칙은 오탐 표부터 본다
 - 임시 서버를 끌 때 넓은 이름 패턴(`pkill -f`)은 상시 BFF 까지 맞을 수 있다. 포트로 PID 를 찾아 하나만 끈다
 - **Action**: 금액 `0` 8곳은 `BFF-REQ-151`. 다른 영역에 쓰지 않는 예외 주석을 실패로 세는 설정(`reportUnusedDisableDirectives`)이 있는지 볼 만하다
+- 처음엔 done 검사를 통과하려고 반환만 맞춘 파일의 주인 REQ 16개에 같은 한 줄을 48곳 적었다. 검사를 끄지 않고 맡은 스펙이 파일을 밝히게 바꿔 되돌렸다
