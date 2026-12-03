@@ -12,7 +12,7 @@ export class AppTargetWeightController {
     });
     try {
       const data = await appTargetWeightService.get(req.token!, aborter.signal);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);

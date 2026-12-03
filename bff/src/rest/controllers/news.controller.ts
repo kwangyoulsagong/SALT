@@ -38,16 +38,19 @@ class AppNewsController {
   /** 코인 기사 본문(`BFF-REQ-053`) — id 는 서버 원장 uuid. 다른 모양은 서버를 부르지 않는다 */
   body = async (req: Request, res: Response, next: NextFunction) => {
     const id = String(req.params.id ?? "");
-    if (!NEWS_ID.test(id)) return res.status(400).json({ success: false, message: "기사 id 형식이 아닙니다" });
+    if (!NEWS_ID.test(id)) {
+      res.status(400).json({ success: false, message: "기사 id 형식이 아닙니다" });
+      return;
+    }
     const aborter = new AbortController();
     res.on("close", () => {
       if (!res.writableFinished) aborter.abort();
     });
     try {
-      return res.json({ success: true, data: await appArticleBodyService.coin(req.token!, id, aborter.signal) });
+      res.json({ success: true, data: await appArticleBodyService.coin(req.token!, id, aborter.signal) });
     } catch (error) {
       if (aborter.signal.aborted) return;
-      return next(error);
+      next(error);
     }
   };
 }

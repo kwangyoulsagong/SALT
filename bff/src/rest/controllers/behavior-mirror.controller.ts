@@ -50,7 +50,7 @@ export class AppBehaviorMirrorController {
     const aborter = abortOnClose(res);
     try {
       const data = await appBehaviorMirrorService.getMirror(req.token!, aborter.signal);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -62,7 +62,7 @@ export class AppBehaviorMirrorController {
     const aborter = abortOnClose(res);
     try {
       const data = await appBehaviorMirrorService.getKrMirror(req.token!, aborter.signal);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -71,15 +71,19 @@ export class AppBehaviorMirrorController {
 
   listOutcomes = async (req: Request, res: Response, next: NextFunction) => {
     const limit = parseLimit(req.query.limit);
-    if (limit === null) return badRequest(res, "limit 은 1~100 정수입니다");
+    if (limit === null) {
+      badRequest(res, "limit 은 1~100 정수입니다");
+      return;
+    }
     const assetType = req.query.assetType;
     if (assetType !== undefined && assetType !== "crypto" && assetType !== "kr_stock") {
-      return badRequest(res, "assetType 은 crypto · kr_stock 입니다");
+      badRequest(res, "assetType 은 crypto · kr_stock 입니다");
+      return;
     }
     const aborter = abortOnClose(res);
     try {
       const data = await appBehaviorMirrorService.listOutcomes(req.token!, limit, aborter.signal, assetType);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -95,12 +99,13 @@ export class AppBehaviorMirrorController {
   private review = async (req: Request, res: Response, next: NextFunction, assetType: "crypto" | "kr_stock") => {
     const month = req.query.month;
     if (month !== undefined && (typeof month !== "string" || !MONTH_PATTERN.test(month))) {
-      return badRequest(res, "month 는 YYYY-MM 입니다");
+      badRequest(res, "month 는 YYYY-MM 입니다");
+      return;
     }
     const aborter = abortOnClose(res);
     try {
       const data = await appBehaviorMirrorService.getMonthlyReview(req.token!, month, aborter.signal, assetType);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -109,12 +114,18 @@ export class AppBehaviorMirrorController {
 
   confirmOutcomeTags = async (req: Request, res: Response, next: NextFunction) => {
     const id = typeof req.params.id === "string" ? req.params.id : "";
-    if (!UUID_PATTERN.test(id)) return badRequest(res, "id 형식이 아닙니다");
+    if (!UUID_PATTERN.test(id)) {
+      badRequest(res, "id 형식이 아닙니다");
+      return;
+    }
     const tags = parseTags(req.body);
-    if (typeof tags === "string") return badRequest(res, tags);
+    if (typeof tags === "string") {
+      badRequest(res, tags);
+      return;
+    }
     try {
       const data = await appBehaviorMirrorService.confirmOutcomeTags(req.token!, id, tags);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }

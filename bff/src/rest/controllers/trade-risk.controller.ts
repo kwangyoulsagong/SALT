@@ -125,7 +125,8 @@ export class AppTradeRiskController {
   sizeCheck = async (req: Request, res: Response, next: NextFunction) => {
     const body = pick(bodyOf(req), SIZE_CHECK_KEYS);
     if (typeof body.symbol !== "string" || !SYMBOL_PATTERN.test(body.symbol)) {
-      return badRequest(res, "symbol 형식이 아닙니다");
+      badRequest(res, "symbol 형식이 아닙니다");
+      return;
     }
     const aborter = abortOnClose(res);
     try {
@@ -134,7 +135,7 @@ export class AppTradeRiskController {
         { ...body, symbol: body.symbol.toUpperCase() },
         aborter.signal,
       );
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -145,7 +146,7 @@ export class AppTradeRiskController {
     const aborter = abortOnClose(res);
     try {
       const data = await appTradeRiskService.getRiskBudget(req.token!, aborter.signal);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -155,7 +156,7 @@ export class AppTradeRiskController {
   updateRiskBudget = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await appTradeRiskService.updateRiskBudget(req.token!, pick(bodyOf(req), RISK_BUDGET_KEYS));
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }
@@ -163,11 +164,14 @@ export class AppTradeRiskController {
 
   listPlans = async (req: Request, res: Response, next: NextFunction) => {
     const symbol = typeof req.query.symbol === "string" ? req.query.symbol.trim() : "";
-    if (!SYMBOL_PATTERN.test(symbol)) return badRequest(res, "symbol 형식이 아닙니다");
+    if (!SYMBOL_PATTERN.test(symbol)) {
+      badRequest(res, "symbol 형식이 아닙니다");
+      return;
+    }
     const aborter = abortOnClose(res);
     try {
       const data = await appTradeRiskService.listPlans(req.token!, symbol.toUpperCase(), aborter.signal);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -177,7 +181,7 @@ export class AppTradeRiskController {
   createPlan = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await appTradeRiskService.createPlan(req.token!, pick(bodyOf(req), PLAN_CREATE_KEYS));
-      return res.status(201).json({ success: true, data });
+      res.status(201).json({ success: true, data });
     } catch (error) {
       next(error);
     }
@@ -185,10 +189,13 @@ export class AppTradeRiskController {
 
   updatePlan = async (req: Request, res: Response, next: NextFunction) => {
     const id = typeof req.params.id === "string" ? req.params.id : "";
-    if (!UUID_PATTERN.test(id)) return badRequest(res, "id 형식이 아닙니다");
+    if (!UUID_PATTERN.test(id)) {
+      badRequest(res, "id 형식이 아닙니다");
+      return;
+    }
     try {
       const data = await appTradeRiskService.updatePlan(req.token!, id, pick(bodyOf(req), PLAN_UPDATE_KEYS));
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }
@@ -196,10 +203,13 @@ export class AppTradeRiskController {
 
   recordTrade = async (req: Request, res: Response, next: NextFunction) => {
     const input = parseRecordTrade(bodyOf(req));
-    if (typeof input === "string") return badRequest(res, input);
+    if (typeof input === "string") {
+      badRequest(res, input);
+      return;
+    }
     try {
       const data = await appTradeRiskService.recordTrade(req.token!, input);
-      return res.status(201).json({ success: true, data });
+      res.status(201).json({ success: true, data });
     } catch (error) {
       next(error);
     }

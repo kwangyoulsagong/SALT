@@ -124,7 +124,7 @@ describe("toCoachReportViewModel", () => {
       );
     const vol = plan("volatility");
     const odd = plan("atr");
-    if (vol.status !== "ok" || odd.status !== "ok") return assert.fail("ok 여야 한다");
+    if (vol.status !== "ok" || odd.status !== "ok") assert.fail("ok 여야 한다");
     assert.equal(vol.exitPlans[0].basis, "volatility");
     assert.equal("basis" in odd.exitPlans[0], false);
   });
@@ -142,7 +142,7 @@ describe("toCoachReportViewModel", () => {
   it("목록 필드가 배열이 아니면 빈 배열 + degradedFields", () => {
     const view = toCoachReportViewModel(detail({ exitPlans: null, behaviorFacts: undefined }));
 
-    if (view.status !== "ok") return assert.fail("ok 여야 한다");
+    if (view.status !== "ok") assert.fail("ok 여야 한다");
     assert.deepEqual(view.exitPlans, []);
     assert.deepEqual(view.degradedFields, ["exitPlans", "behaviorFacts"]);
   });
