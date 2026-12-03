@@ -21,7 +21,7 @@ revised: 2026-12-03
 
 - 영역마다 `domain`, `application`, `infrastructure`, `presentation` 네 층을 둔다.
 - 모든 영역이 같이 쓰는 것은 `shared`에 둔다.
-- 여러 영역을 묶기만 하는 영역은 `application`과 `presentation`만 둔다.
+- 여러 영역을 묶기만 하는 영역은 `application`과 `presentation`만 둔다. 홈 브리핑 영역은 `SRV-REQ-029`로 넘겼고 온보딩 영역은 없앴다.
 - 다른 영역은 `application/api`에 공개한 것만 쓸 수 있다.
 - 주기 작업은 실행 시점과 중복 방지만 맡고, 일은 `application`에 시킨다.
 
