@@ -1,6 +1,6 @@
 # DB-REQ-017 (F004 SCHEMA) — 검증 체크리스트
 
-- REQ: `salt-server/requirements/specs/in-progress/DB-REQ-017-F004-SCHEMA.md`
+- REQ: `salt-server/requirements/specs/in-progress/DB-REQ-017-coach-insight-generation-schema.md`
 - 브랜치: `feat/f004-symbol-judgment`(PR #48, `6f701b4`) → `feat/f004-zone-gauge`(PR #49, `ebadcf9`) · 검증일: 2026-09-21
 - 작성: 2026-09-22 (backfill — 루트 체크리스트 두 개와 `salt-server/prisma` 마이그레이션에서 옮겼다. 새로 돌린 검증은 없다)
 - 상태: **부분 완료** — 종목 판단 스냅샷(FR-50~53, **다르게**)과 `GaugeTrackRecord`(FR-55 · FR-57), **`CoachGenerationLog` · 프로필 컬럼**(FR-13~15 · 20~22, 2026-09-23 슬라이스 13)이 들어갔다. 승격 컬럼(FR-1~8) · `CoachFeedback` 은 미착수

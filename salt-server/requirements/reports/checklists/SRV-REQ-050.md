@@ -1,6 +1,6 @@
 # SRV-REQ-050 — 해설 다듬기 공급자 라우팅 · 진짜 스트리밍 — 검증
 
-스펙: `salt-server/requirements/specs/done/SRV-REQ-050-F008-EXPLAIN-LLM-ROUTING.md` · 루트 `requirements/specs/done/F008-explain-llm-routing-slice.md`
+스펙: `salt-server/requirements/specs/done/SRV-REQ-050-explanation-polish-provider-routing.md` · 루트 `requirements/specs/done/F008-explain-llm-routing-slice.md`
 
 ## 착수 전 네 질문
 

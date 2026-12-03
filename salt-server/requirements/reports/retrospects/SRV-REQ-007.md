@@ -1,6 +1,6 @@
 ---
 id: SRV-REQ-007
-spec: ../../specs/in-progress/SRV-REQ-007-ARCH-CLEANUP.md
+spec: ../../specs/in-progress/SRV-REQ-007-server-cleanup-deletion-targets.md
 checklist: ../checklists/SRV-REQ-007.md
 title: 서버 정리 — 동면 410 회고
 status: 부분 완료

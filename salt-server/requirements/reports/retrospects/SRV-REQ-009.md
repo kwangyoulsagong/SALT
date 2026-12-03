@@ -1,6 +1,6 @@
 ---
 id: SRV-REQ-009
-spec: ../../specs/in-progress/SRV-REQ-009-F000-API.md
+spec: ../../specs/in-progress/SRV-REQ-009-invite-signup-api.md
 checklist: ../checklists/SRV-REQ-009.md
 title: F000 API — 보유 요약 · period 계약 · 초대 경로 · 시세 개요 기간 회고
 status: 부분 완료
