@@ -3,267 +3,156 @@ id: FE-REQ-031
 feature: F006
 area: fe
 kind: FUNC
-title: "F006 코치 대화 & 3탭 IA — 웹 기능 규칙 정의 (SSE 구독 · 재연결 · 격자 상태)"
+title: "투자 > 코치 대화 · 포지션 · 알림 기능 정의 (SSE 구독 · 재연결 · 대화 상태 · 거래 기록 · 알림 읽음)"
 priority: critical
-labels: [fe, func, fsd, sse, reconnect, layout-tree]
+labels: [기능 정의, 투자, fe, func, fsd, sse, reconnect, layout-tree]
 created: 2026-09-09
+revised: 2026-12-03
 ---
-
-> **2026-10-29 전수 조사 — 아래 본문 중 지금과 다른 것** (본문은 당시 기록으로 둔다)
-> - 온보딩 3단계는 지금 "첫 목표" · `ONBOARDING_STEP_BODY.pending` 키는 코드에 없다
-> - 거래 기록 추가는 이미 있다 — `features/record-transaction`(FE-REQ-039 FR-1, F009)이 `/api/app/coach/trades` · `size-check` 를 부른다. F006 은 수정 · 삭제 · 평단 미리보기 몫. 두 경로(`coach/trades` · `portfolio/transactions`)가 같은 기록인지 착수 때 확인
-> - FR-102 `home.weekly-plan` 목적지는 `/home#weekly-plan`(`/` 는 로그인)
-> - FR-35 "블록 대신 온보딩 카드"와 지금 동작(카드 + 블록 공존, FE-REQ-010 FR-25)이 다르다 — 착수 때 결정
-> - FR-10~13 `EventSource` 재연결 · `Last-Event-ID` 전제 재검토: 레포 선례 `shared/api/streamSse.ts` · `@repo/core/sse` 는 POST fetch 스트림 + Bearer 이고 파서가 `id:` 를 버린다
-
-
-> **2026-09-21 개정.** `ADR-002` · 스토리보드 갭 감사 반영. 홈 블록은 3개(FR-32 순서), 총자산 툴팁에서 세금 비교 삭제(FR-36). 거래 기록 · 알림 읽음 · 설정 · 온보딩 건너뛰기 · 세그먼트 경로의 기능 규칙을 추가했다(§2026-09-21). 근거: 감사 D5 · D6 · D7 · D9 · B12 · B13 · B14 · B16.
-
-> **2026-11-19 정리** — 남은 FR 은 LLM 경로(A/B 를 먼저 거쳐야 켠다)와 앱(RN) 몫뿐이다. 나머지 미구현 FR 은 대체 근거를 달았다(`## 정리 2026-11-19` 절).
 
 ## Summary
 
-대화의 **SSE 구독·재연결·취소**가 이 REQ의 핵심이다. 그리고 홈은 **읽기 전용**이고 격자는 **저장 실패해도 동작**해야 한다.
+코치 대화의 SSE 구독 · 재연결 · 취소와 대화 상태, 포지션 표시 · 거래 기록 · 알림 읽음 · PC 칸 상태의 기능 규칙을 정의한다.
 
-## SSE 구독
+핵심은 SSE 구독 · 재연결 · 취소다. 재연결해도 질문을 다시 보내지 않고, 격자는 저장이 실패해도 동작하며, 금액은 프론트가 계산하지 않는다.
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-1 | 구독은 `features/ask-coach`의 훅이 담당한다. 컴포넌트가 `EventSource`를 직접 만들지 않는다 | Must |
-| FR-2 | 흐름: `POST /messages` → `messageId` → `GET /stream?messageId` 구독 | Must |
-| FR-3 | `message.delta`를 **마지막 말풍선에만** 누적한다. 목록 전체를 다시 그리지 않는다 | Must |
-| FR-4 | 토큰을 **프레임 단위로 버퍼링**해서 반영한다. 토큰마다 setState하면 리렌더가 폭발한다 | Must |
-| FR-5 | `message.card`를 받으면 **완성 객체로 한 번에** 붙인다 | Must |
-| FR-6 | `message.done`에서 스트리밍 상태를 해제하고 `explanationSource` 배지를 결정한다 | Must |
-| FR-7 | `message.error`를 받으면 **`fallbackText`를 렌더**하고 배지를 붙인다. 빈 화면 0건 | Must |
-| FR-8 | 언마운트 시 구독을 해제한다. **유령 구독 0건** | Must |
-| FR-9 | 취소 버튼이 구독을 끊는다. **서버로 종료가 전파**되어야 한다 | Must |
+## Feature Description
 
-## 재연결 — 중복 생성을 막는다
+### SSE 구독 (FR-1 ~ FR-8)
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-10 | `EventSource`는 자동 재연결한다. **같은 `messageId`로 다시 붙는다** | Must |
-| FR-11 | `Last-Event-ID`를 서버가 받으므로 **그 이후 델타부터** 온다. 클라이언트가 중복을 걸러야 할 필요가 없다 | Must |
-| FR-12 | 다만 **방어적으로 중복 델타를 검사**한다. 같은 이벤트 id가 두 번 오면 무시한다 | Must |
-| FR-13 | **재연결 시 `POST /messages`를 다시 부르지 않는다.** 부르면 메시지가 두 개 생긴다 | Must |
-| FR-14 | 재연결 실패가 반복되면(3회) 구독을 끊고 재시도 버튼을 준다 | Must |
-| FR-15 | 재연결 중 화면에 "연결 중"을 표시한다 | Must |
+| 항목 | 동작 |
+|---|---|
+| 구독 주체 (FR-1) | `features/ask-coach` 의 훅이 한다. 컴포넌트가 `EventSource` 를 직접 만들지 않는다 |
+| 흐름 (FR-2) | `POST /messages` → `messageId` → `GET /stream?messageId` 구독 |
+| `message.delta` (FR-3) | 마지막 말풍선에만 누적한다. 목록 전체를 다시 그리지 않는다 |
+| `message.card` (FR-5) | 완성 객체로 한 번에 붙인다 |
+| `message.done` (FR-6) | 스트리밍 상태를 해제하고 `explanationSource` 배지를 결정한다 |
+| `message.error` (FR-7) | `fallbackText` 를 렌더하고 배지를 붙인다. 빈 화면 0 |
+| 언마운트 (FR-8) | 구독을 해제한다. 유령 구독 0 |
 
-## 대화 상태
+### 재연결 — 중복 생성을 막는다 (FR-10 ~ FR-15)
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-20 | 메시지 목록은 **역순 커서 페이징**이다. 위로 스크롤하면 과거를 불러온다 | Must |
-| FR-21 | 새 메시지가 오면 **아래로 자동 스크롤**한다. 단 사용자가 위를 보고 있으면 스크롤하지 않고 "새 메시지" 버튼을 준다 | Must |
-| FR-22 | 전송 실패 시 **입력을 보존**한다. 입력창을 비우지 않는다 | Must |
-| FR-23 | 전송 중 입력을 비활성하지 않는다. 다음 질문을 미리 쓸 수 있게 | Should |
-| FR-24 | 대화 목록은 `lastMessageAt` 내림차순 커서 | Must |
-| FR-25 | 삭제는 `useDialog().confirm`. ~~**자동 삭제 0건**~~ **정정 2026-11-19(사용자 "너무 쌓이면 안 되니까")** — 자동 삭제는 보관 한도 하나(최근 질문 100 · 90일, `SRV-REQ-028` FR-113), 그 밖엔 0 | Must |
-| FR-26 | 추천 질문 Chip을 누르면 **그 문구를 입력에 채우고 즉시 전송**한다 | Must |
+| 항목 | 동작 |
+|---|---|
+| 재연결 (FR-10) | 자동 재연결하고 같은 `messageId` 로 다시 붙는다 |
+| `Last-Event-ID` (FR-11) | 서버가 받으므로 그 이후 델타부터 온다. 서버가 `Last-Event-ID` 다음 문장부터 보내 같은 id 가 다시 오지 않는다 |
+| 중복 방어 (FR-12) | 같은 이벤트 id 가 두 번 오면 무시한다 |
+| `POST /messages` (FR-13) | 재연결 때 다시 부르지 않는다(부르면 메시지가 두 개 생긴다) |
+| 반복 실패 (FR-14) | 3회 넘으면 구독을 끊고 `다시 받기` 버튼을 준다(질문은 다시 보내지 않는다) |
+| 재연결 중 (FR-15) | `연결 중` 을 표시한다 |
 
-## 홈 — 읽기 전용
+### 대화 상태 (FR-20 ~ FR-26)
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-30 | **홈에서 mutation을 호출하지 않는다.** 적립 완료·피드백 같은 액션을 두지 않는다 | Must |
-| FR-31 | 블록을 누르면 **해당 탭으로 이동**한다. 홈에서 끝나는 액션이 없다 | Must |
-| FR-32 | 블록 순서를 **코드로 고정**한다(총자산 → 적립 → 추천 → 기존 목표 · 투자 요약 · 팁). 배열 순서를 데이터로 받지 않는다. **개정 2026-09-21** (D6) | Must |
-| FR-33 | 금액 `null`을 `0`으로 표시하지 않는다 | Must |
-| FR-34 | AI 추천 블록에 **게이트를 적용**한다(`renderable`) | Must |
-| FR-35 | 온보딩 미완료면 **블록 대신 온보딩 카드**를 렌더한다. 블록별 빈 상태를 각각 보여주지 않는다 | Must |
-| FR-36 | 총자산 환율 기준 툴팁 문구를 `shared/i18n`에서 가져온다. `fxBasisCode = null`이면 툴팁을 렌더하지 않는다. 세금 비교 문구 0건. **개정 2026-09-21** (ADR-002) | Must |
+| 항목 | 동작 |
+|---|---|
+| 목록 (FR-20) | 역순 커서 페이징. 위로 스크롤하면 과거를 불러온다 |
+| 따라 내려가기 (FR-21) | 새 메시지가 오면 아래로 자동 스크롤한다. 사용자가 위를 보고 있으면 스크롤하지 않고 `새 답 보기` 버튼을 준다(문턱 80px). 내가 보낸 질문은 늘 따라간다 |
+| 전송 실패 (FR-22) | 입력을 보존한다. 입력창을 비우지 않는다 |
+| 전송 중 (FR-23) | 입력을 비활성하지 않는다. 다음 질문을 미리 쓸 수 있다 |
+| 대화 목록 (FR-24) | `lastMessageAt` 내림차순 커서 |
+| 삭제 · 보관 (FR-25) | 자동 삭제는 보관 한도 하나(최근 질문 100 · 90일, `SRV-REQ-028` FR-113), 그 밖에는 0 |
+| 시작 질문 칩 (FR-26) | 누르면 그 문구를 입력에 채우고 즉시 전송한다 |
 
-## PC 격자 상태
+#### 지난 대화 무한 스크롤 (FR-123)
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-40 | 배치 상태는 `features/arrange-panels`의 `model`이다. `@repo/ui/layoutTree`의 순수 함수를 쓴다 | Must |
-| FR-41 | **저장 실패해도 화면이 동작**한다. 기본 배치로 폴백 | Must |
-| FR-42 | 저장은 **디바운스**(1초). 드래그 중 매 프레임 저장하지 않는다 | Must |
-| FR-43 | 서버 배치가 손상되었으면(파싱 실패) **기본 배치로 폴백**하고 개발 로그에 남긴다 | Must |
-| FR-44 | 1280px 미만에서는 격자를 **마운트하지 않는다**. 3탭으로 동작 | Must |
-| FR-45 | 격자 판단을 **마운트 후**에 한다. SSR에서 뷰포트를 모른다 | Must |
-| FR-46 | 키보드 대체 수단(`movePanel` 메뉴)을 제공한다 | Must |
+| 항목 | 동작 |
+|---|---|
+| 미리 불러오기 | 맨 위 600px 앞에서 다음 쪽을 부른다 |
+| 되풀이 멈춤 | 이미 쓴 커서가 다시 오면 멈춘다(`nextHistoryCursor`) |
+| 겹침 거르기 | 쪽이 겹쳐도 같은 메시지는 한 번(`mergeHistoryPages`, `@repo/core/coach` — 앱도 같은 함수) |
+| 지난 쪽 실패 | 저절로 다시 부르지 않는다. 버튼 옆 `이전 대화를 불러오지 못했어요` + `다시 불러오기` |
+| 첫 쪽 실패 | 첫 쪽 실패 문구와 섞지 않는다 |
 
-## 문구
+### PC 격자 상태 (FR-40 ~ FR-46)
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-50 | 사용자 문구는 `shared/i18n`. **추천 질문 4개도 여기** | Must |
-| FR-51 | 금지 표현 검사를 카탈로그에 적용한다 | Must |
-| FR-52 | 서버 코드(`messageCode`·`noteCode`·`blockedReason`·`errorCode`)를 i18n 키로 매핑한다 | Must |
-| FR-53 | 매핑 없는 코드를 원문으로 노출하지 않는다 | Must |
-| FR-54 | **LLM 답변 텍스트는 서버가 후처리한 것**이다. 프론트가 다시 검사하지 않되 **개발 환경 스캔 경고**를 낸다 | Should |
-| FR-55 | 면책 문구를 답변마다 붙인다 | Must |
+| 항목 | 동작 |
+|---|---|
+| 배치 상태 (FR-40) | `features/arrange-panels` 의 `model`. `@repo/ui/layoutTree` 의 순수 함수를 쓴다 |
+| 저장 실패 (FR-41) | 화면이 동작한다. 기본 배치로 폴백 |
+| 저장 (FR-42) | 디바운스 1초. 드래그 중 매 프레임 저장하지 않는다 |
+| 손상된 배치 (FR-43) | 파싱 실패면 기본 배치로 폴백하고 개발 로그에 남긴다 |
+| 1280 미만 (FR-45 · 44) | 격자를 마운트하지 않고 같은 대화 화면으로 동작한다. 판단은 마운트 후에 한다(SSR 에서 뷰포트를 모른다) |
+| 키보드 대체 (FR-46) | `movePanel` 메뉴 |
 
-## 주문 미실행
+### 문구 (FR-50 ~ FR-55)
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-60 | 대화 화면에 **"주문하기" 버튼·거래소 링크가 0건**이다 | Must |
-| FR-61 | 답변에 주문 실행 약속이 있으면(서버 후처리가 놓쳤으면) **개발 환경에서 경고**한다 | Should |
+| 항목 | 동작 |
+|---|---|
+| 사용자 문구 (FR-50) | `shared/i18n`. 추천 질문 4개도 여기 |
+| 금지 표현 (FR-51) | 금지 표현 검사를 카탈로그에 적용한다 |
+| 서버 코드 (FR-52) | `messageCode` · `noteCode` · `blockedReason` · `errorCode` 를 i18n 키로 매핑한다 |
+| 매핑 없는 코드 (FR-53) | 원문으로 노출하지 않는다 |
+| LLM 답 (FR-54) | 서버가 후처리한 것이다. 프론트가 다시 검사하지 않되 개발 환경 스캔 경고를 낸다 |
+| 면책 (FR-55) | 답변마다 붙인다 |
 
-## 2026-09-21 추가
+### 주문 미실행 (FR-60)
 
-### 세그먼트 · 진입점 (D7 · D8)
+- 대화 화면에 `주문하기` 버튼 · 거래소 링크 0.
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-70 | 세그먼트 전환은 `<Link>` soft navigation이다. `시장`(`/investments`)을 떠나면 **WS 구독을 해제**하고 돌아오면 다시 붙는다 | Must |
-| FR-71 | 마지막 세그먼트를 기억하지 않는다 — 자산 탭 진입은 항상 `포지션`. 딥링크는 예외 | Should |
-| FR-72 | 헤더 벨 배지는 **탭 전환 시 · 알림 화면을 떠날 때** 안 읽은 수를 다시 조회한다. 폴링 0건 | Must |
+### 알림 배지 (FR-72)
 
-### 거래 기록 (B14)
+| 항목 | 동작 |
+|---|---|
+| 벨 배지 | 문서 이동 · 알림 읽음 무효화 때 안 읽은 수를 다시 조회한다. 폴링 0 · 포커스 재요청 끔 |
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-80 | 시트 상태는 `features/record-transaction`의 `model`이다. 필드 순서: 자산군 → 종목 → 매수/매도 → 수량 → 단가 → 거래일 **(기본안 — 감사 문서 B14)** | Must |
-| FR-81 | 수량 · 단가 · 거래일이 모두 유효할 때만 **미리보기를 요청**한다. 입력 **디바운스 300ms**, 이전 요청은 취소한다 | Must |
-| FR-82 | **평단 · 총액을 프론트에서 계산하지 않는다.** 미리보기가 실패하면 "미리보기를 불러올 수 없습니다"이고 저장은 가능하다(서버가 다시 검사한다) | Must |
-| FR-83 | 저장 · 수정 · 삭제는 mutation, **재시도 0회**, **낙관적 갱신 0건**. 성공 후 포지션 · 성과 · 레이더 · 거래 목록 · 홈 총자산 쿼리를 무효화한다 | Must |
-| FR-84 | 422 `INSUFFICIENT_QUANTITY`는 수량 필드 에러로 매핑한다. 입력 보존 | Must |
-| FR-85 | 수정 시 종목 · 매수/매도 필드는 **잠근다**(서버가 허용하지 않는다) | Must |
-| FR-86 | 거래일 기본값은 오늘, 미래 날짜 선택 불가 | Must |
-| FR-87 | 삭제는 `useDialog().confirm`. 확인 문구에 "평단이 다시 계산됩니다" | Must |
+### 거래 기록 (FR-80 ~ FR-86)
 
-### 포지션 표시 (B13)
+| 항목 | 동작 |
+|---|---|
+| 시트 상태 (FR-80) | `features/record-transaction` 의 `model`. 필드 순서 자산군 → 종목 → 매수/매도 → 수량 → 단가 → 거래일 |
+| 미리보기 요청 (FR-81) | 수량 · 단가 · 거래일이 모두 유효할 때만. 입력 디바운스 300ms · 이전 요청은 취소(키가 입력이라 앞 요청 끊음) |
+| 계산 (FR-82) | 평단 · 총액을 프론트에서 계산하지 않는다. 미리보기가 실패하면 `미리보기를 불러올 수 없습니다` 이고 저장은 가능하다(서버가 다시 검사한다) |
+| 쓰기 (FR-83) | 저장 · 수정 · 삭제는 mutation, 재시도 0회, 낙관적 갱신 0. 성공 후 포지션(`positionAll` — 개요 · 흐름 · 레이더 · 목록 · 미리보기) · 홈 요약 · 코치 보유 칸 · 거래 목록 · 홈 총자산 쿼리를 무효화한다 |
+| 과매도 (FR-84) | 422 `INSUFFICIENT_QUANTITY` 는 수량 필드 에러로 매핑. 입력 보존 |
+| 수정 (FR-85) | 종목 · 매수/매도 필드는 잠근다(서버가 허용하지 않는다) |
+| 거래일 (FR-86) | 기본값 오늘, 미래 날짜 선택 불가 |
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-90 | 섹션별 `status`로 독립 렌더한다. 레이더 실패가 Hero를 가리지 않는다 | Must |
-| FR-91 | 기간 버튼은 성과 경로만 다시 부른다. 포지션 전체 재조회 0건 | Must |
-| FR-92 | 금액 `null`을 `0`으로, 레이더 `value: null`을 0점으로 그리지 않는다 | Must |
-| FR-93 | 레이더 `reasonCode` · 과매도 코드 등 서버 코드를 i18n 키로 매핑한다. 매핑 없으면 렌더하지 않는다 | Must |
+### 포지션 표시 (FR-90 ~ FR-93)
 
-### 알림 (D5)
+| 항목 | 동작 |
+|---|---|
+| 섹션 독립 (FR-90) | 섹션별 `status` 로 독립 렌더한다. 레이더 실패가 Hero 를 가리지 않는다 |
+| 기간 버튼 (FR-91) | 성과 경로만 다시 부른다. 포지션 전체 재조회 0(실측 1회) |
+| null (FR-92) | 금액 `null` 을 `0` 으로, 레이더 `value: null` 을 0점으로 그리지 않는다(`데이터 부족` · `30일 미만 보유`) |
+| 서버 코드 (FR-93) | 레이더 `reasonCode` · 과매도 코드 등을 i18n 키로 매핑한다. 매핑 없으면 렌더하지 않는다(`entities/portfolio/model/position.ts`) |
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-100 | 행을 누르면 **읽음을 즉시 반영(낙관적)** 하고 `target`으로 이동한다. 실패하면 되돌린다 — 금액이 아니라 표시 상태라서 예외로 허용한다 | Must |
-| FR-101 | 모두 읽음도 낙관적 반영 + 실패 시 되돌림. 성공 후 벨 배지 0 | Must |
-| FR-102 | `target` → 경로 매핑은 `shared/config` 한 곳이다: ~~`coach` → `/coach`, `home.weekly-plan` → `/#weekly-plan`~~ **정정 2026-11-18**(종류 셋 — 서버 S2c): `invest.symbol` → 종목 상세(종목 없으면 코치 리포트) · `invest.coach` → `/coach/report` · `savings.goals` → `/goals` · `household.board` → `/household`. 자리 `@repo/web-shared/config` `alertTargetHref` | Must |
-| FR-103 | 알림 생성 UI 0건 (B19) | Must |
+### 알림 (FR-100 ~ FR-103)
 
-### 설정 (D9 · B16)
+| 항목 | 동작 |
+|---|---|
+| 행 누름 (FR-100) | 읽음을 즉시 반영(낙관적)하고 `target` 으로 이동한다. 실패하면 되돌린다 — 금액이 아니라 표시 상태라서 예외로 허용 |
+| 모두 읽음 (FR-101) | 낙관적 반영 + 실패 시 되돌림. 성공 후 벨 배지 0 |
+| 갈 곳 매핑 (FR-102) | `@repo/web-shared/config` `alertTargetHref` 한 곳 — `invest.symbol` → 종목 상세(종목 없으면 코치 리포트) · `invest.coach` → `/coach/report` · `savings.goals` → `/goals` · `household.board` → `/household` |
+| 만들기 (FR-103) | 알림 생성 UI 0 |
 
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-110 | 그룹마다 **따로 저장**한다. 한 화면 "전체 저장" 버튼 0건 | Must |
-| FR-111 | 적립 월 금액 저장 후 **서버가 준 주간 환산값**으로 표시를 갱신한다. 프론트가 나누지 않는다 | Must |
-| FR-112 | 밴드 임계값에 입력 컴포넌트 0건 (D9) | Must |
-| FR-113 | 알림 스위치는 서버 응답 후 반영(낙관적 0건) — 끈 줄 알았는데 켜져 있으면 안 된다 | Must |
+### 하지 않는 것
 
-### 온보딩 (B12)
-
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-120 | 2단계 [건너뛰기]는 서버 `skip`을 부른 뒤 3단계로 간다. 서버 실패 시 넘어가지 않는다 **(기본안 — 감사 문서 B12)** | Must |
-| FR-121 | 2단계 저장은 거래 시트(FR-80~86)를 그대로 쓴다. 1건 저장 후 3단계 | Must |
-| FR-122 | 3단계는 F003 적립 설정 mutation을 부른다. "안내만" 문구(`ONBOARDING_STEP_BODY.pending`) 제거 | Must |
-
-## Acceptance Criteria
-
-- [ ] SSE 구독이 훅으로 감싸져 있고 컴포넌트가 `EventSource`를 직접 만들지 않는다
-- [ ] `POST` → `messageId` → `GET stream` 흐름이 동작한다
-- [ ] **델타가 마지막 말풍선에만 누적된다** (Profiler로 목록 전체 리렌더 0건 확인)
-- [ ] 토큰이 프레임 단위로 버퍼링된다
-- [ ] 카드가 완성 객체로 한 번에 붙는다
-- [ ] `done`에서 스트리밍 해제 + 배지 결정
-- [ ] `error`에서 `fallbackText`가 렌더되고 빈 화면이 0건이다
-- [ ] 언마운트 시 구독이 해제된다 (유령 구독 0건)
-- [ ] 취소 버튼이 구독을 끊고 서버로 전파된다
-- [ ] **재연결 시 `POST /messages`를 다시 부르지 않는다** (메시지 중복 생성 0건)
-- [ ] 중복 델타가 방어적으로 걸러진다
-- [ ] 재연결 3회 실패 시 구독을 끊고 재시도 버튼이 나온다
-- [ ] 재연결 중 "연결 중"이 표시된다
-- [ ] 메시지 목록이 역순 커서 페이징이다
-- [ ] 새 메시지 자동 스크롤이 되고, 위를 보고 있으면 "새 메시지" 버튼이 나온다
-- [ ] 전송 실패 시 입력이 보존된다
-- [ ] 삭제 시 confirm이 뜨고 자동 삭제가 0건이다
-- [ ] 추천 질문 Chip이 즉시 전송된다
-- [ ] **홈에 mutation 호출이 0건이다**
-- [ ] 블록을 누르면 해당 탭으로 이동한다
-- [ ] 블록 순서가 코드로 고정된다
-- [ ] 금액 `null`이 `0`으로 표시되지 않는다
-- [ ] AI 추천 블록에 게이트가 적용된다
-- [ ] 온보딩 미완료 시 카드 1개만 나온다
-- [ ] 격자 저장 실패 시 기본 배치로 동작한다
-- [ ] 격자 저장이 1초 디바운스된다
-- [ ] 손상된 배치가 기본으로 폴백되고 개발 로그에 남는다
-- [ ] 1280px 미만에서 격자가 마운트되지 않는다
-- [ ] 격자 판단이 마운트 후에 일어난다 (하이드레이션 경고 0건)
-- [ ] 키보드 대체 수단이 있다
-- [ ] 추천 질문 4개가 `shared/i18n`에 있다
-- [ ] 금지 표현 검사가 동작한다
-- [ ] 매핑 없는 서버 코드가 원문으로 노출되지 않는다
-- [ ] 개발 환경에서 LLM 답변 스캔 경고가 나온다
-- [ ] 면책이 답변마다 붙는다
-- [ ] **"주문하기" 버튼·거래소 링크가 0건이다**
-- [ ] 세그먼트 전환이 soft navigation이고 `시장`을 떠나면 WS가 해제된다
-- [ ] 벨 배지가 탭 전환 · 알림 화면 이탈 시 갱신되고 폴링이 0건이다
-- [ ] 거래 미리보기가 300ms 디바운스 + 이전 요청 취소다
-- [ ] 평단 · 총액 계산 코드가 프론트에 0건이다
-- [ ] 거래 쓰기 재시도 · 낙관적 갱신이 0건이고 성공 후 관련 쿼리가 무효화된다
-- [ ] 과매도가 수량 필드 에러로 나오고 입력이 보존된다
-- [ ] 수정 시 종목 · 매수/매도가 잠겨 있다
-- [ ] 기간 버튼이 성과 경로만 부른다
-- [ ] 알림 읽음 · 모두 읽음이 낙관적 + 실패 시 되돌림이다
-- [ ] `target` 매핑이 한 곳에 있다
-- [ ] 설정이 그룹별 저장이고 밴드 임계값 입력이 0건이다
-- [ ] 온보딩 건너뛰기가 서버 성공 후에만 넘어간다
-
-## Dependencies
-
-- **선행:** `FE-REQ-030`(UI) · `FE-REQ-009`(FSD) · `BFF-REQ-028`
-- **규칙:** `streaming-ssr.md` · `i18n-policy.md` · `state-convention.md` · `ssr.md`
-
-## Open Questions
-
-- `EventSource`는 **헤더를 붙일 수 없다.** 인증을 쿠키로 하거나 쿼리 파라미터로 토큰을 보내야 한다 → **쿠키 전환**(`FE-REQ-008` Open Question)이 선행이거나 `fetch` + `ReadableStream`으로 직접 구현해야 한다. **착수 전 결정 필요.**
-- 새 메시지 자동 스크롤의 "위를 보고 있음" 판정 임계.
-- 격자 배치를 서버에 저장할지 `localStorage`에 둘지(`DB-REQ-021` Open Question).
-- 알림 읽음의 낙관적 반영(FR-100)은 FEATURE-006 "Optimistic update 없음"의 예외다. 금액이 아니라서 허용했다 — PR에서 판단 확인.
-
-## 정리 2026-11-19 — FR 대조 (`WEB-perf-req-close-slice.md`)
-
-> 루트 `requirements/specs/done/WEB-perf-req-close-slice.md` 에서 남은 FR 을 대조했다. 대체 근거만 단다 — 홈 3블록은 F015 홈 요약 카드(`FE-REQ-055` FR-2), 3탭 IA 는 만들지 않음(`FE-REQ-069` · 앱 하단 탭은 `FE-REQ-054`), 알림은 Kotlin `notification`(`SRV-REQ-048` FR-5), 온보딩 3스텝은 은퇴(S3a), 설정 한 화면은 도메인 zone 으로 흩어졌다 — ① 월 적립액 · ② 배분 · 밴드 읽기 전용은 `/plan`(`features/edit-plan-settings`, `FE-REQ-022` G절 · `FE-REQ-023` E절) · ③ 코치는 `/coach/settings` · ④ 알림 켜기/끄기는 셸 `/settings` 도메인별(`features/toggle-alerts`, `FE-REQ-055` · `BFF-REQ-046` FR-8) · ⑤ 보유 기록 관리는 `/portfolio` 하단 링크(`FE-REQ-030` FR-109). **남은 것은 LLM 경로(A/B 먼저)와 앱 몫뿐**이다.
-
-| FR | 판정 | 근거 |
-|---|---|---|
-| FR-4 | 대체 | 델타가 문장 2~6개 한 번에 — 프레임 버퍼링 대상이 없다(긴 프레임 0 실측) |
-| FR-9 | 남음(LLM) | 취소 버튼 — LLM 경로가 켜질 때(종료 전파는 있다) |
-| FR-12 | 충족 | 재연결은 서버가 `Last-Event-ID` 다음 문장부터 — 같은 id 가 다시 오지 않는다 |
-| FR-25 · 87 | 대체(정정) | 앱에 `DialogProvider` 없음 — 삭제 확인은 시트 안 한 줄(루트 `F006-position-trades-slice.md` 판단 7) |
-| FR-30~36 | 대체 | 홈 F015 |
-| FR-44 | 정정 | 1280 미만은 격자 없이 같은 대화 화면(3탭 없음) |
-| FR-61 | 남음(LLM) | 주문 약속 개발 경고 — 규칙 답은 검사기를 지난 문장뿐. LLM 경로가 켜질 때 |
-| FR-70 · 71 | 대체 | 세그먼트 없음 |
-| FR-110~113 | 대체 | 설정 그룹이 흩어짐 — ④ 알림 스위치는 셸 `/settings`(`FE-REQ-055`) |
-| FR-120~122 | 대체 | 온보딩 은퇴 |
-
-
-## 2026-11-19 — 대화 보관 한도 · 지난 대화 무한 스크롤
-
-| FR | 내용 | 우선 |
-|---|---|---|
-| FR-123 | 지난 대화 무한 스크롤 — 맨 위 **600px 앞에서** 다음 쪽을 미리 부른다 · 이미 쓴 커서가 다시 오면 멈춘다(`nextHistoryCursor`) · 쪽이 겹쳐도 같은 메시지는 한 번(`mergeHistoryPages`, `@repo/core/coach` — 앱도 같은 함수) · **지난 쪽을 못 받으면 저절로 다시 부르지 않는다**(버튼 옆 "이전 대화를 불러오지 못했어요" + [다시 불러오기]) · 첫 쪽 실패 문구와 섞지 않는다 | Must |
+- 홈 블록 기능(FR-30~36) · 세그먼트 · 설정 그룹 저장 · 옛 온보딩 건너뛰기는 이 REQ 가 정의하지 않는다(Changelog).
 
 ## Changelog
 
-| 날짜 | 변경 |
-|---|---|
-| 2026-09-21 | ADR-002 머리 배너. 개정: FR-32(블록 순서 D6) · FR-36(세금 툴팁 삭제). 추가: FR-70~72(세그먼트 D7 · 벨 D5) · FR-80~87(거래 시트 B14) · FR-90~93(포지션 B13) · FR-100~103(알림 D5 · B19) · FR-110~113(설정 D9 · B16) · FR-120~122(온보딩 B12). 근거: `pm/requirements/reports/feature-audits/2026-09-21-storyboard-gap.md` · `ADR-002` |
-| 2026-10-29 | 전수 조사 — 현재와 다른 서술 정정(머리 블록). 본문은 당시 기록으로 둠 |
-| 2026-11-18 | **묻기 · 답 받기 흐름** — POST → 같은 답 id 로 EventSource · 문장을 마지막 말풍선에만 · 재연결 3회 넘으면 끊고 "다시 받기"(질문 다시 안 보냄) · "연결 중". FR-2 · 3 · 10 · 13~15 · 24 · 26 · 60. 루트 `requirements/specs/in-progress/F006-coach-conversation-slice.md` |
-| 2026-11-18 | **F006 대화 2단계**(`feat/f006-coach-conversation-s2`) — FR-5 카드 한 번에 · FR-20 역순 커서 위로 · FR-21 맨 아래를 보던 사람만 따라감 + "새 답 보기"(문턱 80px). 내가 보낸 질문은 늘 따라간다. FR-4(토큰 버퍼)는 문장 단위라 해당 없음. 루트 `requirements/specs/in-progress/F006-coach-conversation-slice.md` 2단계 |
-| 2026-11-18 | **F006 포지션 1단계**(`feat/f006-position-overview`) — FR-90 섹션 독립(흐름 실패가 Hero · 레이더를 가리지 않음) · FR-91 기간 버튼은 흐름만 다시 부름(실측 1회) · FR-92 null 을 0 으로 그리지 않음("데이터 부족" · "30일 미만 보유") · FR-93 축 키 · 사유 코드 → 문구(`entities/portfolio/model/position.ts`). 남은 것 FR-80~83 거래 시트. 루트 `requirements/specs/in-progress/F006-position-overview-slice.md` |
-| 2026-11-18 | **F006 포지션 2단계**(`feat/f006-position-trades`) — FR-80 시트 상태는 `features/record-transaction`(필드 순서 그대로) · FR-81 세 칸 유효할 때만 미리보기 · 300ms · 키가 입력이라 앞 요청 끊음 · FR-82 계산 0 · 미리보기 실패면 문구 + 저장 가능(실화면 route 500) · FR-83 재시도 0 · 낙관적 0 · 무효화 `positionAll`(개요 · 흐름 · 레이더 · 목록 · 미리보기) + 홈 요약 + 코치 보유 칸. **같은 원인**: 상세 화면 기록 폼(`useRecordTrade`)이 포지션을 무효화하지 않던 것 고침 |
-| 2026-11-18 | F006 알림 화면(`feat/f006-alerts-screen`) — FR-72 배지 다시 부르기(문서 이동 · 읽음 무효화, 폴링 0 · 포커스 재요청 끔) · FR-100 · 101 낙관적 읽음 + 실패 되돌림 · FR-102 갈 곳 매핑 한 곳(코드 넷으로 정정) · FR-103 만드는 칸 0. 루트 `requirements/specs/in-progress/F006-alerts-screen-slice.md` |
-| 2026-11-19 | PC 격자 짝(`feat/f006-pc-panel-grid`) — `CoachConversation` 에 `fill`(격자 칸을 채움) · `asideCard`(옆 칸에 펼친 카드와 같은 판단이면 대화 안 카드를 한 줄로). 질문 · 스트림 동작 무변경 |
-| 2026-11-19 | 정리 — 남은 FR 대조(루트 `WEB-perf-req-close-slice.md`). 홈 · 3탭 · 알림 · 온보딩 · 설정 FR 에 대체 근거, 남은 것은 LLM 경로 · 앱. in-progress 유지 |
-| 2026-11-19 | 코치 대화 재설계(`feat/f006-coach-chat-redesign`)가 이 REQ 파일을 걸침 — 격자 상태(배치 저장 · 칸 메뉴)는 대화 화면에서 쓰지 않는다(코드 · 경로는 남김). SSE · 재연결 · 따라 내려가기 규칙은 그대로. 입력 Enter · Shift+Enter · `isComposing` 더함 |
-| 2026-11-19 | FR-25 정정(자동 삭제 0 → 보관 한도, 사용자 결정) · FR-123 신설 — 미리 불러오기 600px · 되풀이 멈춤 · 겹침 거르기. 사용자 2026-11-19 "무한 스크롤 해야한다 코치대화에 늘어나면 감당 안되니" · "대화도 어느정도 되면 날려버려야". `feat/f006-coach-chat-history` |
-| 2026-11-19 | FR-123 보강(2회차 검증) — 지난 쪽 실패 시 요청 폭주(1.5초 62번) 고침 · 실패 문구 두 번 고침 |
-| 2026-11-20 | `FE-REQ-030` 시작 질문 카드가 이 REQ 파일을 걸침(`feat/fe-req-048-home-card-preview`) — `CoachConversation` 첫 질문 전 배치(입력 상자 바로 위 · 넘치면 스크롤). 조회 · 보관 · 무한 스크롤(FR-123) 동작 무변경 |
-| 2026-11-20 | `FE-REQ-072` 가 걸침(`feat/fe-req-072-mobile-screens`) — 코치 대화 CSS 의 웹뷰 선택자를 `/m` 표지(`ON_MOBILE`)로 바꿨다 — 값 그대로. 루트 `requirements/specs/done/F019-s2-mobile-screens-slice.md` |
+- **2026-12-03**: 스펙 형식 개편(`requirements/SPEC-TEMPLATE.md`) — 내용 변경 없음
+  - 은퇴 · 대체(2026-11-19 정리, 루트 `requirements/specs/done/WEB-perf-req-close-slice.md`): FR-4 토큰 프레임 버퍼링(델타가 문장 2~6개 한 번에 — 대상 없음, 긴 프레임 0 실측) · FR-30~36 홈 읽기 전용 · 블록 순서 · 온보딩 카드 · 환율 툴팁(F015 홈 요약 카드 `FE-REQ-055` FR-2) · FR-44 3탭(3탭 없음 — `FE-REQ-069` · 앱 하단 탭 `FE-REQ-054`) · FR-70 · 71 세그먼트(없음) · FR-87 삭제 확인(앱에 `DialogProvider` 없음 — 시트 안 한 줄, 루트 `F006-position-trades-slice.md` 판단 7) · FR-110~113 설정 그룹 저장(① 월 적립액 · ② 배분 · 밴드 읽기 전용은 `/plan` `features/edit-plan-settings` `FE-REQ-022` G절 · `FE-REQ-023` E절 · ③ `/coach/settings` · ④ 알림 스위치는 셸 `/settings` `features/toggle-alerts` `FE-REQ-055` · `BFF-REQ-046` FR-8 · ⑤ `/portfolio` 하단 링크 `FE-REQ-030` FR-109) · FR-120~122 온보딩(S3a 은퇴, 알림은 Kotlin `notification` `SRV-REQ-048` FR-5)
+  - 남은 것: FR-9 취소 버튼이 구독을 끊고 서버로 종료 전파(종료 전파는 있다) · FR-61 주문 약속 개발 경고 — 모두 LLM 경로(A/B 먼저)가 켜질 때
+  - 구현: FR-5 · FR-6 · FR-3 · FR-2 · FR-10 · FR-13~15 · FR-24 · FR-26 · FR-60 — 루트 `requirements/specs/in-progress/F006-coach-conversation-slice.md` · 재설계로 격자 상태(배치 저장 · 칸 메뉴)는 대화 화면에서 쓰지 않는다(코드 · 경로는 남김). 입력 Enter · Shift+Enter · `isComposing`
+  - 구현: `CoachConversation` 에 `fill`(격자 칸을 채움) · `asideCard`(옆 칸에 펼친 카드와 같은 판단이면 대화 안 카드를 한 줄로). 첫 질문 전 배치(입력 상자 바로 위 · 넘치면 스크롤). 코치 대화 CSS 의 웹뷰 선택자를 `/m` 표지(`ON_MOBILE`)로(값 그대로, 루트 `requirements/specs/done/F019-s2-mobile-screens-slice.md`)
+  - 구현: 포지션 — 상세 화면 기록 폼(`useRecordTrade`)이 포지션을 무효화하지 않던 같은 원인을 고쳤다. 루트 `F006-position-overview-slice.md` · `F006-alerts-screen-slice.md`
+  - 배경: FSD — `features/ask-coach` · `features/arrange-panels` · `features/record-transaction` · `shared/i18n` · `shared/config`. 선행 `FE-REQ-030`(UI) · `FE-REQ-009`(FSD) · `BFF-REQ-028`. 규칙 `streaming-ssr.md` · `i18n-policy.md` · `state-convention.md` · `ssr.md`
+  - 배경: Open Questions — `EventSource` 는 헤더를 붙일 수 없다(쿠키 전환 `FE-REQ-008` 이 선행이거나 `fetch` + `ReadableStream`, 착수 전 결정) · 새 메시지 자동 스크롤 "위를 보고 있음" 판정 임계 · 격자 배치를 서버에 저장할지 `localStorage` 에 둘지(`DB-REQ-021`) · FR-100 낙관적 읽음은 FEATURE-006 "Optimistic update 없음"의 예외(PR 에서 판단 확인)
+  - 정정 이력: FR-102 `coach` → `/coach` · `home.weekly-plan` → `/#weekly-plan`(홈 `/home#weekly-plan`) 은 2026-11-18 종류 셋(서버 S2c)으로 · FR-25 "자동 삭제 0건" → 보관 한도(사용자 "너무 쌓이면 안 되니까") · FR-123 보강 — 지난 쪽 실패 시 요청 폭주(1.5초 62번)와 실패 문구 중복을 고쳤다 · 2026-10-29 전수 조사: 온보딩 3단계 `ONBOARDING_STEP_BODY.pending` 키 없음 · 거래 기록 추가는 이미 `features/record-transaction`(`FE-REQ-039` FR-1, F009)이 `/api/app/coach/trades` · `size-check` 호출 · 두 경로(`coach/trades` · `portfolio/transactions`) · FR-35 · `EventSource` 재연결 전제 재검토(레포 선례 `shared/api/streamSse.ts` · `@repo/core/sse` 는 POST fetch 스트림 + Bearer, 파서가 `id:` 를 버린다)
+  - 식별자 보존: 은퇴 FR-31 블록 → 해당 탭 이동 · FR-33 금액 `null` 을 `0` 으로 표시 안 함 · FR-34 추천 게이트 · FR-71 마지막 세그먼트 기억 안 함 · FR-111 적립 월 금액 저장 뒤 서버 주간 환산값 · FR-112 밴드 임계값 입력 0 · 환율 툴팁 `fxBasisCode = null` 이면 렌더 안 함 · 세그먼트 `<Link>` soft navigation · 옛 삭제 확인 `useDialog().confirm` · 흐름 `POST` → `GET stream` · 스트림 이벤트 `done` · `error` · 홈 `/` 는 로그인 · ADR-002 003 · F000 `FE-REQ-010`(FR-25 카드 + 블록 공존) · 정리 절 `## 정리 2026-11-19`
+  - 메모: 옛 FR — FR-32 블록 순서 · FR-36 세금 툴팁 삭제(ADR-002) · FR-30~36 · FR-120 `skip` · FR-121 거래 시트 FR-80~86 · FR-122 · `shared/i18n` · `fxBasisCode` · `renderable` · `/investments` · `시장` · `포지션`
+- **2026-11-20**: `FE-REQ-072` 가 걸침(`feat/fe-req-072-mobile-screens`) — 코치 대화 CSS 의 웹뷰 선택자를 `/m` 표지(`ON_MOBILE`)로 바꿨다 — 값 그대로. 루트 `requirements/specs/done/F019-s2-mobile-screens-slice.md`
+- **2026-11-20**: `FE-REQ-030` 시작 질문 카드가 이 REQ 파일을 걸침(`feat/fe-req-048-home-card-preview`) — `CoachConversation` 첫 질문 전 배치(입력 상자 바로 위 · 넘치면 스크롤). 조회 · 보관 · 무한 스크롤(FR-123) 동작 무변경
+- **2026-11-19**: FR-123 보강(2회차 검증) — 지난 쪽 실패 시 요청 폭주(1.5초 62번) 고침 · 실패 문구 두 번 고침
+- **2026-11-19**: FR-25 정정(자동 삭제 0 → 보관 한도, 사용자 결정) · FR-123 신설 — 미리 불러오기 600px · 되풀이 멈춤 · 겹침 거르기. 사용자 2026-11-19 "무한 스크롤 해야한다 코치대화에 늘어나면 감당 안되니" · "대화도 어느정도 되면 날려버려야". `feat/f006-coach-chat-history`
+- **2026-11-19**: 코치 대화 재설계(`feat/f006-coach-chat-redesign`)가 이 REQ 파일을 걸침 — 격자 상태(배치 저장 · 칸 메뉴)는 대화 화면에서 쓰지 않는다(코드 · 경로는 남김). SSE · 재연결 · 따라 내려가기 규칙은 그대로. 입력 Enter · Shift+Enter · `isComposing` 더함
+- **2026-11-19**: 정리 — 남은 FR 대조(루트 `WEB-perf-req-close-slice.md`). 홈 · 3탭 · 알림 · 온보딩 · 설정 FR 에 대체 근거, 남은 것은 LLM 경로 · 앱. in-progress 유지
+- **2026-11-19**: PC 격자 짝(`feat/f006-pc-panel-grid`) — `CoachConversation` 에 `fill`(격자 칸을 채움) · `asideCard`(옆 칸에 펼친 카드와 같은 판단이면 대화 안 카드를 한 줄로). 질문 · 스트림 동작 무변경
+- **2026-11-18**: F006 알림 화면(`feat/f006-alerts-screen`) — FR-72 배지 다시 부르기(문서 이동 · 읽음 무효화, 폴링 0 · 포커스 재요청 끔) · FR-100 · 101 낙관적 읽음 + 실패 되돌림 · FR-102 갈 곳 매핑 한 곳(코드 넷으로 정정) · FR-103 만드는 칸 0. 루트 `requirements/specs/in-progress/F006-alerts-screen-slice.md`
+- **2026-11-18**: **F006 포지션 2단계**(`feat/f006-position-trades`) — FR-80 시트 상태는 `features/record-transaction`(필드 순서 그대로) · FR-81 세 칸 유효할 때만 미리보기 · 300ms · 키가 입력이라 앞 요청 끊음 · FR-82 계산 0 · 미리보기 실패면 문구 + 저장 가능(실화면 route 500) · FR-83 재시도 0 · 낙관적 0 · 무효화 `positionAll`(개요 · 흐름 · 레이더 · 목록 · 미리보기) + 홈 요약 + 코치 보유 칸. **같은 원인**: 상세 화면 기록 폼(`useRecordTrade`)이 포지션을 무효화하지 않던 것 고침
+- **2026-11-18**: **F006 포지션 1단계**(`feat/f006-position-overview`) — FR-90 섹션 독립(흐름 실패가 Hero · 레이더를 가리지 않음) · FR-91 기간 버튼은 흐름만 다시 부름(실측 1회) · FR-92 null 을 0 으로 그리지 않음("데이터 부족" · "30일 미만 보유") · FR-93 축 키 · 사유 코드 → 문구(`entities/portfolio/model/position.ts`). 남은 것 FR-80~83 거래 시트. 루트 `requirements/specs/in-progress/F006-position-overview-slice.md`
+- **2026-11-18**: **F006 대화 2단계**(`feat/f006-coach-conversation-s2`) — FR-5 카드 한 번에 · FR-20 역순 커서 위로 · FR-21 맨 아래를 보던 사람만 따라감 + "새 답 보기"(문턱 80px). 내가 보낸 질문은 늘 따라간다. FR-4(토큰 버퍼)는 문장 단위라 해당 없음. 루트 `requirements/specs/in-progress/F006-coach-conversation-slice.md` 2단계
+- **2026-11-18**: **묻기 · 답 받기 흐름** — POST → 같은 답 id 로 EventSource · 문장을 마지막 말풍선에만 · 재연결 3회 넘으면 끊고 "다시 받기"(질문 다시 안 보냄) · "연결 중". FR-2 · 3 · 10 · 13~15 · 24 · 26 · 60. 루트 `requirements/specs/in-progress/F006-coach-conversation-slice.md`
+- **2026-10-29**: 전수 조사 — 현재와 다른 서술 정정(머리 블록). 본문은 당시 기록으로 둠
+- **2026-09-21**: ADR-002 머리 배너. 개정: FR-32(블록 순서 D6) · FR-36(세금 툴팁 삭제). 추가: FR-70~72(세그먼트 D7 · 벨 D5) · FR-80~87(거래 시트 B14) · FR-90~93(포지션 B13) · FR-100~103(알림 D5 · B19) · FR-110~113(설정 D9 · B16) · FR-120~122(온보딩 B12). 근거: `pm/requirements/reports/feature-audits/2026-09-21-storyboard-gap.md` · `ADR-002`

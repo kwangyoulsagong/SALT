@@ -1,37 +1,24 @@
 ---
 id: FE-REQ-006
-title: "@repo/ui 2차 확장 — 주문·대화·오버레이·이동식 격자"
+title: 공통 > @repo/ui 2차 확장 구조 정의 — 주문 · 대화 · 오버레이 · 이동식 격자
 priority: high
-labels: [design-system, component, a11y, ui, layout]
+labels: [구조 정의, 공통, design-system, component, a11y, ui, layout]
 created: 2026-09-09
 updated: 2026-09-09
+revised: 2026-12-03
 ---
-
-> **2026-10-29 전수 조사 — 아래 본문 중 지금과 다른 것** (본문은 당시 기록으로 둔다)
-> - 하단 5탭(청구서 · 세금) 축소 결정은 닫힘 — ADR-002 로 F001 · F002 폐기 · IA 확정
-
 
 ## Summary
 
-FE-REQ-005로 컴포넌트 25종을 채웠지만 **주문 화면과 코치 대화 화면을 아직 만들 수 없다.** 수량을 올리고 내릴 컨트롤, 금액을 넣을 큰 입력칸, 확인을 받을 대화 상자, 처리 중 표시가 전부 없다. 코치가 제품의 핵심인데 대화 화면을 조립할 말풍선도 없다.
+주문 화면 · 코치 대화 화면 · 오버레이 · 안내를 조립하는 데 빠진 `@repo/ui` 컴포넌트와, PC 화면의 정보 밀도를 탭이 아니라 이동식 격자로 해결하는 `MovableGrid` 를 정의한다. FE-REQ-005 로 채운 컴포넌트 25종 위에 더한다.
 
-이 요구사항은 그 갭을 메우고, PC 화면의 정보 밀도를 **탭이 아니라 이동식 격자**로 해결한다.
+수량을 올리고 내릴 컨트롤, 금액 입력, 확인 대화 상자, 처리 중 표시, 대화 말풍선이 구성 요소다. 범위는 `salt-microFe/packages/ui/**` 와 `salt-microFe/docs/design-system/**` 이며 `apps/**`, `bff/**`, `salt-server/**` 는 변경하지 않는다. 하단 탭 개수 축소와 화면 재배치는 기획 변경이라 `pm/storyboard/**` 와 `pm/requirements/**` 에서 다룬다.
 
-범위는 `salt-microFe/packages/ui/**`와 `salt-microFe/docs/design-system/**`이다. `apps/**`, `bff/**`, `salt-server/**`는 변경하지 않는다.
-
-## 제품 방향 (사용자 결정, 2026-09-09)
-
-| 결정 | 내용 | 디자인 시스템에 주는 요구 |
-|---|---|---|
-| **탭을 줄인다** | 탭이 많은 정보 구조는 쓰지 않는다. 지금 스토리보드는 하단 5탭 + 화면 내부 세그먼트 여러 겹이다 | PC는 `MovableGrid`로 여러 패널을 동시에 본다. 탭으로 나누던 것을 한 화면에 놓는다 |
-| **대화가 핵심이다** | 코치와 자연어로 주고받는 것이 이 제품의 중심이다 | `ChatBubble` + `TextArea autoResize` + `Chip`(추천 질문) + `Spinner`가 대화 화면의 기본 문법이다 |
-| **직관적일 것** | 화면을 읽고 바로 무엇을 할지 알 수 있어야 한다 | 확인은 `Dialog`, 처리 중은 `Button loading`, 결과는 `Toast`로 일관되게 처리한다 |
-
-> 하단 탭 개수 축소와 화면 재배치는 **기획 변경**이므로 `pm/storyboard/**`와 `pm/requirements/**`에서 별도로 다룬다. 이 REQ는 그것을 가능하게 하는 컴포넌트만 만든다.
+---
 
 ## Requirements
 
-### A. 주문 화면 (없으면 화면이 안 나오는 것)
+### A. 주문 화면
 
 | ID | 컴포넌트 | 요구사항 | 우선순위 |
 |---|---|---|---|
@@ -66,7 +53,7 @@ FE-REQ-005로 컴포넌트 25종을 채웠지만 **주문 화면과 코치 대�
 | FR-28 | `BarChart` | 막대 비교. 항목별 `tone`. 스크린 리더용 `<table>` 병기 | Should |
 | FR-29 | `ProgressStepper` | 순서 있는 절차의 현재 위치. `aria-current="step"` | Should |
 
-### D. 이동식 격자 (탭 대체)
+### D. 이동식 격자 — 탭 대체
 
 | ID | 항목 | 요구사항 | 우선순위 |
 |---|---|---|---|
@@ -76,7 +63,7 @@ FE-REQ-005로 컴포넌트 25종을 채웠지만 **주문 화면과 코치 대�
 | FR-43 | `MovableGrid` | 머리말을 끌어 칸 이동, 구분선을 끌어 크기 조절. 구분선은 `role="separator"` + 화살표 키 조절 | Must |
 | FR-44 | 단위 테스트 | 트리 연산을 vitest `unit` 프로젝트로 검증. 빈틈·겹침 없음, 접힘, 클램프, 드롭 구역 | Must |
 
-## 비기능 요구사항
+### 비기능 요구사항
 
 | 구분 | 요구사항 |
 |---|---|
@@ -87,46 +74,16 @@ FE-REQ-005로 컴포넌트 25종을 채웠지만 **주문 화면과 코치 대�
 | 반응형 | 폭 320px에서 깨지지 않아야 한다. `MovableGrid`는 PC 전용으로 본다 |
 | 문서 | 신규 컴포넌트 전부 Storybook story. `docs/design-system/component-index.md` 갱신 |
 
-## 수용 기준
-
-- [x] `Spinner`가 `prefers-reduced-motion`에서 멈추지 않고 느려진다.
-- [x] `Button loading`이 `aria-busy`를 주고 흐려지지 않는다.
-- [x] `Stepper`가 경계에서 해당 방향 버튼만 비활성화한다.
-- [x] `Keypad`가 맨 앞 0과 소수점 중복을 막는다.
-- [x] `TextField`에 `big`·`hero`가 있고 `hero`는 t1 크기다.
-- [x] `useDialog().confirm`이 `Promise<boolean>`을 돌려주고 취소·ESC에서 `false`다.
-- [x] `Modal`·`Dialog`·`BottomSheet`가 같은 `useFocusTrap`/`useScrollLock`을 쓴다.
-- [x] `Tooltip`이 hover와 keyboard focus 둘 다에서 열리고 ESC로 닫힌다.
-- [x] `Menu`가 `role="menu"`이고 화살표 키로 비활성 항목을 건너뛴다.
-- [x] `ChatBubble`이 `streaming`일 때 점 세 개를 보여주고 `reduced-motion`에서 멈춘다.
-- [x] `TextArea autoResize`가 내용이 줄어들 때도 높이를 줄인다.
-- [x] `BarChart`가 스크린 리더용 `<table>`을 함께 낸다.
-- [x] `layoutTree`가 빈틈·겹침 없이 좌표를 만든다(단위 테스트).
-- [x] 칸을 지우면 가지가 남은 쪽으로 접힌다(단위 테스트).
-- [x] 칸이 2개일 때 이동하면 자리가 바뀌고, 방향을 바꾸면 `orientation`도 바뀐다(단위 테스트).
-- [x] 구분선이 `role="separator"`이고 화살표 키로 조절된다.
-- [x] `pnpm --filter @repo/ui lint` · `check-types` · `test` · `build-storybook` · 루트 `pnpm build` 전부 통과.
-- [ ] 폭 320px 브라우저 확인 — 각 컴포넌트에 `Narrow` story는 있으나 실제 확인은 미실시.
-- [ ] `MovableGrid` 드래그 이동의 키보드 대체 수단 — 현재 포인터 전용. 앱에서 `movePanel`을 메뉴로 노출해야 한다.
-
-## 남은 결정
-
-- **번들 예산.** FE-REQ-005의 NFR은 "증가분 gzip 12KB 이하"였다. 신규 44종을 전부 합치면 **18.18KB**(JS 12.73 + CSS 5.37)로 초과한다. 다만 공개 경로가 컴포넌트별 subpath이고 `sideEffects`가 `**/*.css.ts`로 한정되어 있어 **앱은 import한 것만 가져간다.** 예산을 "앱별 실사용 증가분" 기준으로 다시 쓸지 결정이 필요하다.
-- **`MovableGrid` 배치.** 현재 `packages/ui`에 있다. 쓰는 곳이 PC 한 화면뿐이면 앱 로컬이 규칙에 맞다. 두 번째 사용처가 생길 때까지 지켜본다.
-- **탭 축소의 구체안.** 하단 5탭(`홈`/`코치`/`청구서`/`세금`/`포트폴리오`)을 몇 개로 줄일지, 줄인 것을 코치 대화 안으로 넣을지는 기획 결정이다.
-
 ## Changelog
 
-| 날짜 | 변경 |
-|---|---|
-| 2026-09-09 | 초안 + 구현 완료. A(6) · B(4) · C(10) · D(4) 전부. 신규 컴포넌트 19종 + 훅 5종 + 순수 모듈 1종, 기존 2종(`Button`·`TextField`) 확장. `Button/button.tsx` → `Button.tsx` 파일명 대소문자 정정(exports 맵과 어긋나 케이스 구분 파일시스템에서 깨지는 상태였다). vitest `unit` 프로젝트와 `test` 스크립트 신설, `layoutTree` 테스트 17개 |
-| 2026-09-09 | 마무리 점검. 죽은 export `"./styles"` 제거 — `./src/Button/styles/index.css.ts`를 가리키는데 그 파일이 없었고 레포 전체에서 `@repo/ui/styles`를 import하는 곳도 없었다. 공개 subpath 84 → 83 |
-
-## Status
-
-- done. 검증 완료 — 루트 `pnpm lint`·`pnpm build`(3/3), `@repo/ui` `lint`/`check-types`/`test`(17/17)/`build-storybook` 통과.
-- 체크리스트: `requirements/reports/checklists/FE-REQ-006.md`
-- 회고: `requirements/reports/retrospects/FE-REQ-006.md`
-- **부분 미충족을 안고 done으로 옮긴다.** `MovableGrid` 칸 이동이 포인터 전용(크기 조절은 키보드 가능), 320px 브라우저 확인 미실시, 번들 예산 NFR 재작성 필요, `Tooltip` 좁은 스크롤 컨테이너에서 잘림. 후속 항목은 회고의 Action Items에 있다.
-- 본 spec은 `requirements/specs/done/`에 위치한다.
-- 2026-10-29: 전수 조사 — 현재와 다른 서술 정정(머리 블록). 본문은 당시 기록으로 둠
+- **2026-12-03**: 스펙 형식 개편(`requirements/SPEC-TEMPLATE.md`) — 내용 변경 없음
+  - 배경: FE-REQ-005 로 컴포넌트 25종을 채웠지만 주문 화면과 코치 대화 화면을 아직 만들 수 없었다(수량 컨트롤 · 큰 금액 입력 · 확인 대화 상자 · 처리 중 표시 · 대화 말풍선 부재). 코치가 제품의 핵심인데 대화 화면을 조립할 말풍선도 없었다.
+  - 제품 방향(사용자 결정, 2026-09-09): 탭을 줄인다(PC 는 `MovableGrid` 로 여러 패널을 동시에 본다) · 대화가 핵심이다(`ChatBubble` + `TextArea autoResize` + `Chip`(추천 질문) + `Spinner` 가 대화 화면의 기본 문법) · 직관적일 것(확인은 `Dialog`, 처리 중은 `Button loading`, 결과는 `Toast`). 하단 탭 개수 축소와 화면 재배치는 `pm/storyboard/**` 와 `pm/requirements/**` 에서 별도로 다룬다.
+  - 확인 기준: `Spinner` 가 `prefers-reduced-motion` 에서 멈추지 않고 느려짐 · `Button loading` 이 `aria-busy` 를 주고 흐려지지 않음 · `Stepper` 가 경계에서 해당 방향 버튼만 비활성 · `Keypad` 가 맨 앞 0 과 소수점 중복을 막음 · `TextField` 의 `big`·`hero`(`hero` 는 t1) · `useDialog().confirm` 이 `Promise<boolean>`(취소·ESC 에서 `false`) · `Modal`·`Dialog`·`BottomSheet` 가 같은 `useFocusTrap`/`useScrollLock` · `Tooltip` 이 hover 와 keyboard focus 에서 열리고 ESC 로 닫힘 · `Menu` 가 `role="menu"` 이고 비활성 항목을 건너뜀 · `ChatBubble` 이 `streaming` 일 때 점 세 개를 보이고 `reduced-motion` 에서 멈춤 · `TextArea autoResize` 가 줄어들 때도 높이를 줄임 · `BarChart` 가 스크린 리더용 `<table>` 을 함께 냄 · `layoutTree` 가 빈틈·겹침 없이 좌표를 만듦 · 칸을 지우면 가지가 접힘 · 칸 2개일 때 이동하면 자리가 바뀌고 방향을 바꾸면 `orientation` 도 바뀜(단위 테스트) · 구분선이 `role="separator"` 이고 화살표 키로 조절 · `pnpm --filter @repo/ui lint` · `check-types` · `test` · `build-storybook` · 루트 `pnpm build` 통과
+  - 미충족(done 으로 옮길 때 안고 감): 폭 320px 브라우저 확인 미실시(각 컴포넌트에 `Narrow` story 는 있음) · `MovableGrid` 드래그 이동의 키보드 대체 수단 없음(포인터 전용 — 앱에서 `movePanel` 을 메뉴로 노출해야 함, 크기 조절은 키보드 가능) · 번들 예산 NFR 재작성 필요 · `Tooltip` 좁은 스크롤 컨테이너에서 잘림. 후속은 회고의 Action Items
+  - 남은 결정: (1) 번들 예산 — FE-REQ-005 NFR 은 "증가분 gzip 12KB 이하"였으나 신규 44종 합 **18.18KB**(JS 12.73 + CSS 5.37)로 초과. 공개 경로가 컴포넌트별 subpath 이고 `sideEffects` 가 `**/*.css.ts` 로 한정돼 앱은 import 한 것만 가져가므로 "앱별 실사용 증가분" 기준으로 다시 쓸지 결정 필요 (2) `MovableGrid` 배치 — 현재 `packages/ui`. 쓰는 곳이 PC 한 화면뿐이면 앱 로컬이 규칙에 맞으며 두 번째 사용처가 생길 때까지 지켜봄 (3) 탭 축소 구체안 — 하단 5탭(`홈`/`코치`/`청구서`/`세금`/`포트폴리오`)을 몇 개로 줄일지, 코치 대화 안으로 넣을지는 기획 결정
+  - 상태: done — 루트 `pnpm lint`·`pnpm build`(3/3), `@repo/ui` `lint`/`check-types`/`test`(17/17)/`build-storybook` 통과. 체크리스트 `requirements/reports/checklists/FE-REQ-006.md` · 회고 `requirements/reports/retrospects/FE-REQ-006.md`. 부분 미충족을 안고 `requirements/specs/done/` 으로 옮겼다
+  - 2026-10-29 전수 조사: 하단 5탭(청구서 · 세금) 축소 결정은 닫힘 — `ADR-002` 로 F001 · F002 폐기 · IA 확정
+- **2026-10-29**: 전수 조사 — 현재와 다른 서술 정정(머리 블록). 본문은 당시 기록으로 둠
+- **2026-09-09**: 마무리 점검. 죽은 export `"./styles"` 제거 — `./src/Button/styles/index.css.ts`를 가리키는데 그 파일이 없었고 레포 전체에서 `@repo/ui/styles`를 import하는 곳도 없었다. 공개 subpath 84 → 83
+- **2026-09-09**: 초안 + 구현 완료. A(6) · B(4) · C(10) · D(4) 전부. 신규 컴포넌트 19종 + 훅 5종 + 순수 모듈 1종, 기존 2종(`Button`·`TextField`) 확장. `Button/button.tsx` → `Button.tsx` 파일명 대소문자 정정(exports 맵과 어긋나 케이스 구분 파일시스템에서 깨지는 상태였다). vitest `unit` 프로젝트와 `test` 스크립트 신설, `layoutTree` 테스트 17개
