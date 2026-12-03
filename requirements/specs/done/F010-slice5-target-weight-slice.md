@@ -45,6 +45,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `FC-REQ-012` FR-1~5, `DB-REQ-031` FR-9, `SRV-REQ-024` FR-182~186, `BFF-REQ-041`, `FE-REQ-042` 범위는 이 파일. `FEATURE-010`, `BFF-REQ-040` · `FE-REQ-041` 번호 정정 포함. 관련 `FC-REQ-011`
+  - 관련 번호: `FC-REQ-012` FR-1~5, `DB-REQ-031` FR-9, `SRV-REQ-024` FR-182~186, `BFF-REQ-041`, `FE-REQ-042` 범위는 이 파일. `FEATURE-010`, `BFF-REQ-040` · `FE-REQ-041` 번호 정정 포함. 관련 `FC-REQ-011`
 - **2026-09-29**: 사전등록 `target-weight@1` 과 화면. REQ 번호를 `BFF-REQ-041`, `FE-REQ-042` 로 정정
   - 연관 커밋: `766e08d` `84f69b2` `baed893` `ddb44e9` `50d98e9` `d04bbd2` `c95d78c` `26eef7c` `e1ef668` `11e7a65`

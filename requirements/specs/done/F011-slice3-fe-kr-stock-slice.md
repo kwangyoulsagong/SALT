@@ -57,5 +57,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FE-REQ-041 · BFF-REQ-040 FR-11~13 · SRV-REQ-040 FR-29~31 · DB-REQ-033 이 파일
+  - 관련 번호: FE-REQ-041 · BFF-REQ-040 FR-11~13 · SRV-REQ-040 FR-29~31 · DB-REQ-033 이 파일
 - **2026-10-08**: 처음 작성. `3431c4d`, `f3de5c1`, `09659d7`, `0022da5`, `f04bd58`. 확인 `requirements/reports/checklists/F011-slice3-fe-kr-stock.md`

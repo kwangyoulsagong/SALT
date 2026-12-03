@@ -34,6 +34,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-040` FR-11 · 33~36, `BFF-REQ-040` FR-15 · 16, `FE-REQ-041` FR-16~18, `FE-REQ-039`, `FEATURE-011` FR-42 범위는 이 파일
+  - 관련 번호: `SRV-REQ-040` FR-11 · 33~36, `BFF-REQ-040` FR-15 · 16, `FE-REQ-041` FR-16~18, `FE-REQ-039`, `FEATURE-011` FR-42 범위는 이 파일
 - **2026-10-08**: 국내 주식 거래 기록. 계획과 사이즈 계산 연결은 `F011-slice4-kr-stock-coach-slice` 에서 함
   - 연관 커밋: `422bc14` `13cde7e` `ba2ddc6` `137b876` `2449834` `58f0c33` `09659d7`

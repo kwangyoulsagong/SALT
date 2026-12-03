@@ -53,7 +53,7 @@ status: done
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `DB-REQ-038` FR-2~14, `SRV-REQ-046` FR-7~21, `BFF-REQ-048` FR-3 · 4, `FE-REQ-057` FR-7~9, `FEATURE-015` FR-5, F013 범위는 이 파일. 뒤 묶음은 `MONEY-S1d` ~ `MONEY-S1h` 슬라이스, 화면 참조 `FE-REQ-060` · `FE-REQ-013`, `RN-REQ-034`
+  - 관련 번호: `DB-REQ-038` FR-2~14, `SRV-REQ-046` FR-7~21, `BFF-REQ-048` FR-3 · 4, `FE-REQ-057` FR-7~9, `FEATURE-015` FR-5, F013 범위는 이 파일. 뒤 묶음은 `MONEY-S1d` ~ `MONEY-S1h` 슬라이스, 화면 참조 `FE-REQ-060` · `FE-REQ-013`, `RN-REQ-034`
 - **2026-11-05**: 남은 기능은 S1d ~ S1h 슬라이스에서 닫음
 - **2026-11-04**: 감정, 노동시간, 달력 완료
   - 연관 커밋: `dd330297` `53d91b5c` `f0c8793d` `672f892d` `841e1b65`

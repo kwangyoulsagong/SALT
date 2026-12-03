@@ -47,6 +47,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀. 토큰 보관을 현재의 httpOnly 쿠키로 고침
-  - FR: FE-REQ-011 FR-53·62·63 · FE-REQ-012 호출 배치 · FE-REQ-028 FR-61 · FE-REQ-026 FR-131, L절 · FE-REQ-036 FR-1 이 파일
+  - 관련 번호: FE-REQ-011 FR-53·62·63 · FE-REQ-012 호출 배치 · FE-REQ-028 FR-61 · FE-REQ-026 FR-131, L절 · FE-REQ-036 FR-1 이 파일
 - **2026-11-05**: 토큰을 `localStorage` 에서 쿠키로 옮김 (FE-REQ-013)
 - **2026-09-23**: 처음 작성. 화면 마감 추가

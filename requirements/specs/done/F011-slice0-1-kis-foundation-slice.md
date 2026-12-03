@@ -51,7 +51,7 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-040`, `DB-REQ-033`, 다음 슬라이스 `BFF-REQ-040` · `FE-REQ-041` · `FC-REQ-009`, `FEATURE-011` 순서와 FR-6 · 63 관련 범위는 이 파일
+  - 관련 번호: `SRV-REQ-040`, `DB-REQ-033`, 다음 슬라이스 `BFF-REQ-040` · `FE-REQ-041` · `FC-REQ-009`, `FEATURE-011` 순서와 FR-6 · 63 관련 범위는 이 파일
 - **2026-11-16**: 국내 5분봉 보관을 400일로 늘림(`F017-v4-stage3-intraday-slice`)
 - **2026-11-10**: 시세 읽기에서 소유자 제한을 없앰(ADR-011)
 - **2026-10-30**: 미래 휴장일을 KRX 공시 표로 판정(`F011-fr14-future-holidays-slice`)

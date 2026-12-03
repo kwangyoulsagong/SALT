@@ -47,6 +47,6 @@ Kotlin 플랫폼, 서비스별 스키마, 이벤트 아웃박스, BFF 라우팅 
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-043` FR-1~13, `SRV-REQ-044` FR-1~9, `DB-REQ-036` FR-1~9, `BFF-REQ-045` FR-1~8, `SRV-REQ-049` · `SRV-REQ-045` · `SRV-REQ-046` 관련 범위는 이 파일. `OPS-001`, F012, F013. 표의 수용 기준은 `SRV-REQ-043` 4/4, `SRV-REQ-044` 3/3, `BFF-REQ-045` 3/3, `DB-REQ-036` 2/4
+  - 관련 번호: `SRV-REQ-043` FR-1~13, `SRV-REQ-044` FR-1~9, `DB-REQ-036` FR-1~9, `BFF-REQ-045` FR-1~8, `SRV-REQ-049` · `SRV-REQ-045` · `SRV-REQ-046` 관련 범위는 이 파일. `OPS-001`, F012, F013. 표의 수용 기준은 `SRV-REQ-043` 4/4, `SRV-REQ-044` 3/3, `BFF-REQ-045` 3/3, `DB-REQ-036` 2/4
 - **2026-11-03**: 플랫폼 첫 판과 로컬 DB 역할 적용. `MONEY-domains-global-plan`
   - 연관 커밋: `fafb6a0d` `4bc746f1` `405e5683` `cc184c3a` `b308718e` `5281928e`

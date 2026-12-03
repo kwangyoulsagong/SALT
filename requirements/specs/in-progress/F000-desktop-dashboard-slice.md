@@ -48,5 +48,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FE-REQ-048 FR-14~18 · FE-REQ-060 FR-16 · BFF-REQ-046 FR-14 · FE-REQ-054 이 파일
+  - 관련 번호: FE-REQ-048 FR-14~18 · FE-REQ-060 FR-16 · BFF-REQ-046 FR-14 · FE-REQ-054 이 파일
 - **2026-11-26**: 처음 작성

@@ -52,5 +52,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FR-20 (SRV-REQ-046) · FR-18 (DB-REQ-038) · FR-4 (BFF-REQ-048) · FR-9 (FE-REQ-057) 이 파일, 원 기획 FEATURE-013 FR-21
+  - 관련 번호: FR-20 (SRV-REQ-046) · FR-18 (DB-REQ-038) · FR-4 (BFF-REQ-048) · FR-9 (FE-REQ-057) 이 파일, 원 기획 FEATURE-013 FR-21
 - **2026-11-05**: 신규 · done (`2c31ce55` · `05c5d19c` · `1c46db88` · `ef543fd4` · `eb9dc877`). 마이그레이션 V7. 관련 FE-REQ-009 · 010

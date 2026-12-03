@@ -57,7 +57,7 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FR-9 (FC-REQ-028) · FR-14 (DB-REQ-043) 이 파일, F017 v4 순서 4 (D24)
+  - 관련 번호: FR-9 (FC-REQ-028) · FR-14 (DB-REQ-043) 이 파일, F017 v4 순서 4 (D24)
 - **2026-11-17**: 실행 트리 전환(OPS-005), 동결 재생 가드
 - **2026-11-16**: 생성 · 4a · 4b 구현, 확인 2회차, 뉴스 잠든 날 메우기(SRV-REQ-057 FR-8), `short-direction@5` · `vol-range@3` 등록 전 정정, 사전등록 커밋 `51f6018d`
 - 근거 자료: 사전등록 `salt-forecast/preregistration/2026-11-13-vol-range.toml`, `2026-11-13-move-news.toml`, 리포트 `salt-forecast/reports/vol-range-vol-range-1-2026-11-16.md`, `move-news-move-news-1-2026-11-16.md`

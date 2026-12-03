@@ -49,5 +49,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FR-6 (DB-REQ-039) · FR-7 · 8 (SRV-REQ-047) · FR-6 (BFF-REQ-049) · FR-4 · 5 (FE-REQ-058) 이 파일
+  - 관련 번호: FR-6 (DB-REQ-039) · FR-7 · 8 (SRV-REQ-047) · FR-6 (BFF-REQ-049) · FR-4 · 5 (FE-REQ-058) 이 파일
 - **2026-11-05**: 신규 · done (`d2d662d4` · `4b5a294b` · `d59efa9c`), 확인 2 · 3회차(`cf93acb1` · `a1938bb2` · `fd88af11`). V2 마이그레이션. 관련 FE-REQ-009 · 010, SRV-REQ-044

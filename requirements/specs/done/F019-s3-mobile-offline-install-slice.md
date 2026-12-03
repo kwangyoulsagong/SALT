@@ -40,5 +40,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FE-REQ-073 이 파일
+  - 관련 번호: FE-REQ-073 이 파일
 - **2026-11-21**: 처음 작성. 확인 `salt-microFe/requirements/reports/checklists/FE-REQ-073.md`, 실기기는 QA-001 Q-7

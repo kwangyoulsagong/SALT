@@ -60,5 +60,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FC-REQ-024 FR-1~7 · SRV-REQ-045 FR-6·10 · SRV-REQ-046 FR-8 · FEATURE-012 FR-5·9 · FEATURE-013 FR-7 · DB-REQ-037 FR-4(사본 표 없이 집계 뷰) 이 파일. ADR-007 §3 의 이벤트 입력과 해시 솔트를 정정
+  - 관련 번호: FC-REQ-024 FR-1~7 · SRV-REQ-045 FR-6·10 · SRV-REQ-046 FR-8 · FEATURE-012 FR-5·9 · FEATURE-013 FR-7 · DB-REQ-037 FR-4(사본 표 없이 집계 뷰) 이 파일. ADR-007 §3 의 이벤트 입력과 해시 솔트를 정정
 - **2026-11-18**: 신규, 구현. ECOS 742개월 적재. 부동소수 경계, 다건 `now()`, 390 넘침 수정

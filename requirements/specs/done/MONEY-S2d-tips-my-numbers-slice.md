@@ -34,6 +34,6 @@ status: done
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-047` FR-4 · 6 · 9, `DB-REQ-039` 무변경, `BFF-REQ-049` FR-7, `FE-REQ-058` FR-3, `SRV-REQ-044` · `SRV-REQ-046` · `DB-REQ-038` · `FE-REQ-009`, `BFF-REQ-046`, `SRV-REQ-048` 범위는 이 파일. F014
+  - 관련 번호: `SRV-REQ-047` FR-4 · 6 · 9, `DB-REQ-039` 무변경, `BFF-REQ-049` FR-7, `FE-REQ-058` FR-3, `SRV-REQ-044` · `SRV-REQ-046` · `DB-REQ-038` · `FE-REQ-009`, `BFF-REQ-046`, `SRV-REQ-048` 범위는 이 파일. F014
 - **2026-11-05**: 내 숫자와 고정비 신호 완료. 확인 2회차에서 없는 날짜 500 과 빈 사용자 머리 문구 수정
   - 연관 커밋: `1a85dd2b` `633057ad` `c7508e54`

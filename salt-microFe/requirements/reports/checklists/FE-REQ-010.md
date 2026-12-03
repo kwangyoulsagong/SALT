@@ -1,6 +1,6 @@
 # FE-REQ-010 (F000 UI) — 검증 체크리스트
 
-- REQ: `requirements/specs/in-progress/FE-REQ-010-F000-UI.md`
+- REQ: `requirements/specs/in-progress/FE-REQ-010-quote-table-ui.md`
 - 브랜치: `feat/f000-watchlist-tab` → `feat/f000-invite-onboarding-slice` · 검증일: 2026-09-18
 - 검증일: 2026-09-18
 - 상태: **부분 완료** — 수리 9건에 이어 **초대 코드·온보딩 3스텝(FR-20~26·64)** 이 닫혔다

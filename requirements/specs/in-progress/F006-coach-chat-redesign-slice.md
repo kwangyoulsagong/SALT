@@ -41,5 +41,5 @@ status: in-progress
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `FE-REQ-030` 코치 대화 범위는 이 파일. F006, F003
+  - 관련 번호: `FE-REQ-030` 코치 대화 범위는 이 파일. F006, F003
 - **2026-11-19**: 코치 대화 재설계. 리서치 `salt-microFe/requirements/reports/research/2026-11-19-coach-chat.md`

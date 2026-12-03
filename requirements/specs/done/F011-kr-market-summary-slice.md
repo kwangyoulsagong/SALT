@@ -42,5 +42,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: DB-REQ-035 · SRV-REQ-042 · BFF-REQ-044 · FE-REQ-050 · FE-REQ-046 FR-5 정정 이 파일
+  - 관련 번호: DB-REQ-035 · SRV-REQ-042 · BFF-REQ-044 · FE-REQ-050 · FE-REQ-046 FR-5 정정 이 파일
 - **2026-11-02**: done. `a2bb76c8`, `8d210740`, `2018f8c6`, `8beed38a`

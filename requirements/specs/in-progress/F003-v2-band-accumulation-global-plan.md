@@ -65,5 +65,5 @@ BTC 와 코스피의 밸류에이션 밴드 적립 전 영역 슬라이스를 �
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀. 앱 범위를 `/m` 웹(ADR-012)으로 정리
-  - FR: FEATURE-003 v2 · FC-REQ-029 · DB-REQ-013~015 · SRV-REQ-020~022 · BFF-REQ-019~021 · FE-REQ-022~024 이 파일
+  - 관련 번호: FEATURE-003 v2 · FC-REQ-029 · DB-REQ-013~015 · SRV-REQ-020~022 · BFF-REQ-019~021 · FE-REQ-022~024 이 파일
 - **2026-11-19**: 신규. 순서 1~3 구현(`feat/f003-v2-s1-band-forecast`, `s2-plan-server`, `s3-plan-screen`). 첫 검산은 BTC 와 코스피 모두 관문 실패

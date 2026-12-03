@@ -28,6 +28,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FE-REQ-041 FR-23, FEATURE-011 FR-83, FC-REQ-020 FR-1, 2, SRV-REQ-037, SRV-REQ-040 FR-39, FE-REQ-038 은 이 파일
+  - 관련 번호: FE-REQ-041 FR-23, FEATURE-011 FR-83, FC-REQ-020 FR-1, 2, SRV-REQ-037, SRV-REQ-040 FR-39, FE-REQ-038 은 이 파일
 - **2026-10-23**: 코인과 같은 `ForecastCard` 를 국내 상세에 `자세히` 접기로 넣음. 범위 사유 2개 추가
 - **2026-11-11**: 변동 범위 카드를 시나리오 카드로 바꿈(F017 v2 단계 5)

@@ -44,5 +44,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FC-REQ-027 FR-1~3 · SRV-REQ-051 FR-7~10 · DB-REQ-041 FR-7 · BFF-REQ-051 FR-1 · FE-REQ-063 FR-1·6 이 파일. 문장(③)은 단계 D
+  - 관련 번호: FC-REQ-027 FR-1~3 · SRV-REQ-051 FR-7~10 · DB-REQ-041 FR-7 · BFF-REQ-051 FR-1 · FE-REQ-063 FR-1·6 이 파일. 문장(③)은 단계 D
 - **2026-11-09**: done. `5d04cb3b`, `a109816b`, `78030f51`, `112c5876`, `a18d861d`, `5d39099f`. 확인 `requirements/reports/checklists/F016-C-move-split-facts.md`

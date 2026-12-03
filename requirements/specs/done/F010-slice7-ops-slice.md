@@ -66,5 +66,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-024 FR-194~196 · SRV-REQ-025 FR-62~64 · DB-REQ-017 FR-65 · DB-REQ-029 FR-24 · FC-REQ-018 · BFF-REQ-039 FR-7 · BFF-REQ-041 FR-7 · FE-REQ-040 FR-15 · FE-REQ-042 FR-14 이 파일
+  - 관련 번호: SRV-REQ-024 FR-194~196 · SRV-REQ-025 FR-62~64 · DB-REQ-017 FR-65 · DB-REQ-029 FR-24 · FC-REQ-018 · BFF-REQ-039 FR-7 · BFF-REQ-041 FR-7 · FE-REQ-040 FR-15 · FE-REQ-042 FR-14 이 파일
 - **2026-10-07**: 처음 작성. `bc2fbf0`, `1efb44d`, `59c75db`, `42df20b`. 확인은 `requirements/reports/checklists/F010-slice7-ops.md`

@@ -35,6 +35,6 @@ KRX 연간 휴장일 공시로 앞으로의 휴장일을 채우는 슬라이스�
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-040 FR-14, 26, DB-REQ-033, FC-REQ-009 FR-3, FC-REQ-020, BFF-REQ-040 FR-1, FE-REQ-041 FR-4, FEATURE-011 FR-41 은 이 파일
+  - 관련 번호: SRV-REQ-040 FR-14, 26, DB-REQ-033, FC-REQ-009 FR-3, FC-REQ-020, BFF-REQ-040 FR-1, FE-REQ-041 FR-4, FEATURE-011 FR-41 은 이 파일
 - **2026-10-30**: 슬라이스 작성. 같은 날 휴장 사유 이름을 BFF 와 화면까지 연결
 - **2026-11-02**: 5분봉 보정 창 결함은 `F011-minute-bar-window-slice.md` 에서 고침

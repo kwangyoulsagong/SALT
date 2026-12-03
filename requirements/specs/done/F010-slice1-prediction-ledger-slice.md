@@ -51,7 +51,7 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `FC-REQ-008` FR-1~9, `DB-REQ-017` FR-62~64, `DB-REQ-029` FR-19, `SRV-REQ-024` FR-177~179, BFF 와 프론트 무변경까지 이 파일. `FC-REQ-011` 은 확률 자격 관련 참조
+  - 관련 번호: `FC-REQ-008` FR-1~9, `DB-REQ-017` FR-62~64, `DB-REQ-029` FR-19, `SRV-REQ-024` FR-177~179, BFF 와 프론트 무변경까지 이 파일. `FC-REQ-011` 은 확률 자격 관련 참조
 - **2026-09-29**: 판정을 `mode-decision@2` 로 반영
   - 연관 커밋: `14f5e4f` `2b869c4` `46f034e` `cdc2c4d`
 - **2026-09-27**: 사전등록과 원장. 리포트 `salt-forecast/reports/rule-ic-rule-ic-1-2026-09-27.md`, F004, F008, F010

@@ -41,6 +41,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FR-12 (F004) · FR-80~82 (FE-REQ-026) · FR-62 (FE-REQ-027) · FR-50~52 (FE-REQ-028) · FR-13 (FE-REQ-039) 이 파일
+  - 관련 번호: FR-12 (F004) · FR-80~82 (FE-REQ-026) · FR-62 (FE-REQ-027) · FR-50~52 (FE-REQ-028) · FR-13 (FE-REQ-039) 이 파일
 - **2026-11-02**: 셸 `/settings` 에서 투자 zone `/coach/settings` 로 옮김 (FE-REQ-053)
 - **2026-10-30**: 신규. 관련 FE-REQ-010 · 013 · 030, SRV-REQ-025, BFF-REQ-024

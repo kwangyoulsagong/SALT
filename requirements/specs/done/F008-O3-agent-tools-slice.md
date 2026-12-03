@@ -66,5 +66,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FC-REQ-023 FR-1~8(FR-8 켜지 않음) · FC-REQ-022 FR-4·11 · DB-REQ-045 · SRV-REQ-059 · SRV-REQ-053 이 파일
+  - 관련 번호: FC-REQ-023 FR-1~8(FR-8 켜지 않음) · FC-REQ-022 FR-4·11 · DB-REQ-045 · SRV-REQ-059 · SRV-REQ-053 이 파일
 - **2026-11-18**: 처음 작성, done. `f_neighbors` 3홉 p95 2.4초를 33ms 로 고침(`20261118200100`). 후속 SRV-REQ-060

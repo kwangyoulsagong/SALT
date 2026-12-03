@@ -36,5 +36,5 @@ BTC 와 코스피 모두 정액보다 낫다는 근거가 없어(`not_better_tha
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FC-REQ-029, DB-REQ-013, SRV-REQ-020, FE-REQ-022 는 이 파일
+  - 관련 번호: FC-REQ-029, DB-REQ-013, SRV-REQ-020, FE-REQ-022 는 이 파일
 - **2026-11-19**: 슬라이스 작성, 구현과 검증

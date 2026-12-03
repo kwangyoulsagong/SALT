@@ -49,5 +49,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-006`, `BFF-REQ-010` FR-11 · 12 · 15, `FE-REQ-011` FR-10~13, `FE-REQ-012` FR-24~26 은 이 파일. `SRV-REQ-009` FR-7 · 8 과 `BFF-REQ-007` 은 `F000-dormant-410-slice`
+  - 관련 번호: `SRV-REQ-006`, `BFF-REQ-010` FR-11 · 12 · 15, `FE-REQ-011` FR-10~13, `FE-REQ-012` FR-24~26 은 이 파일. `SRV-REQ-009` FR-7 · 8 과 `BFF-REQ-007` 은 `F000-dormant-410-slice`
 - **2026-09-21**: 실시간 시세 신뢰성 작업

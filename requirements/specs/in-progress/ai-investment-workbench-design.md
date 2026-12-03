@@ -33,12 +33,12 @@ AI 투자 워크벤치의 구성, 공통 데이터 계약, 단계를 다루는 �
 
 | 대상 | 파일 |
 |---|---|
-| 리서치 메모 | `ai-investment-workbench-design.p02-research-memo.md` |
-| 포트폴리오 위험 지도 | `ai-investment-workbench-design.p03-portfolio-risk.md` |
-| 투자 금액 시뮬레이터 | `ai-investment-workbench-design.p04-amount-simulator.md` |
-| 비용 후 성과 연구실 | `ai-investment-workbench-design.p05-performance-lab.md` |
-| 사건과 투자 논리 모니터 | `ai-investment-workbench-design.p06-event-monitor.md` |
-| 판단 기록과 성과 귀속 | `ai-investment-workbench-design.p07-decision-record.md` |
+| 리서치 메모 | `ai-investment-workbench-design-research-memo.md` |
+| 포트폴리오 위험 지도 | `ai-investment-workbench-design-portfolio-risk.md` |
+| 투자 금액 시뮬레이터 | `ai-investment-workbench-design-amount-simulator.md` |
+| 비용 후 성과 연구실 | `ai-investment-workbench-design-performance-lab.md` |
+| 사건과 투자 논리 모니터 | `ai-investment-workbench-design-event-monitor.md` |
+| 판단 기록과 성과 귀속 | `ai-investment-workbench-design-decision-record.md` |
 
 ### 데이터 객체
 
@@ -109,6 +109,6 @@ AI 투자 워크벤치의 구성, 공통 데이터 계약, 단계를 다루는 �
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: W01 p02, W02 p03, W03 p04, W04 p05, W05 p06, W06 p07, F004, F008, F009, F010, C01~C06 은 이 파일
+  - 관련 번호: W01 p02, W02 p03, W03 p04, W04 p05, W05 p06, W06 p07, F004, F008, F009, F010, C01~C06 은 이 파일
 - **2026-09-24**: 설계 초안. 외부 조사 요구사항 추가
 - **2026-10-29**: 공분산 위험 기여, CVaR, 사전등록, 판단 원장, 신선도 게이트 구현 표시

@@ -35,5 +35,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FE-REQ-065 FR-1~7, 9(FR-8 은 FE-REQ-065), SRV-REQ-051, BFF-REQ-051, FE-REQ-044, ADR-009 는 이 파일
+  - 관련 번호: FE-REQ-065 FR-1~7, 9(FR-8 은 FE-REQ-065), SRV-REQ-051, BFF-REQ-051, FE-REQ-044, ADR-009 는 이 파일
 - **2026-11-09**: 슬라이스 작성. 커밋 `5924a94f`, `5d6f18f8`, `d9726f50`, `e8e02b90`, `c274feaa`, `77fbd19b`

@@ -63,5 +63,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FR-20~24 (DB-REQ-021) · FR-30 (SRV-REQ-029) · FR-50~52 (BFF-REQ-027) · FR-50~58 (FE-REQ-030) · FR-5 · 6 (FEATURE-006) 이 파일
+  - 관련 번호: FR-20~24 (DB-REQ-021) · FR-30 (SRV-REQ-029) · FR-50~52 (BFF-REQ-027) · FR-50~58 (FE-REQ-030) · FR-5 · 6 (FEATURE-006) 이 파일
 - **2026-11-19**: 신규. 관련 FE-REQ-005 · 047 · 064 · 069

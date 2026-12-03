@@ -52,7 +52,7 @@ status: in-progress (5a · 5b · 5c 구현 2026-11-16 — 채점 판정 2027-01-
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-053` FR-18, `DB-REQ-043` FR-8 · 15, `FC-REQ-022` FR-1~18, `SRV-REQ-040` FR-40, `SRV-REQ-057` FR-9, FR-4 뷰를 함수로 바꾼 범위는 이 파일. D25
+  - 관련 번호: `SRV-REQ-053` FR-18, `DB-REQ-043` FR-8 · 15, `FC-REQ-022` FR-1~18, `SRV-REQ-040` FR-40, `SRV-REQ-057` FR-9, FR-4 뷰를 함수로 바꾼 범위는 이 파일. D25
 - **2026-11-18**: KIS 페이서에 대기 나이 반영. 5분봉 백필이 일봉과 시황 제목을 굶기던 결함 수정
 - **2026-11-16**: 원인 스냅샷, 온톨로지, 채점 등록. 코인 id 와 3홉 허브, 투자자 동향 0행 결함 수정. 사전등록 `salt-forecast/preregistration/2026-11-16-cause-explain.toml`
   - 연관 커밋: `898eec54`

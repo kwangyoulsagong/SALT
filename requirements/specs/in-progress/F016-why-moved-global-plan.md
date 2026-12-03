@@ -64,7 +64,7 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-051 FR-1~10, SRV-REQ-052, DB-REQ-041 FR-1~8, FC-REQ-027 FR-1~6, BFF-REQ-051 FR-1~5, FE-REQ-063 FR-1~6, FEATURE-016, ADR-009, F016-A, F016-B 는 이 파일
+  - 관련 번호: SRV-REQ-051 FR-1~10, SRV-REQ-052, DB-REQ-041 FR-1~8, FC-REQ-027 FR-1~6, BFF-REQ-051 FR-1~5, FE-REQ-063 FR-1~6, FEATURE-016, ADR-009, F016-A, F016-B 는 이 파일
 - **2026-11-06**: 신규, ADR-009 채택, 단계 A 와 B 완료
 - **2026-11-09**: 단계 C 완료(`F016-C-move-split-facts-slice.md`). 본문 모달 허용으로 ADR-009 개정
 - **2026-11-12**: 단계 D 완료(`F016-D-move-summary-slice.md`)

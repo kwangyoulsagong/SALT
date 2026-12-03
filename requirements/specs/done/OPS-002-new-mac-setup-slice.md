@@ -49,5 +49,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: OPS-002 · SRV-REQ-043 · SRV-REQ-045 · SRV-REQ-048 이 파일
+  - 관련 번호: OPS-002 · SRV-REQ-043 · SRV-REQ-045 · SRV-REQ-048 이 파일
 - **2026-11-16**: done. FRED 날짜 수정(PR #186). 검증 `requirements/reports/checklists/OPS-002-new-mac-setup.md`

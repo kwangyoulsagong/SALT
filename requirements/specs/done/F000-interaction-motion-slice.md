@@ -42,6 +42,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FE-REQ-062 FR-2~9 이 파일
+  - 관련 번호: FE-REQ-062 FR-2~9 이 파일
 - **2026-11-26**: done. 확인 결과는 `salt-microFe/requirements/reports/checklists/FE-REQ-062.md`
 - **2026-11-04**: to-do 등록

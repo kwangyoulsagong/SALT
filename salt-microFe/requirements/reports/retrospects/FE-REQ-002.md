@@ -1,6 +1,6 @@
 ---
 id: FE-REQ-002
-spec: ../../specs/done/FE-REQ-002.md
+spec: ../../specs/done/FE-REQ-002-market-preview-chart-ui.md
 checklist: ../checklists/FE-REQ-002.md
 title: 투자 시장 미리보기 확장 및 차트 디자인시스템 승격 회고
 completed: 2026-05-31

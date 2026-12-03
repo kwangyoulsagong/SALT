@@ -41,6 +41,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `FE-REQ-071`~`074` · `077` · `078`, `SRV-REQ-062`, `DB-REQ-046`, `BFF-REQ-056`, `FEATURE-019`, `QA-001` Q-7~9 범위는 이 파일. F019
+  - 관련 번호: `FE-REQ-071`~`074` · `077` · `078`, `SRV-REQ-062`, `DB-REQ-046`, `BFF-REQ-056`, `FEATURE-019`, `QA-001` Q-7~9 범위는 이 파일. F019
 - **2026-11-21**: 전 단계 구현
 - **2026-11-20**: React Native 를 접고 PWA 로 결정. 리서치 `requirements/reports/research/2026-11-20-pwa-mobile-zone.md`

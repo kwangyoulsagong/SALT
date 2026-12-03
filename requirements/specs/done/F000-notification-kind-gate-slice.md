@@ -54,7 +54,7 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-008` FR-20~25, `SRV-REQ-009` FR-12 · 13, `SRV-REQ-007` FR-11, `BFF-REQ-007` FR-20~24, `BFF-REQ-008` FR-1~3, `SRV-REQ-028` FR-90~94, `DB-REQ-022` FR-81~83, `FEATURE-000` FR-11 관련 범위는 모두 이 파일
+  - 관련 번호: `SRV-REQ-008` FR-20~25, `SRV-REQ-009` FR-12 · 13, `SRV-REQ-007` FR-11, `BFF-REQ-007` FR-20~24, `BFF-REQ-008` FR-1~3, `SRV-REQ-028` FR-90~94, `DB-REQ-022` FR-81~83, `FEATURE-000` FR-11 관련 범위는 모두 이 파일
 - **2026-11-06**: 알림 서비스를 Kotlin 으로 옮기고 도메인 설정과 종류 셋으로 바꿈(`SRV-REQ-048` FR-5)
 - **2026-10-28**: 알림 1종 관문 작성. `SRV-REQ-006` · `BFF-REQ-025`, `FE-REQ-011` FR-44, `FE-REQ-030`, F006
   - 연관 커밋: `a26be7d` `0d1e670` `a7706d7` `0be9644` `ffc0732`

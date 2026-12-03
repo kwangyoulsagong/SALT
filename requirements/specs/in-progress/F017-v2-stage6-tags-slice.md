@@ -52,5 +52,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FEATURE-017 FR-5 · DB-REQ-043 FR-4 · FC-REQ-028 FR-3 · SRV-REQ-053 FR-6 · BFF-REQ-052 FR-5 · FE-REQ-064 FR-5 이 파일
+  - 관련 번호: FEATURE-017 FR-5 · DB-REQ-043 FR-4 · FC-REQ-028 FR-3 · SRV-REQ-053 FR-6 · BFF-REQ-052 FR-5 · FE-REQ-064 FR-5 이 파일
 - **2026-11-12**: 신규, 구현. 백필 `d30efe09`, 등록 `@1`에서 `@2`(`780cab66`, `c7f079ee`, `befbb44f`), `6aa1b7dd`, `ae02a883`, `2d7db83c`, `4897a68d`, `250b6dd8`, `5d891c4f`, `67e864d7`, `55fba89c`, `95f9a35e`, `3cceefd7`, `1899bb6c`, `69f37627`, `a385cb2b`

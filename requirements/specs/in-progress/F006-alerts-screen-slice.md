@@ -54,5 +54,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FEATURE-006 FR-7·51~53 · BFF-REQ-027 FR-90~93 · BFF-REQ-028 FR-26·45·48 · FE-REQ-030 FR-80·81·110~113 · FE-REQ-031 FR-72·100~103 · FE-REQ-032 FR-64·65·68 이 파일
+  - 관련 번호: FEATURE-006 FR-7·51~53 · BFF-REQ-027 FR-90~93 · BFF-REQ-028 FR-26·45·48 · FE-REQ-030 FR-80·81·110~113 · FE-REQ-031 FR-72·100~103 · FE-REQ-032 FR-64·65·68 이 파일
 - **2026-11-18**: 신규. 빈 상태 문구, 갈 곳 코드, `nextPage` 정정. 로딩 자리표시, 대비, 회색 토큰(`text.tertiary`), 시험 추가. 검증 `requirements/reports/checklists/F006-alerts-screen.md`

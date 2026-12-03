@@ -44,6 +44,6 @@ status: done
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-046` FR-10 · 11 · 14 · 17, `DB-REQ-038` FR-5 · 9 · 19, `BFF-REQ-048` FR-3 · 4, `FE-REQ-057` FR-7 · 8, `FE-REQ-009` · `FE-REQ-010` · `FE-REQ-013`, `FEATURE-013` 범위는 이 파일. 관련 `RN-REQ-034`
+  - 관련 번호: `SRV-REQ-046` FR-10 · 11 · 14 · 17, `DB-REQ-038` FR-5 · 9 · 19, `BFF-REQ-048` FR-3 · 4, `FE-REQ-057` FR-7 · 8, `FE-REQ-009` · `FE-REQ-010` · `FE-REQ-013`, `FEATURE-013` 범위는 이 파일. 관련 `RN-REQ-034`
 - **2026-11-05**: 리볼빙과 사람 장부 완료
   - 연관 커밋: `d782ecdf` `f998f36d` `c7843c5a` `38ed6518` `57121a0c`

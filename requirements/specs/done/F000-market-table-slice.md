@@ -45,5 +45,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-009 FR-11·20·23(부분) · BFF-REQ-010 FR-1~4 · FE-REQ-011 FR-20~23·30 · FE-REQ-010 FR-50·51·54 이 파일
+  - 관련 번호: SRV-REQ-009 FR-11·20·23(부분) · BFF-REQ-010 FR-1~4 · FE-REQ-011 FR-20~23·30 · FE-REQ-010 FR-50·51·54 이 파일
 - **2026-09-21**: 처음 작성. 세로 페이지 스크롤은 후속에서 닫음. 검증 결과는 `requirements/reports/checklists/F000-market-table.md`

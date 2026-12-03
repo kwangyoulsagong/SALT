@@ -44,6 +44,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `FEATURE-009` FR-33, `SRV-REQ-039`, `DB-REQ-029` FR-25, `FC-REQ-019`, `BFF-REQ-042`, `FE-REQ-045` 범위는 모두 이 파일
+  - 관련 번호: `FEATURE-009` FR-33, `SRV-REQ-039`, `DB-REQ-029` FR-25, `FC-REQ-019`, `BFF-REQ-042`, `FE-REQ-045` 범위는 모두 이 파일
 - **2026-10-07**: 성적 문구 네 요소와 금지어. 마이그레이션 `20261007120000_forecast_claim_window`
   - 연관 커밋: `c541503` `a24e764` `ef380b8` `cd616e7` `2501453`

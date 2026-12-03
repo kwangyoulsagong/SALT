@@ -65,5 +65,5 @@ DVOL 은 매일 수집만 하고 목표 비중에는 EWMA 를 쓴다. 업비트 
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FC-REQ-014 FR-1~7 · DB-REQ-029 FR-22 · SRV-REQ-024 FR-191~193 · BFF-REQ-039 FR-6 · FE-REQ-040 FR-14 이 파일
+  - 관련 번호: FC-REQ-014 FR-1~7 · DB-REQ-029 FR-22 · SRV-REQ-024 FR-191~193 · BFF-REQ-039 FR-6 · FE-REQ-040 FR-14 이 파일
 - **2026-09-30**: 처음 작성. `1b515c5`, `b751e05`, `a7f7923`, `ca8b658`, `4ad0b6d`, `3888821`

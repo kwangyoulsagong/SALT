@@ -40,5 +40,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FR-1~8 (SRV-REQ-052) · FR-8 (DB-REQ-041) · FR-1 · 7 (BFF-REQ-051) · FR-1 (FE-REQ-063) · FR-4~6 (FC-REQ-027) 이 파일
+  - 관련 번호: FR-1~8 (SRV-REQ-052) · FR-8 (DB-REQ-041) · FR-1 · 7 (BFF-REQ-051) · FR-1 (FE-REQ-063) · FR-4~6 (FC-REQ-027) 이 파일
 - **2026-11-12**: 신규 · done (`6d4ebe24` · `9c40bc7a` · `bfb3d73b` · `c3b6cad8` · `611b13c2` · `fd9ffcad`), 확인 2회차(`32441fd2` · `781bbb08` · `c518c96f` · `9380e0a1` · `863ba4fc`), ADR-009 §5 반영

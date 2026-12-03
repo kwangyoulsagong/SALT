@@ -42,5 +42,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-040 FR-43 · SRV-REQ-024 FR-174 · BFF-REQ-040 FR-21 · FE-REQ-041 FR-25 이 파일
+  - 관련 번호: SRV-REQ-040 FR-43 · SRV-REQ-024 FR-174 · BFF-REQ-040 FR-21 · FE-REQ-041 FR-25 이 파일
 - **2026-10-26**: 처음 작성. `84ee294`. 리포트 `salt-server/requirements/reports/backtests/kr-judgment-backtest-2026-10-26.md`, 확인 `requirements/reports/checklists/F011-slice7b-kr-judgment-evidence.md`

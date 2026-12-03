@@ -24,28 +24,28 @@ Status: In Progress
 
 | 코드 | 기능 | PM 기획서 |
 |---|---|---|
-| **F000** | 정리·편집 (죽은 코드 제거 · 자산군 확장 · 초대제 · 기존 화면 수리) | `FEATURE-000-scope-reset.md` |
+| **F000** | 정리·편집 (죽은 코드 제거 · 자산군 확장 · 초대제 · 기존 화면 수리) | `FEATURE-000-realtime-quote-table-feature.md` |
 | ~~**F001**~~ | ~~개입 청구서 (반사실 3트랙 · 거래별 귀속 · 원장 import)~~ — **폐기 2026-09-21 (`ADR-002`)** | 삭제됨 |
 | ~~**F002**~~ | ~~세금 마감 콕핏 (자산군 3종 · 손실수확 솔버 · 환율 함정 · 스텝업)~~ — **폐기 2026-09-21 (`ADR-002`)** | 삭제됨 |
-| **F003** | 밸류에이션 밴드 적립 (MVRV Z · CAPE · 김프 · 실패 이력) | `FEATURE-003-valuation-band-accumulation.md` |
-| **F004** | AI 코치 추천 (3종 세트 게이트 · 성적표 · 익절 플랜 · preflight) | `FEATURE-004-ai-coach-screen.md` |
-| **F006** | 코치 대화 & 3탭 IA (대화가 제품의 핵심 · PC MovableGrid) | `FEATURE-006-coach-conversation-ia.md` |
+| **F003** | 밸류에이션 밴드 적립 (MVRV Z · CAPE · 김프 · 실패 이력) | `FEATURE-003-monthly-accumulation-amount-feature.md` |
+| **F004** | AI 코치 추천 (3종 세트 게이트 · 성적표 · 익절 플랜 · preflight) | `FEATURE-004-market-preview-coach-feature.md` |
+| **F006** | 코치 대화 & 3탭 IA (대화가 제품의 핵심 · PC MovableGrid) | `FEATURE-006-coach-conversation-ia-feature.md` |
 | ~~**F007**~~ | ~~모바일 앱 (React Native · iOS+Android · 푸시 · 번들 MFE)~~ **폐기 2026-11-20 `ADR-012`** — 문서 삭제, F019 가 대체 | ~~`FEATURE-007-mobile-app.md`~~ |
-| **F008** | AI 전망 · 인텔리전스 (파이프라인 → 온톨로지 → 에이전트 · 확률 구간 · 채점 · 소유자 전용) — 2026-09-23 `ADR-003` · `ADR-004` | `FEATURE-008-forecast-intelligence.md` |
-| **F009** | 1인 펀드매니저 코치 (IPS · 리스크 예산 · 사이즈 계산 · 계획 기록 · 준수율 · 행동 미러 · 월간 복기) — 2026-09-24. 통제 · 차단 없음, 수동 입력 전제 | `FEATURE-009-behavior-risk-coach.md` |
-| **F011** | 국내 주식 시세 · 분석 연동 (한국투자증권 Open API — 조회 TR 만 · 시세 · 일봉 · 5분봉 누적 · 자산군 분리 채점 · 장 상태 표시) — 2026-09-27 기획, **in-progress** — 2026-10-07 슬라이스 0 · 1(서버 · DB · 실시간) 완료 · 2026-10-08 슬라이스 2(BFF) · 3(화면 — 자산군 탭, 코인과 같은 화면) · 3b(거래 기록 · 보유 평가) · 4(코치 — 자산군 분리 판단 · 리스크 예산 · 사이즈 · 계획 연결) · 5(전망 배치 — 거래일 격자 · 국내 주식 풀, 화면 없음) · 5b(서버 전망 읽기 · 국내 σ, 실력 감사로 화면 보류) 완료 · 2026-10-09 ~ 12 5c P0 · P1 · P2 — 2026-10-12 P2 척도 도전자(`kr-scale@1`)가 1 · 2주 풀링 통과 → 챔피언 교체 · 2026-10-20 P3 `kr-scale@2` 범위 HAR 4기간(선택 보정 · 앞 창) → 챔피언 교체, 국내 4기간 카드 자격 · 2026-10-23 5d 화면(상세 "자세히 — 변동 범위", 소유자만) 완료 · 5e 상태 억제(정리매매 · 정지 · 관리 · 경고/위험 → 상태 문구) 완료 · 5f 수정주가 재작성 · 원천 끊김 완료, 다음 상폐 평가 · 7 나머지 기능 국내 파라미터 · 6 시간외(후순위) | `FEATURE-011-kr-stock-kis.md` |
-| **F012** | 저축 목표 (양방향 계산 · 도달 구간 + 적중 이력 · 목표 저울 · 모으는 재미) — 2026-10-30 돈 관리 앱 재정의 | `FEATURE-012-savings-goals.md` |
-| **F013** | 가계부 `household` (3초 입력 · 결제 문자 붙여넣기 · 막지 않는 봉투 예산 · 월말 착지 구간 · 목표 시계) — 2026-10-30 | `FEATURE-013-household-budget.md` |
-| **F014** | 금융 팁 (공적 제도 설명만 · 유효기한 · 때맞춘 한 줄 · 제도 파라미터 표의 주인) — 2026-10-30, 법무 확인 전 공개 금지 | `FEATURE-014-money-tips.md` |
-| **F015** | 셸 — 홈 요약 카드 · 도메인 선택 온보딩 · 내 데이터 · 4탭 IA(홈 · 저축 · 가계부 · 투자) — 2026-10-30 | `FEATURE-015-shell-home-onboarding.md` |
-| **F016** | 오늘 왜 움직였나 — 등락 분해 · 같은 날 사실 · 근거 인용 한 줄 · 시장 상태 태그(서킷브레이커 · 사이드카 · VI) · 국내 뉴스(제목) · 장중 수급 — 2026-11-06, **투자 동결 위 사용자 요청** · `ADR-009` | `FEATURE-016-why-moved.md` |
-| **F019** | 휴대폰 PWA — 같은 origin `/m/*` 전용 zone(표면 zone 하나 · 화면은 `domain-*` `mobile` 진입점) · 매니페스트 · 서비스 워커 · 데스크톱 → `/m` 이동 · 오프라인 마지막 화면 · 웹 푸시 — 2026-11-20 · `ADR-012`(RN 폐기) | `FEATURE-019-mobile-pwa.md` |
-| **F018** | 로그인 없이 시세 보기 — 게스트 토큰(서버 발급 · 30분 · httpOnly) · 시장 데이터 전부 공개(국내 포함) · ★ · 포트폴리오 · 거래 · AI 는 로그인(유리막) · 전망은 소유자 — 2026-11-10, **투자 동결 위 사용자 요청** · `ADR-011`(`FEATURE-011` §정책 뒤집음) | `FEATURE-018-public-market-guest.md` |
-| **F017** | AI 코치 — 잘 사고 잘 팔기: 늘 보이는 판단 · 해설(4단) · 사기/팔기 점검 · 단타 방향 확률(변동 범위 자리) · 측정 태그 — 2026-11-09 · **개정 2026-11-10** · **v2 같은 날 밤**(맨 위 쉬운 한 줄 + 점검 주인공 · 판단 막지 않고 3종 늘 · 등급 · 국내 단타 · 수집 기본기), **투자 동결 위 사용자 요청** · `ADR-010`(채택 · v2 개정) · `ADR-009` 개정 | `FEATURE-017-ai-coach-best-case.md` |
+| **F008** | AI 전망 · 인텔리전스 (파이프라인 → 온톨로지 → 에이전트 · 확률 구간 · 채점 · 소유자 전용) — 2026-09-23 `ADR-003` · `ADR-004` | `FEATURE-008-forecast-scoring-feature.md` |
+| **F009** | 1인 펀드매니저 코치 (IPS · 리스크 예산 · 사이즈 계산 · 계획 기록 · 준수율 · 행동 미러 · 월간 복기) — 2026-09-24. 통제 · 차단 없음, 수동 입력 전제 | `FEATURE-009-behavior-risk-budget-feature.md` |
+| **F011** | 국내 주식 시세 · 분석 연동 (한국투자증권 Open API — 조회 TR 만 · 시세 · 일봉 · 5분봉 누적 · 자산군 분리 채점 · 장 상태 표시) — 2026-09-27 기획, **in-progress** — 2026-10-07 슬라이스 0 · 1(서버 · DB · 실시간) 완료 · 2026-10-08 슬라이스 2(BFF) · 3(화면 — 자산군 탭, 코인과 같은 화면) · 3b(거래 기록 · 보유 평가) · 4(코치 — 자산군 분리 판단 · 리스크 예산 · 사이즈 · 계획 연결) · 5(전망 배치 — 거래일 격자 · 국내 주식 풀, 화면 없음) · 5b(서버 전망 읽기 · 국내 σ, 실력 감사로 화면 보류) 완료 · 2026-10-09 ~ 12 5c P0 · P1 · P2 — 2026-10-12 P2 척도 도전자(`kr-scale@1`)가 1 · 2주 풀링 통과 → 챔피언 교체 · 2026-10-20 P3 `kr-scale@2` 범위 HAR 4기간(선택 보정 · 앞 창) → 챔피언 교체, 국내 4기간 카드 자격 · 2026-10-23 5d 화면(상세 "자세히 — 변동 범위", 소유자만) 완료 · 5e 상태 억제(정리매매 · 정지 · 관리 · 경고/위험 → 상태 문구) 완료 · 5f 수정주가 재작성 · 원천 끊김 완료, 다음 상폐 평가 · 7 나머지 기능 국내 파라미터 · 6 시간외(후순위) | `FEATURE-011-kr-stock-kis-failure-safety.md` |
+| **F012** | 저축 목표 (양방향 계산 · 도달 구간 + 적중 이력 · 목표 저울 · 모으는 재미) — 2026-10-30 돈 관리 앱 재정의 | `FEATURE-012-savings-goal-calculator.md` |
+| **F013** | 가계부 `household` (3초 입력 · 결제 문자 붙여넣기 · 막지 않는 봉투 예산 · 월말 착지 구간 · 목표 시계) — 2026-10-30 | `FEATURE-013-household-expense-input-feature.md` |
+| **F014** | 금융 팁 (공적 제도 설명만 · 유효기한 · 때맞춘 한 줄 · 제도 파라미터 표의 주인) — 2026-10-30, 법무 확인 전 공개 금지 | `FEATURE-014-money-tips-publish-expiry.md` |
+| **F015** | 셸 — 홈 요약 카드 · 도메인 선택 온보딩 · 내 데이터 · 4탭 IA(홈 · 저축 · 가계부 · 투자) — 2026-10-30 | `FEATURE-015-shell-onboarding-feature.md` |
+| **F016** | 오늘 왜 움직였나 — 등락 분해 · 같은 날 사실 · 근거 인용 한 줄 · 시장 상태 태그(서킷브레이커 · 사이드카 · VI) · 국내 뉴스(제목) · 장중 수급 — 2026-11-06, **투자 동결 위 사용자 요청** · `ADR-009` | `FEATURE-016-why-moved-decomposition-feature.md` |
+| **F019** | 휴대폰 PWA — 같은 origin `/m/*` 전용 zone(표면 zone 하나 · 화면은 `domain-*` `mobile` 진입점) · 매니페스트 · 서비스 워커 · 데스크톱 → `/m` 이동 · 오프라인 마지막 화면 · 웹 푸시 — 2026-11-20 · `ADR-012`(RN 폐기) | `FEATURE-019-mobile-pwa-install-login.md` |
+| **F018** | 로그인 없이 시세 보기 — 게스트 토큰(서버 발급 · 30분 · httpOnly) · 시장 데이터 전부 공개(국내 포함) · ★ · 포트폴리오 · 거래 · AI 는 로그인(유리막) · 전망은 소유자 — 2026-11-10, **투자 동결 위 사용자 요청** · `ADR-011`(`FEATURE-011` §정책 뒤집음) | `FEATURE-018-public-market-guest-feature.md` |
+| **F017** | AI 코치 — 잘 사고 잘 팔기: 늘 보이는 판단 · 해설(4단) · 사기/팔기 점검 · 단타 방향 확률(변동 범위 자리) · 측정 태그 — 2026-11-09 · **개정 2026-11-10** · **v2 같은 날 밤**(맨 위 쉬운 한 줄 + 점검 주인공 · 판단 막지 않고 3종 늘 · 등급 · 국내 단타 · 수집 기본기), **투자 동결 위 사용자 요청** · `ADR-010`(채택 · v2 개정) · `ADR-009` 개정 | `FEATURE-017-stock-detail-coach-panel-feature.md` |
 
 > **2026-10-30 투자 동결** — 투자 기능(F000 투자 FR · F003 · F004 · F006 · F008 · F009 · F010 · F011)은 지금 기획된 것까지만 만든다. 새 투자 FR 추가 0. 남은 목록은 `pm/docs/2026-10-30-money-domains-spec.html` "투자 — 동결 범위". 전 영역 계획은 `requirements/specs/to-do/MONEY-domains-global-plan.md`.
 
-> F005는 결번이다. `FEATURE-005-home-briefing.md`의 5탭 IA는 2026-09-09 결정(탭 축소·대화 중심)으로 **F006이 대체**한다. 홈 블록 요구사항만 F006으로 흡수한다.
+> F005는 결번이다. `FEATURE-005-home-briefing-screen-feature.md`의 5탭 IA는 2026-09-09 결정(탭 축소·대화 중심)으로 **F006이 대체**한다. 홈 블록 요구사항만 F006으로 흡수한다.
 
 ### 영역 (5)
 
@@ -118,7 +118,7 @@ Status: In Progress
 F012~F015 는 영역당 한 파일(F011 이후 관례) — 종류는 파일 안 FR 표로 나눈다. F008 온톨로지 · 에이전트는 `FC-REQ-022` · `023`.
 
 파일명 규칙: `<AREA>-REQ-<NNN>-<F기능>-<종류>.md`
-예: `DB-REQ-005-F001-SCHEMA.md` · `FE-REQ-026-F004-UI.md`
+예: `DB-REQ-005-F001-SCHEMA.md` · `FE-REQ-026-coach-preview-panel-ui.md`
 
 ## 3. 규칙 문서 (하네스)
 
@@ -841,7 +841,7 @@ ACL** 로 바뀌었다. 남은 것은 FR-33(`auth`·`goal`·`notification`·동�
 
 ### F010 판정 AI (2026-09-28)
 
-근거 `requirements/reports/research/2026-09-27-ai-judgment-upgrade.md` §10. PM 기획서 `pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md`(슬라이스 4 에서 작성) — 슬라이스 0~3 은 기존 REQ 개정 + 영역 신규 REQ.
+근거 `requirements/reports/research/2026-09-27-ai-judgment-upgrade.md` §10. PM 기획서 `pm/requirements/specs/in-progress/FEATURE-010-judgment-ledger-rule-check.md`(슬라이스 4 에서 작성) — 슬라이스 0~3 은 기존 REQ 개정 + 영역 신규 REQ.
 
 | REQ | 상태 | 비고 |
 |---|---|---|
@@ -889,13 +889,13 @@ ACL** 로 바뀌었다. 남은 것은 FR-33(`auth`·`goal`·`notification`·동�
 
 | REQ | 상태 | 비고 |
 |---|---|---|
-| `SRV-REQ-040-F011-KR-STOCK` | **in-progress** (슬라이스 0 · 1 · 3 · 3b · 4 · 5e FR-10 · 5f FR-42 · 7 FR-45 갭 손실 · 7b FR-43 판단 근거 · 7c FR-44 비용 표 · 7d FR-47 행동 미러 · 7e FR-46 합산 변동성 · 7f FR-48 월간 복기 국내판 — FR-40~48 중 FR-8 보류 외 완료 · 6 FR-49 지수 · FR-50 투자자 순매수) | `KisClient`(허용 TR · 페이서 · 마스킹 · 토큰 캐시) · 마스터 · 휴장일 · 일봉 백필 · 폴링 · WS 41 슬롯 · 5분 집계 · `/api/market/kr/*` · degrade. 주문 TR 0건 테스트 |
-| `DB-REQ-033-F011-KR-STOCK` | **done** (6 FR-7 `kr_index_quotes` · FR-8 `kr_stock_investor_flows` 2026-10-26) | `AssetType` + `kr_stock` · `KrStockMaster` · `ExternalApiToken` · `MarketHoliday` · `MarketAsset` 확장 · `PriceHistory` 재사용 |
-| `BFF-REQ-040-F011-KR-STOCK` | **done** 2026-10-08 (7d FR-24 국내 미러 · 7e FR-25 합산 변동성 · 7f FR-26 월간 복기 국내판 · 6 FR-27 지수 · FR-28 투자자 2026-10-26) | `/api/app/market/kr/*` 뷰모델 · SSE → WS `price_update`(`assetType`) · 소유자 판정 통과 · 판단 자산군 · 성적표 `kr_stock.` 접두(슬라이스 4) |
-| `FE-REQ-041-F011-KR-STOCK` | **done** 2026-10-08 (7f FR-30 국내 주식 월간 복기 · 6 FR-31 지수 띠 · FR-32 투자자 표 2026-10-26 · **FR-31 지수 띠는 2026-11-02 요약 띠로 대체 — `FE-REQ-050`**) | 제목 아래 자산군 탭 · 코인과 같은 표 · 필터 · 미리보기 · 관심 종목 · 장 상태 줄 · 상태 배지 · 상세 · 차트. 검색 상자 없음(코인 화면에 없다) · 거래 폼 `kr_stock`(3b) · 장기 판단 칸 · 성적표 자산군(4) · 변동 범위 카드(5d, 2026-10-23 FR-23) · 크기 계산 갭 두 줄(7, 2026-10-26 FR-24) · 비용 고지(7c, FR-27) · 국내 거래 미러(7d, FR-28) · 보유 합산 변동성 줄(7e, FR-29) · 판단 상세 카드 · 모의 성적 라벨(7b FR-25) |
+| `SRV-REQ-040-kis-connection-token-rate-limit` | **in-progress** (슬라이스 0 · 1 · 3 · 3b · 4 · 5e FR-10 · 5f FR-42 · 7 FR-45 갭 손실 · 7b FR-43 판단 근거 · 7c FR-44 비용 표 · 7d FR-47 행동 미러 · 7e FR-46 합산 변동성 · 7f FR-48 월간 복기 국내판 — FR-40~48 중 FR-8 보류 외 완료 · 6 FR-49 지수 · FR-50 투자자 순매수) | `KisClient`(허용 TR · 페이서 · 마스킹 · 토큰 캐시) · 마스터 · 휴장일 · 일봉 백필 · 폴링 · WS 41 슬롯 · 5분 집계 · `/api/market/kr/*` · degrade. 주문 TR 0건 테스트 |
+| `DB-REQ-033-kr-stock-asset-master-schema` | **done** (6 FR-7 `kr_index_quotes` · FR-8 `kr_stock_investor_flows` 2026-10-26) | `AssetType` + `kr_stock` · `KrStockMaster` · `ExternalApiToken` · `MarketHoliday` · `MarketAsset` 확장 · `PriceHistory` 재사용 |
+| `BFF-REQ-040-kr-stock-quote-search-api` | **done** 2026-10-08 (7d FR-24 국내 미러 · 7e FR-25 합산 변동성 · 7f FR-26 월간 복기 국내판 · 6 FR-27 지수 · FR-28 투자자 2026-10-26) | `/api/app/market/kr/*` 뷰모델 · SSE → WS `price_update`(`assetType`) · 소유자 판정 통과 · 판단 자산군 · 성적표 `kr_stock.` 접두(슬라이스 4) |
+| `FE-REQ-041-kr-stock-quote-table-ui` | **done** 2026-10-08 (7f FR-30 국내 주식 월간 복기 · 6 FR-31 지수 띠 · FR-32 투자자 표 2026-10-26 · **FR-31 지수 띠는 2026-11-02 요약 띠로 대체 — `FE-REQ-050`**) | 제목 아래 자산군 탭 · 코인과 같은 표 · 필터 · 미리보기 · 관심 종목 · 장 상태 줄 · 상태 배지 · 상세 · 차트. 검색 상자 없음(코인 화면에 없다) · 거래 폼 `kr_stock`(3b) · 장기 판단 칸 · 성적표 자산군(4) · 변동 범위 카드(5d, 2026-10-23 FR-23) · 크기 계산 갭 두 줄(7, 2026-10-26 FR-24) · 비용 고지(7c, FR-27) · 국내 거래 미러(7d, FR-28) · 보유 합산 변동성 줄(7e, FR-29) · 판단 상세 카드 · 모의 성적 라벨(7b FR-25) |
 | `DB-REQ-035` · `SRV-REQ-042` · `BFF-REQ-044` · `FE-REQ-050` 국내 탭 요약 띠 | **done** 2026-11-02 (원/달러 칸은 범위에서 뺌 — 실전 키 안 씀) | 코인과 같은 띠 — 지수 분 기록 `kr_index_ticks` · `GET /api/market/kr/summary` · 대표 코스피 + 코스닥 + 유니버스 8종목 · 오늘의 시장(일정 3) · 머리 띠 국내판. `FE-REQ-041` FR-31 지수 띠 · `FE-REQ-046` FR-5 일정 줄은 지움 |
-| `FC-REQ-020-F011-KR-FORECAST-ACCURACY` | **in-progress** (슬라이스 5c — P0 FR-1~6 · P1 FR-7 · P2 · P3 FR-11~13 · 15 완료, 4기간 통과 · 챔피언 `kr-har-range@0.1.0` · P4 백테스트 14.9분 · 2.04GB · 5e FR-9 상태 억제 · 5f FR-10 재작성 · 끊김 · 5g FR-14 국면 표) | 국내 전망 정확도 — 풀링 실력 검정(날짜 블록 · Holm) · 종목 거부권 · 위치 0 · 시점 고정 유니버스 · 상폐 오프라인 평가 · 척도/형태 풀링 · 상시 플라시보(거짓 발견 ≤ 20%) |
-| `FC-REQ-009-F011-KR-STOCK` | **done** 2026-10-08 (슬라이스 5) · 2026-10-09 FR-9 국내 σ · 실력 감사(카드 화면 보류) | `price_history(kr_stock)` → `forecast.price_bar`(`kis`) · 거래일 격자(주 첫 거래일 · 5h 거래일) · `available_at` 16:00 KST · `kr-` 모델 버전으로 보정 · 채점 풀 · 게이트 분리 · 엔진 `Schedule` 일반화. 화면은 5b |
+| `FC-REQ-020-kr-forecast-pooled-skill-gate` | **in-progress** (슬라이스 5c — P0 FR-1~6 · P1 FR-7 · P2 · P3 FR-11~13 · 15 완료, 4기간 통과 · 챔피언 `kr-har-range@0.1.0` · P4 백테스트 14.9분 · 2.04GB · 5e FR-9 상태 억제 · 5f FR-10 재작성 · 끊김 · 5g FR-14 국면 표) | 국내 전망 정확도 — 풀링 실력 검정(날짜 블록 · Holm) · 종목 거부권 · 위치 0 · 시점 고정 유니버스 · 상폐 오프라인 평가 · 척도/형태 풀링 · 상시 플라시보(거짓 발견 ≤ 20%) |
+| `FC-REQ-009-kr-stock-daily-calendar` | **done** 2026-10-08 (슬라이스 5) · 2026-10-09 FR-9 국내 σ · 실력 감사(카드 화면 보류) | `price_history(kr_stock)` → `forecast.price_bar`(`kis`) · 거래일 격자(주 첫 거래일 · 5h 거래일) · `available_at` 16:00 KST · `kr-` 모델 버전으로 보정 · 채점 풀 · 게이트 분리 · 엔진 `Schedule` 일반화. 화면은 5b |
 
 현재 있는 것은 `salt-server/src/shared/config/env.ts` 의 `KIS_*` env 4개뿐(`2218d32`). 2026-09-27 실전 도메인 프로브로 토큰 · 현재가 · 승인키 · WS 구독을 확인했다. 영역 REQ 파일은 슬라이스 착수 때 쓴다 — 번호만 예약.
 
@@ -912,6 +912,7 @@ ACL** 로 바뀌었다. 남은 것은 FR-33(`auth`·`goal`·`notification`·동�
 
 | 날짜 | 변경 |
 |---|---|
+| 2026-12-03 | 전 영역 스펙을 대상별로 나눠 다시 씀(`docs/spec-format-rewrite`). 형식은 `requirements/SPEC-TEMPLATE.md`. 나눈 스펙은 새 번호(`FE-REQ-080`~ · `BFF-REQ-059`~ · `SRV-REQ-073`~ · `DB-REQ-049`~ · `FC-REQ-032`~ · `FEATURE-020`~)와 `split_from`, 체크리스트 · 회고는 원래 번호. 원래 파일 이름도 바뀜 |
 | 2026-11-17 | F008 슬라이스 24 2단계 확인 3회차 — **장중 · 재기동 뒤 504 근본 원인**: 예측 `latest_open` · `earliest_open` · `symbols` 가 봉 표(10GB)를 통째로 훑음(6분마다 4.5GB · 최장 189초) → skip-scan + 실DB 가드. 서버 보관 지우기 매시 · 연결 풀 화면/배치 나눔 · 부팅 실행 락 · 진단 둘(`DB-REQ-017`). DART 014 재시도 → 영구 실패 `empty`(`SRV-REQ-058`). 규칙 `done-checklist` §1 세 줄 · 예측 `performance.md` · 서버 `performance-database.md` |
 | 2026-11-17 | F008 슬라이스 24 2단계 확인 2회차 — 실토큰 HTTP(별도 서버 · BFF, 운영 설정 무변경) · 실로그인 화면 · main 실행 트리 dry-run(기존 반응 수 같음) · DART 다시 받기 실회차 → **결함 셋 고침**(`SRV-REQ-058` FR-9 — 보관 · 추출 순서 · 속도). 패널 504 는 재기동 직후만(기존). 임시 계정 지움 |
 | 2026-11-17 | **F008 슬라이스 24 2단계 — 종목 실적 공시 · 예상 창**(`feat/f008-slice24-s2-earnings-window`) — `FC-REQ-021` FR-11~15(정정 FR-11 · 12 · 14 · 15) · `DB-REQ-034` FR-4 · 5 · 8(신규) · `SRV-REQ-041` FR-1 · 4(정정) · 8~10(신규) · `BFF-REQ-043` FR-2 · `FE-REQ-046` FR-3 · `FC-REQ-026` FR-7 done · **`SRV-REQ-058` FR-9 결함**(DART 원문 UTF-8 을 EUC-KR 로 — 다시 받기 · 사실 교체). 파일만 걸침 `FC-REQ-005` · `020` · `DB-REQ-029` · `040` · `043` · `SRV-REQ-025` · `037` · `048` · `054` · `055` · `057` · `BFF-REQ-037` · `FE-REQ-038`. `FEATURE-008` FR-70 완료. 규칙 `done-checklist.md` §1 한 줄 · `security-sources.md` · `db-contract.md` · `ddd-infrastructure.md` DART 행 |

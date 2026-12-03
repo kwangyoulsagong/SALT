@@ -40,5 +40,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-053 FR-3, SRV-REQ-050, BFF-REQ-052 FR-2, FE-REQ-064 FR-2, DB-REQ-043 FR-1, DB-REQ-036 은 이 파일
+  - 관련 번호: SRV-REQ-053 FR-3, SRV-REQ-050, BFF-REQ-052 FR-2, FE-REQ-064 FR-2, DB-REQ-043 FR-1, DB-REQ-036 은 이 파일
 - **2026-11-11**: 3a~3d 완료. 즉석 해설 경로와 스트림 중계 삭제. 첫 회차 후보 106, 생성 12, 읽기 27~115ms

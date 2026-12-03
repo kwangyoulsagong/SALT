@@ -59,5 +59,5 @@ status: done (2a · 2b · 2c · 2d 2026-11-14 — 2b 의 예측 온톨로지 몫
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-058` FR-1~7, `OPS-004` FR-6, `FC-REQ-026` FR-1~13, `SRV-REQ-053` FR-12 · 14 · 16, `DB-REQ-043` FR-9 · 11, `BFF-REQ-052`, `FE-REQ-064` 범위는 이 파일. 마이그레이션 `20261114090000_ai_article_body`, `20261114120000_extracted_fact`, `20261114120100_ai_body_symbols_backfill`
+  - 관련 번호: `SRV-REQ-058` FR-1~7, `OPS-004` FR-6, `FC-REQ-026` FR-1~13, `SRV-REQ-053` FR-12 · 14 · 16, `DB-REQ-043` FR-9 · 11, `BFF-REQ-052`, `FE-REQ-064` 범위는 이 파일. 마이그레이션 `20261114090000_ai_article_body`, `20261114120000_extracted_fact`, `20261114120100_ai_body_symbols_backfill`
 - **2026-11-14**: 원천과 회사 사정 칸 구현. 국내 공시 1년 백필, 해설에 회사 사정 추가

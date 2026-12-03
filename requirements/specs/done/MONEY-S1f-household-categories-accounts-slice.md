@@ -57,5 +57,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-046 FR-7·22 · DB-REQ-038 FR-2·3·17 · BFF-REQ-048 FR-4 · FE-REQ-057 FR-6·12 · SRV-REQ-044 이 파일
+  - 관련 번호: SRV-REQ-046 FR-7·22 · DB-REQ-038 FR-2·3·17 · BFF-REQ-048 FR-4 · FE-REQ-057 FR-6·12 · SRV-REQ-044 이 파일
 - **2026-11-05**: done. `96c7c5b4`, `d6085b85`, `3269eef3`, `6b1aa765`, `a45d4cd5`, `65cc66ad`. 검증 `requirements/reports/checklists/MONEY-S1f-household-categories-accounts.md`

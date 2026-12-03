@@ -39,5 +39,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FC-REQ-006 FR-1~8(FR-9 승격) · DB-REQ-031 FR-8 · SRV-REQ-038 FR-11 이 파일
+  - 관련 번호: FC-REQ-006 FR-1~8(FR-9 승격) · DB-REQ-031 FR-8 · SRV-REQ-038 FR-11 이 파일
 - **2026-09-24**: 처음 작성

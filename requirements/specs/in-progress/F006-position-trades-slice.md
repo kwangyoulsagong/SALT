@@ -50,5 +50,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-028 FR-85~87(FR-88 소멸) · DB-REQ-022 FR-70~74 · BFF-REQ-027·028 FR-80~85 · FE-REQ-030·031 FR-80~83·104~109 · FEATURE-006 FR-74·75·77·85 이 파일. "이동평균" 은 FIFO 로 정정
+  - 관련 번호: SRV-REQ-028 FR-85~87(FR-88 소멸) · DB-REQ-022 FR-70~74 · BFF-REQ-027·028 FR-80~85 · FE-REQ-030·031 FR-80~83·104~109 · FEATURE-006 FR-74·75·77·85 이 파일. "이동평균" 은 FIFO 로 정정
 - **2026-11-18**: 신규. 확인 `requirements/reports/checklists/F006-position-trades.md`

@@ -42,6 +42,6 @@ status: done
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-048` FR-1~9, `DB-REQ-040` FR-1~6, `DB-REQ-036`, `SRV-REQ-044` FR-4, `BFF-REQ-046` FR-8, `FE-REQ-055` FR-5 · 6, 짝 `SRV-REQ-008` FR-20~25 · `SRV-REQ-009` · `DB-REQ-017` · `BFF-REQ-007` · `BFF-REQ-045` · `SRV-REQ-043` · `045` · `049`, `FE-REQ-030` FR-80 · 81 · 110, `RN-REQ-035` FR-4, `FEATURE-015` FR-4, F006, F015 범위는 이 파일. 관련 `SRV-REQ-049`
+  - 관련 번호: `SRV-REQ-048` FR-1~9, `DB-REQ-040` FR-1~6, `DB-REQ-036`, `SRV-REQ-044` FR-4, `BFF-REQ-046` FR-8, `FE-REQ-055` FR-5 · 6, 짝 `SRV-REQ-008` FR-20~25 · `SRV-REQ-009` · `DB-REQ-017` · `BFF-REQ-007` · `BFF-REQ-045` · `SRV-REQ-043` · `045` · `049`, `FE-REQ-030` FR-80 · 81 · 110, `RN-REQ-035` FR-4, `FEATURE-015` FR-4, F006, F015 범위는 이 파일. 관련 `SRV-REQ-049`
 - **2026-11-06**: 알림 서비스 이전 완료
   - 연관 커밋: `9cee4715` `33e949e8` `2fa68f61` `f1a3c64c`

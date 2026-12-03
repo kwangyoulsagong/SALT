@@ -33,5 +33,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-040 FR-47, BFF-REQ-040 FR-24, FE-REQ-041 FR-28, SRV-REQ-038, BFF-REQ-038, FE-REQ-039 는 이 파일
+  - 관련 번호: SRV-REQ-040 FR-47, BFF-REQ-040 FR-24, FE-REQ-041 FR-28, SRV-REQ-038, BFF-REQ-038, FE-REQ-039 는 이 파일
 - **2026-10-26**: 슬라이스 작성. 같은 날 결과 배치를 국내로 넓힘

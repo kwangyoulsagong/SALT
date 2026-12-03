@@ -45,6 +45,6 @@ status: in-progress (3a · 3b 구현 2026-11-16 — 3a 숫자는 5분봉 백필 
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `FC-REQ-028` FR-7 · 8, `SRV-REQ-053` FR-10 · 11, `DB-REQ-043` FR-3 · 13, `SRV-REQ-040` FR-21, FR-9 선례 범위는 이 파일. `F017-v4-one-panel-global-plan`
+  - 관련 번호: `FC-REQ-028` FR-7 · 8, `SRV-REQ-053` FR-10 · 11, `DB-REQ-043` FR-3 · 13, `SRV-REQ-040` FR-21, FR-9 선례 범위는 이 파일. `F017-v4-one-panel-global-plan`
 - **2026-11-16**: 5분봉 기저율과 사건 창 구현. `base-rate@2` 는 실행 전 철회하고 `@3` 등록, `event-window@1` 은 `@2` 로 교체
   - 연관 커밋: `1c234984`

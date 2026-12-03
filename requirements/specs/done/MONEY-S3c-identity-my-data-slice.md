@@ -51,6 +51,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-048 FR-3, 4, DB-REQ-040 FR-4, BFF-REQ-046 FR-7, FE-REQ-055 FR-5, FEATURE-015 FR-3, DB-REQ-017, 037, 038, SRV-REQ-045~047, BFF-REQ-045, FE-REQ-009, 053 은 이 파일
+  - 관련 번호: SRV-REQ-048 FR-3, 4, DB-REQ-040 FR-4, BFF-REQ-046 FR-7, FE-REQ-055 FR-5, FEATURE-015 FR-3, DB-REQ-017, 037, 038, SRV-REQ-045~047, BFF-REQ-045, FE-REQ-009, 053 은 이 파일
 - **2026-11-12**: 슬라이스 작성, 완료. identity V3, 저축 V4, 가계부 V9
 - **2026-11-13**: 민감 정보 분류와 사용 계측은 S3d 에서 완료

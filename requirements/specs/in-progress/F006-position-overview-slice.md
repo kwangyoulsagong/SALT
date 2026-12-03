@@ -42,5 +42,5 @@ status: in-progress
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-028` FR-80~89, `BFF-REQ-027` · `028` FR-40 · 70~72 · 80~83, `BFF-REQ-030`, `FE-REQ-030` · `031` FR-80~83 · 90~93 · 100~109, `FEATURE-006` FR-70~78, `FE-REQ-069` 범위는 이 파일. 거래 시트와 목록은 `F006-position-trades-slice`
+  - 관련 번호: `SRV-REQ-028` FR-80~89, `BFF-REQ-027` · `028` FR-40 · 70~72 · 80~83, `BFF-REQ-030`, `FE-REQ-030` · `031` FR-80~83 · 90~93 · 100~109, `FEATURE-006` FR-70~78, `FE-REQ-069` 범위는 이 파일. 거래 시트와 목록은 `F006-position-trades-slice`
 - **2026-11-18**: 1단계 구현. 차트 폭, 레이더 글자, 390px 숫자 목록과 이름 줄바꿈 결함 수정

@@ -61,5 +61,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FC-REQ-001 FR-11 · DB-REQ-029 FR-18 · DB-REQ-017 FR-61 · SRV-REQ-024 FR-32(폐기)·173~176 · SRV-REQ-025 FR-59 · BFF-REQ-024 FR-40 · FE-REQ-026 FR-165 이 파일
+  - 관련 번호: FC-REQ-001 FR-11 · DB-REQ-029 FR-18 · DB-REQ-017 FR-61 · SRV-REQ-024 FR-32(폐기)·173~176 · SRV-REQ-025 FR-59 · BFF-REQ-024 FR-40 · FE-REQ-026 FR-165 이 파일
 - **2026-09-28**: 처음 작성. 근거는 `requirements/reports/research/2026-09-27-ai-judgment-upgrade.md`

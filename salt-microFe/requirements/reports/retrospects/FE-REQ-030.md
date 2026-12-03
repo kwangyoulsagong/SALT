@@ -1,6 +1,6 @@
 ---
 id: FE-REQ-030
-spec: ../../specs/in-progress/FE-REQ-030-F006-UI.md
+spec: ../../specs/in-progress/FE-REQ-030-coach-chat-ui.md
 checklist: ../checklists/FE-REQ-030.md
 title: F006 웹 UI — FR-3 /tax 링크 제거 회고
 status: 부분 완료 (FR-3)

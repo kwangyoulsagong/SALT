@@ -38,5 +38,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-056, BFF-REQ-055, FE-REQ-070, FEATURE-018, FEATURE-011, ADR-011 은 이 파일
+  - 관련 번호: SRV-REQ-056, BFF-REQ-055, FE-REQ-070, FEATURE-018, FEATURE-011, ADR-011 은 이 파일
 - **2026-11-10**: 신규, 세 영역 완료(`F018-public-market-guest-slice.md`). 실화면 중 본 504 원인도 수정

@@ -69,6 +69,6 @@ status: in-progress
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FR-1·2·4·5 이 파일 · FR-3 OPS-004-02 · FR-6 OPS-004-03
+  - 관련 번호: FR-1·2·4·5 이 파일 · FR-3 OPS-004-02 · FR-6 OPS-004-03
 - **2026-12-02**: 문턱을 수집 모니터 목록에서 읽음 (OPS-006)
 - **2026-11-13**: 신규, FR-1~5 done. 결함 주입 시험 `ops/panel-cells.test.sh`. 근거는 `requirements/specs/in-progress/F017-v4-one-panel-global-plan.md` 수용 기준, 계약 전제는 SRV-REQ-053 FR-13

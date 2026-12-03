@@ -1,6 +1,6 @@
 # FE-REQ-029 (F004 PERF) — 검증 체크리스트
 
-- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-029-F004-PERF.md`
+- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-029-coach-report-loading-performance.md`
 - 브랜치: `feat/f004-fe-coach-panel` · `feat/f004-fe-detail-page`(§2) · 검증일: 2026-09-22
 - 상태: **부분 완료** — 패널 · 상세 분석 페이지(FR-70~76 중 일부 · FR-1 · FR-5 · FR-52)
 - **전 영역 통합 기록**: 루트 `requirements/reports/checklists/F004-fe-coach-panel.md` · `F004-fe-detail-page.md`

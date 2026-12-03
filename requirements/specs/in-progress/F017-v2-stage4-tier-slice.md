@@ -40,6 +40,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FC-REQ-028 FR-6, DB-REQ-043 FR-6, DB-REQ-036 FR-3, SRV-REQ-053 FR-7, BFF-REQ-052 FR-1, FE-REQ-064 FR-1 은 이 파일
+  - 관련 번호: FC-REQ-028 FR-6, DB-REQ-043 FR-6, DB-REQ-036 FR-3, SRV-REQ-053 FR-7, BFF-REQ-052 FR-1, FE-REQ-064 FR-1 은 이 파일
 - **2026-11-11**: 4a~4e 완료. 커밋 `996117c2`, `fa1877a1`, `4bd03b63`, `a584ea21`, `7796338b`, `0c3c2c92`. 배치 0.73초
 - **2026-11-12**: `mode-decision@3` 사전등록, 표본 밖 보류로 라이브 규칙 유지

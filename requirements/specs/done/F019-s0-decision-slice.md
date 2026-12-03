@@ -19,7 +19,7 @@ revised: 2026-12-03
 | 산출물 | 위치 |
 |---|---|
 | 결정 | `requirements/decisions/ADR-012-mobile-pwa-zone.md`, ADR-005 의 화면 zone 행 |
-| 기획과 계획 | `pm/requirements/specs/in-progress/FEATURE-019-mobile-pwa.md`, `requirements/specs/in-progress/F019-mobile-pwa-global-plan.md` |
+| 기획과 계획 | `pm/requirements/specs/in-progress/FEATURE-019-mobile-pwa-install-login.md`, `requirements/specs/in-progress/F019-mobile-pwa-global-plan.md` |
 | 리서치 | `requirements/reports/research/2026-11-20-pwa-mobile-zone.md` |
 | 새 스펙 | zone 골격, 화면 옮기기, 오프라인과 설치(FE-REQ-071~073) |
 | 삭제 | RN 스펙과 리포트 49개, RN 규칙 3개, 관련 PM, BFF, 서버, DB, 프론트 스펙 |
@@ -35,5 +35,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: ADR-012, ADR-005, FE-REQ-071~073, FEATURE-019, RN-REQ-*, FEATURE-007, BFF-REQ-031~034, SRV-REQ-032~035, DB-REQ-025~028, FE-REQ-061 은 이 파일
+  - 관련 번호: ADR-012, ADR-005, FE-REQ-071~073, FEATURE-019, RN-REQ-*, FEATURE-007, BFF-REQ-031~034, SRV-REQ-032~035, DB-REQ-025~028, FE-REQ-061 은 이 파일
 - **2026-11-20**: 결정, 문서 정리

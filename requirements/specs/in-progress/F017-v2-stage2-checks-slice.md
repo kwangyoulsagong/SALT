@@ -43,6 +43,6 @@ AI 패널 맨 위에 지금과 비슷한 상황에서 과거에 어땠는지를 
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `FC-REQ-028` FR-2 · 4, `DB-REQ-043` FR-3 · 7, `SRV-REQ-053` FR-4, `BFF-REQ-052` FR-3, `FE-REQ-064` FR-3, `FEATURE-017` v2, `F017-ai-coach-best-case-global-plan` 범위는 이 파일
+  - 관련 번호: `FC-REQ-028` FR-2 · 4, `DB-REQ-043` FR-3 · 7, `SRV-REQ-053` FR-4, `BFF-REQ-052` FR-3, `FE-REQ-064` FR-3, `FEATURE-017` v2, `F017-ai-coach-best-case-global-plan` 범위는 이 파일
 - **2026-11-11**: 점검과 한 줄 구현. 확인 중 p 값, 문턱 0, 묵은 시세, 중복 문구 결함 수정
   - 연관 커밋: `81a92d9d` `e9bbb8f4` `2d7b1915` `3dae9ea8` `cc8d1713` `dd9a2782` `aa3c1393` `e0692e04` `093a494f` `6e0e916b`

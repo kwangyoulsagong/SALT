@@ -42,5 +42,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-054 · DB-REQ-042 · BFF-REQ-053 · FE-REQ-068 이 파일
+  - 관련 번호: SRV-REQ-054 · DB-REQ-042 · BFF-REQ-053 · FE-REQ-068 이 파일
 - **2026-11-09**: 신규 · done. ADR-009 개정

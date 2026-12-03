@@ -43,6 +43,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-009` FR-7 · 8, `SRV-REQ-007` FR-10 · 12~14, `BFF-REQ-007` FR-10~15 · 20~24, `FE-REQ-030` FR-3, `FEATURE-000` FR-10~14, `FEATURE-006` FR-4, `BFF-REQ-027`, `FE-REQ-052` 범위는 이 파일
+  - 관련 번호: `SRV-REQ-009` FR-7 · 8, `SRV-REQ-007` FR-10 · 12~14, `BFF-REQ-007` FR-10~15 · 20~24, `FE-REQ-030` FR-3, `FEATURE-000` FR-10~14, `FEATURE-006` FR-4, `BFF-REQ-027`, `FE-REQ-052` 범위는 이 파일
 - **2026-11-02**: `web-tax` zone 삭제(ADR-005, `FE-REQ-052`)
 - **2026-10-27**: 동면 경로 410. 알림은 `F000-notification-kind-gate-slice`

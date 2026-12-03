@@ -35,5 +35,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-063 · BFF-REQ-057 · FE-REQ-079 이 파일
+  - 관련 번호: SRV-REQ-063 · BFF-REQ-057 · FE-REQ-079 이 파일
 - **2026-11-26**: 신규

@@ -44,5 +44,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FEATURE-006 FR-64~67 · SRV-REQ-036 · BFF-REQ-035 · FE-REQ-037 이 파일
+  - 관련 번호: FEATURE-006 FR-64~67 · SRV-REQ-036 · BFF-REQ-035 · FE-REQ-037 이 파일
 - **2026-09-22**: 신규

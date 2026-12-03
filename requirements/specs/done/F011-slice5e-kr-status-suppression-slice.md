@@ -44,5 +44,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FC-REQ-020 FR-9 · SRV-REQ-040 FR-10 · ADR-003 §8 이 파일
+  - 관련 번호: FC-REQ-020 FR-9 · SRV-REQ-040 FR-10 · ADR-003 §8 이 파일
 - **2026-10-23**: 처음 작성. `acb66bf`. 확인 `requirements/reports/checklists/F011-slice5e-kr-status-suppression.md`

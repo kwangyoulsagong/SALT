@@ -64,6 +64,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-008` FR-1~7 · 10~14, `SRV-REQ-009` FR-1~8 · 16, `BFF-REQ-007` FR-60~64, `BFF-REQ-008` FR-9, `FE-REQ-010` FR-20~26 · 64, `SRV-REQ-008` FR-20~25 · 32 관련 범위는 모두 이 파일. 관련 `FEATURE-000`
+  - 관련 번호: `SRV-REQ-008` FR-1~7 · 10~14, `SRV-REQ-009` FR-1~8 · 16, `BFF-REQ-007` FR-60~64, `BFF-REQ-008` FR-9, `FE-REQ-010` FR-20~26 · 64, `SRV-REQ-008` FR-20~25 · 32 관련 범위는 모두 이 파일. 관련 `FEATURE-000`
 - **2026-11-06**: 3단계 온보딩(`/api/onboarding/status`, `/api/app/onboarding/status`)을 은퇴시키고 도메인 선택으로 바꿈(`SRV-REQ-048` FR-1, `BFF-REQ-046` FR-6, `FE-REQ-055` FR-4, `FEATURE-015` FR-1)
 - **2026-09-18**: 초대 코드 가입 슬라이스 작성. `DB-REQ-001` · `DB-REQ-003` 관련, F000, F001, F003

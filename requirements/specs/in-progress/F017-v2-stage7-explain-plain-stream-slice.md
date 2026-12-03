@@ -49,5 +49,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-053 FR-3, 5, SRV-REQ-052, BFF-REQ-052 FR-2, 4, FE-REQ-063, FE-REQ-064 FR-2, 4, 6, 7, DB-REQ-043 FR-1, FC-REQ-028, FEATURE-017 은 이 파일
+  - 관련 번호: SRV-REQ-053 FR-3, 5, SRV-REQ-052, BFF-REQ-052 FR-2, 4, FE-REQ-063, FE-REQ-064 FR-2, 4, 6, 7, DB-REQ-043 FR-1, FC-REQ-028, FEATURE-017 은 이 파일
 - **2026-11-13**: 신규. 실화면 실측(모델 확률 전부 막힘, AI 해설 53종목뿐, 출처가 대부분 판단 자신, 디자인 미구현) 뒤 결정 D14~D18. v4 순서 1 에 흡수

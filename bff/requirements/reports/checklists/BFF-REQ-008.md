@@ -1,6 +1,6 @@
 # BFF-REQ-008 (F000 API) — 검증 체크리스트
 
-- REQ: `requirements/specs/in-progress/BFF-REQ-008-F000-API.md`
+- REQ: `requirements/specs/in-progress/BFF-REQ-008-onboarding-invite-api.md`
 - 브랜치: `feat/f000-watchlist-tab` → `feat/f000-invite-onboarding-slice` · 검증일: 2026-09-18
 - 상태: **부분 완료** — 신규 7계약 · 제거 목록 · **동면 410(FR-11, 2026-09-22)** 이 닫혔다. 남은 것은 FR-13(`packages/core` 공유)
 - **전 영역 통합 기록**: 루트 `requirements/reports/checklists/F000-watchlist-tab.md`

@@ -29,5 +29,5 @@ BFF 시세 워커는 가격과 등락률이 유한한 수이고 가격이 0보�
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: BFF-REQ-058 · SRV-REQ-067 이 파일
+  - 관련 번호: BFF-REQ-058 · SRV-REQ-067 이 파일
 - **2026-12-02**: 처음 작성. 거래 전 티커의 null 가격으로 5초마다 서버 500. 검증 `requirements/reports/checklists/F000-new-listing-null-price.md`, 회고 `requirements/reports/retrospects/F000-new-listing-null-price.md`

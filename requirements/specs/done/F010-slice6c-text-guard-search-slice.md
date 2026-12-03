@@ -48,5 +48,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-025 FR-61 · DB-REQ-029 FR-23 · FC-REQ-016 · FC-REQ-017 이 파일
+  - 관련 번호: SRV-REQ-025 FR-61 · DB-REQ-029 FR-23 · FC-REQ-016 · FC-REQ-017 이 파일
 - **2026-10-06**: 처음 작성. `2e0d740`, `79e937c`, `bc70d25`, `3c43b4c`, `e34fb68`

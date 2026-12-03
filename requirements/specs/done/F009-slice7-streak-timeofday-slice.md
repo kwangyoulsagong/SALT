@@ -31,7 +31,7 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `SRV-REQ-038` FR-12 · 14a · 14b, `BFF-REQ-038` FR-13, `FE-REQ-039` FR-25 · 26, `FEATURE-009` FR-20 · 22 · 26 · 28, `FE-REQ-038` FR-7, `FE-REQ-026` FR-135 관련 범위는 모두 이 파일
+  - 관련 번호: `SRV-REQ-038` FR-12 · 14a · 14b, `BFF-REQ-038` FR-13, `FE-REQ-039` FR-25 · 26, `FEATURE-009` FR-20 · 22 · 26 · 28, `FE-REQ-038` FR-7, `FE-REQ-026` FR-135 관련 범위는 모두 이 파일
 - **2026-10-29**: 위험 기여도(FR-26)는 `F009-slice9-cvar-risk-contribution-slice` 에서 구현
 - **2026-09-27**: 연속 기록과 시간대. `FC` 변경 없음
   - 연관 커밋: `5d3e5db` `b7ed38d`

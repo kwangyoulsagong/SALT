@@ -45,6 +45,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-053 FR-1, 2, 8, SRV-REQ-057 FR-3, SRV-REQ-040 FR-60, 61, 63, FC-REQ-028 FR-5, 6, DB-REQ-044, DB-REQ-043 FR-6, DB-REQ-017 FR-62, BFF-REQ-052 FR-1, FE-REQ-064 FR-1, OPS-003 은 이 파일
+  - 관련 번호: SRV-REQ-053 FR-1, 2, 8, SRV-REQ-057 FR-3, SRV-REQ-040 FR-60, 61, 63, FC-REQ-028 FR-5, 6, DB-REQ-044, DB-REQ-043 FR-6, DB-REQ-017 FR-62, BFF-REQ-052 FR-1, FE-REQ-064 FR-1, OPS-003 은 이 파일
 - **2026-11-10**: 신규. 1-0, 1a, 1b, 1d 완료. 3종 결함 160 에서 6. 판단 이력 인덱스와 6시간 집계로 국내 504 수정(`a7e63e9d`)
 - **2026-11-11**: 1c 완료

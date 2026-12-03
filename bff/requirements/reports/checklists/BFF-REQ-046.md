@@ -1,6 +1,6 @@
 # BFF-REQ-046 — 셸 홈 요약 카드 — 체크리스트
 
-스펙: `bff/requirements/specs/in-progress/BFF-REQ-046-F015-SHELL.md` · 2026-11-02
+스펙: `bff/requirements/specs/in-progress/BFF-REQ-046-home-summary-card-api.md` · 2026-11-02
 브랜치: `feat/fe-req-053-invest-zone-home-cards` (base `main` `166b6f49`) · 루트 슬라이스 `requirements/specs/done/MONEY-F1-invest-zone-home-cards-slice.md`
 
 ## 1. FR ↔ 구현

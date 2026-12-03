@@ -42,5 +42,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: SRV-REQ-062, DB-REQ-046, BFF-REQ-056, FE-REQ-078, FEATURE-019 FR-12 는 이 파일
+  - 관련 번호: SRV-REQ-062, DB-REQ-046, BFF-REQ-056, FE-REQ-078, FEATURE-019 FR-12 는 이 파일
 - **2026-11-21**: 슬라이스 작성. 버그 검증에서 8건 수정

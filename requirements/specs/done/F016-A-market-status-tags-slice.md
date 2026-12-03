@@ -48,5 +48,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FR-2 · 3 · 6 (SRV-REQ-051 · DB-REQ-041) · FR-2 · 5 (BFF-REQ-051) · FR-2 · 3 (FE-REQ-063) 이 파일
+  - 관련 번호: FR-2 · 3 · 6 (SRV-REQ-051 · DB-REQ-041) · FR-2 · 5 (BFF-REQ-051) · FR-2 · 3 (FE-REQ-063) 이 파일
 - **2026-11-06**: 신규 · done (`a4dee640` · `a277268e` · `336b8de4` · `2bf229c5`), 확인 2회차. 관련 SRV-REQ-040 · 042 · 008, DB-REQ-033, FC-REQ-020, BFF-REQ-040 · 044, FE-REQ-037 · 041

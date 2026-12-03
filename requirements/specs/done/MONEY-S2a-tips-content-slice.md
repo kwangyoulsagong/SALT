@@ -47,5 +47,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FR-1~5 · 7 · 8 (DB-REQ-039) · FR-1~5 · 7 (SRV-REQ-047) · FR-1~5 (BFF-REQ-049) · FR-1 · 2 · 4 · 6~8 (FE-REQ-058) 이 파일, 원 기획 FEATURE-014
+  - 관련 번호: FR-1~5 · 7 · 8 (DB-REQ-039) · FR-1~5 · 7 (SRV-REQ-047) · FR-1~5 (BFF-REQ-049) · FR-1 · 2 · 4 · 6~8 (FE-REQ-058) 이 파일, 원 기획 FEATURE-014
 - **2026-11-05**: 신규 · done (`38e2d16d` · `dd7f536a` · `36d1f7b9` · `5cc3b415` · `6f9cab4b` · `9e6973ae` · `5915638f`). 퀴즈 · 줄 diff 는 S2b, 내 숫자 · 고정비 증가는 S2d. 관련 SRV-REQ-044 · 048 · 049, DB-REQ-036, FE-REQ-043

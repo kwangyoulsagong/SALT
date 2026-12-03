@@ -58,5 +58,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: DB-REQ-031 FR-11·12 · SRV-REQ-038 FR-10a~10e · BFF-REQ-038 FR-10~12 · FE-REQ-039 FR-21~24 이 파일
+  - 관련 번호: DB-REQ-031 FR-11·12 · SRV-REQ-038 FR-10a~10e · BFF-REQ-038 FR-10~12 · FE-REQ-039 FR-21~24 이 파일
 - **2026-09-27**: 처음 작성

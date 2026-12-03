@@ -50,6 +50,6 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FR-90~99 (BFF-REQ-023) · FR-31~35 (BFF-REQ-024) · FR-22 · 40~43 · 45 (BFF-REQ-025) · FR-50~52 (BFF-REQ-026) 이 파일
+  - 관련 번호: FR-90~99 (BFF-REQ-023) · FR-31~35 (BFF-REQ-024) · FR-22 · 40~43 · 45 (BFF-REQ-025) · FR-50~52 (BFF-REQ-026) 이 파일
 - **2026-11-10**: 막힌 모드에서 판단을 지우던 방식 대신 꼬리표 방식 (ADR-010 v2, SRV-REQ-053)
 - **2026-09-22**: 신규. 응답에서 `header` · `decisionCards` 제거(BREAKING). 관련 BFF-REQ-023 · 024 · 025 · 026, SRV-REQ 서버 슬라이스 1 · 2

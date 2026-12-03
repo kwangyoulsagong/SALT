@@ -50,6 +50,6 @@ status: done
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: `DB-REQ-038` FR-1~13, `SRV-REQ-046` FR-1~21, `BFF-REQ-048` FR-1~5, `FE-REQ-057` FR-1~10, `SRV-REQ-045` FR-17, `BFF-REQ-046`, `FEATURE-015` FR-5, `FEATURE-013`, F012 · F013 범위는 이 파일. `DB-REQ-038` 수용 기준 2/3, `FC-REQ-024` · `RN-REQ-034` 참조
+  - 관련 번호: `DB-REQ-038` FR-1~13, `SRV-REQ-046` FR-1~21, `BFF-REQ-048` FR-1~5, `FE-REQ-057` FR-1~10, `SRV-REQ-045` FR-17, `BFF-REQ-046`, `FEATURE-015` FR-5, `FEATURE-013`, F012 · F013 범위는 이 파일. `DB-REQ-038` 수용 기준 2/3, `FC-REQ-024` · `RN-REQ-034` 참조
 - **2026-11-04**: 입력과 착지 구간 완료. `FE-REQ-013` FR-80 보다 먼저 함. `SRV-REQ-046` 수용 기준 4/4
   - 연관 커밋: `a16356f6` `63146ddf` `b162ac6f` `df45ae7d` `2d4db66c` `85512af5` `b147221e` `5e5894dd` `acbdf825`

@@ -59,5 +59,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: DB-REQ-038 FR-10·11 · SRV-REQ-046 FR-16·19 · BFF-REQ-048 FR-3·4 · FE-REQ-057 FR-9 · SRV-REQ-045 FR-17(일부) · DB-REQ-037 FR-2 이 파일
+  - 관련 번호: DB-REQ-038 FR-10·11 · SRV-REQ-046 FR-16·19 · BFF-REQ-048 FR-3·4 · FE-REQ-057 FR-9 · SRV-REQ-045 FR-17(일부) · DB-REQ-037 FR-2 이 파일
 - **2026-11-04**: done. `8d0e2723`, `22b71577`, `23d44bb6`, `7eb8004d`. 검증 `requirements/reports/checklists/MONEY-S1d-household-challenge.md`

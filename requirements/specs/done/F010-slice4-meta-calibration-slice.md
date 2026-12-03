@@ -57,5 +57,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FC-REQ-011 FR-1~8(FR-9 미채택) · FEATURE-010 이 파일
+  - 관련 번호: FC-REQ-011 FR-1~8(FR-9 미채택) · FEATURE-010 이 파일
 - **2026-09-29**: 처음 작성. 근거는 `requirements/reports/research/2026-09-27-ai-judgment-upgrade.md`

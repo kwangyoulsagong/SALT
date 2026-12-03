@@ -50,5 +50,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FE-REQ-012 A FR-2, E FR-41~44, F FR-51 일부(`period` 열거), FR-40(재수출로 갈음) · FE-REQ-007 FR-32 · BFF-REQ-007 FR-52 이 파일
+  - 관련 번호: FE-REQ-012 A FR-2, E FR-41~44, F FR-51 일부(`period` 열거), FR-40(재수출로 갈음) · FE-REQ-007 FR-32 · BFF-REQ-007 FR-52 이 파일
 - **2026-10-28**: 처음 작성. 서버 차트 500 과 BFF `code` 누락 수정(`f74c34f`, `3f38160`), `ApiError` 를 공용 코어로 옮김(`2ff2ae6`)

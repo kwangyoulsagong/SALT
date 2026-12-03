@@ -41,5 +41,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FE-REQ-060 FR-1~7·12·13(가계부 몫) 이 파일
+  - 관련 번호: FE-REQ-060 FR-1~7·12·13(가계부 몫) 이 파일
 - **2026-11-19**: 신규. 확인 `requirements/reports/checklists/MONEY-desktop-household.md`

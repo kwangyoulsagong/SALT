@@ -58,5 +58,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FC-REQ-010 FR-1~9, DB-REQ-029 FR-20, SRV-REQ-024 FR-180, 181, SRV-REQ-025 FR-60, SRV-REQ-038 FR-15, 16 은 이 파일
+  - 관련 번호: FC-REQ-010 FR-1~9, DB-REQ-029 FR-20, SRV-REQ-024 FR-180, 181, SRV-REQ-025 FR-60, SRV-REQ-038 FR-15, 16 은 이 파일
 - **2026-09-29**: 슬라이스 작성

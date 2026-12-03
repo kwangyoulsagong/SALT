@@ -1,6 +1,6 @@
 ---
 id: BFF-REQ-004
-spec: ../../specs/done/BFF-REQ-004.md
+spec: ../../specs/done/BFF-REQ-004-take-profit-stop-loss-plan-api.md
 checklist: ../checklists/BFF-REQ-004.md
 title: Investment Coach BFF > 익절/손절 플랜 화면 계약 회고
 completed: 2026-05-25

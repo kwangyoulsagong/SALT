@@ -34,5 +34,5 @@ revised: 2026-12-03
 ## Changelog
 
 - **2026-12-03**: 대상별로 나눠 다시 씀
-  - FR: FR-48 (SRV-REQ-040) · FR-11 (DB-REQ-031) · FR-26 (BFF-REQ-040) · FR-30 (FE-REQ-041) 이 파일
+  - 관련 번호: FR-48 (SRV-REQ-040) · FR-11 (DB-REQ-031) · FR-26 (BFF-REQ-040) · FR-30 (FE-REQ-041) 이 파일
 - **2026-10-26**: 신규. 관련 F009 FR-28, SRV-REQ-024 · 025 · 038, BFF-REQ-023 · 038, FE-REQ-027 · 028 · 039 · 040
