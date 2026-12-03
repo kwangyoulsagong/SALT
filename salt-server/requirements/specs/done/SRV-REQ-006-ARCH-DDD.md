@@ -112,4 +112,4 @@ revised: 2026-12-03
 - **2026-10-29**: 전수 조사 — FR-3 · FR-33 정정
 - **2026-10-28**: 캔들 404 → `UnknownMarketSymbolError`(`f74c34f`)
 - **2026-09-18**: FR-32(`coach` 통합) 닫힘. 회고 `requirements/reports/retrospects/SRV-REQ-006.md`
-- **2026-09-11**: 구현 후 정정 — FR-12(`no-restricted-imports` → 커스텀 규칙, 프론트 `FE-REQ-009` FR-21 과 같은 방식) · FR-22(`FORBIDDEN` 추가, 남의 거래 403) · FR-31(각 기능 REQ 로) · FR-32(선행 FR-32a · 32b) · 동작 동일성(특성화 테스트). 동시 진행 `FE-REQ-009`, 후속 `SRV-REQ-007`
+- **2026-09-11**: 구현 후 정정(`ledger` 는 `DB-REQ-005`~`008` · `SRV-REQ-012`~`015`, `tax` 는 `SRV-REQ-016`~`019` 몫) — FR-12(`no-restricted-imports` → 커스텀 규칙, 프론트 `FE-REQ-009` FR-21 과 같은 방식) · FR-22(`FORBIDDEN` 추가, 남의 거래 403) · FR-31(각 기능 REQ 로) · FR-32(선행 FR-32a · 32b) · 동작 동일성(특성화 테스트). 동시 진행 `FE-REQ-009`, 후속 `SRV-REQ-007`

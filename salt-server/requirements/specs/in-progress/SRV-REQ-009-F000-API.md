@@ -132,7 +132,7 @@ GET /api/investment/search
 - **2026-11-03**: `/api/goals` 삭제(`d69c310e`)
 - **2026-10-30**: 검색 구현 — FR-30 개정(`q` ≤ 30 · `limit` ≤ 30 · 400, 이전 `q` 50 · `limit` 최대 50 · 422 · `change24h`). `F000-asset-search-slice.md`
 - **2026-10-30**: 차트 `period=week`(`143904c3`, `F004-chart-week-tab-slice.md`)
-- **2026-10-28**: 모르는 종목 404(`ffc0732` · `f74c34f`) · 알림 1종(`3320883`, 목록 `messageCode` + `params` BREAKING, `size` 50) · `UnsupportedNotificationKindError` 422
+- **2026-10-28**: 모르는 종목 404(`ffc0732` · `f74c34f`, BFF 는 4xx 그대로 `BFF-REQ-025` FR-6) · 알림 소비처 `BFF-REQ-007` · 알림 1종(`3320883`, 목록 `messageCode` + `params` BREAKING, `size` 50) · `UnsupportedNotificationKindError` 422
 - **2026-10-27**: 동면 410(`d344a50`, `F000-dormant-410`)
 - **2026-09-21**: 시세 개요 기간 · 순서 동작(`candles:backfill`, `checklists/F000-market-table.md`). 갭 감사 D5 · D8 · B5 · B11 + `ADR-002` — FR-30~38, FR-12 알림 2종 → 1종
-- **2026-09-18**: 요약 · `period` · 초대 2경로 · 제거 3경로 구현
+- **2026-09-18**: 차트 주기는 처음 `minute` · `day` 둘(`FE-REQ-010` FR-50 은 `week` · `month` 까지 적었으나 소비처가 없었다) · 요약 · `period` · 초대 2경로 · 제거 3경로 구현
