@@ -28,3 +28,9 @@
 ## 2026-11-20 셸 포트 3100
 
 - [x] 다섯 zone 다시 빌드 · BFF 재기동 뒤 `localhost:3100` 로그인 · 화면 · 웹소켓 `auth` 연결 확인 · BFF 612 · core 316 통과(상세 루트 `checklists/OPS-002.md`)
+
+## 2026-12-03 BFF 린트(BFF-REQ-150)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| WebSocket 비활성 연결 끊기 반환 정리 후 동작 그대로 | 충족 | `npm test` 645 · main BFF 와 나란히 응답 같음(`bff/requirements/reports/checklists/BFF-REQ-150.md`) |

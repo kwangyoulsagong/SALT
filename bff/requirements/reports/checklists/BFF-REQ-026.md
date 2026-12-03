@@ -126,3 +126,9 @@
 - 미충족: 없음(이 REQ 몫 변경 0) · 근거 루트 체크리스트 `requirements/reports/checklists/F006-pc-panel-grid.md`
 
 - 2026-11-26 — 코치 컨트롤러에 지난 날 해설 경로 추가(`BFF-REQ-057`) — 예산 400ms · 조회 1회 재시도
+
+## 2026-12-03 BFF 린트(BFF-REQ-150)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| AI 코치 반환 정리 후 동작 그대로 | 충족 | `npm test` 645 · main BFF 와 나란히 응답 같음(`bff/requirements/reports/checklists/BFF-REQ-150.md`) |

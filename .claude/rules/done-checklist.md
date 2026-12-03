@@ -41,6 +41,7 @@
 | 데스크톱 글자 크기 사이값(20 · 16 · 15 …)이 화면마다 늘어남 — 규칙 문서만으로 211곳(2026-11-19 `FE-REQ-047` FR-3) | `@repo/ui` `fontSizeBudget.test.ts` 영역별 래칫(늘면 실패 · 줄면 기준을 낮춤) | `pnpm test` |
 | 속성 없는 전환(`vars.transitions` — 브라우저가 `all` 로 읽음, 180곳) · `width` · `height` 전환 · SVG 안 변형 드러남이 매 프레임 레이아웃(2026-11-26 `FE-REQ-062`) | `@repo/ui` `motionBudget.test.ts`(바뀌는 속성만 · 레이아웃 속성 0) · 움직임은 트레이스 레이아웃 횟수를 전환 끈 상태와 나란히 | `pnpm test` |
 | 공용 크롬(머리 · 탭 · 벨)의 zone 을 넘는 링크가 일반 `ZoneLink` — 대기 문구가 벨 칸에 붙어 머리가 깨지고 미리 그리기 없이 새로 뜸(2026-11-26 투자 → 알림) | `@repo/web-shared` `chromeLink.test.ts` — 크롬은 `ChromeLink` 한 벌 | `pnpm test` |
+| BFF 컨트롤러 · 라우터가 서버를 직접 부름 · 금액 기본값 `?? 0`(규칙 문서에만 있다가 3파일 · 8곳, 2026-12-03 `BFF-REQ-150`) | `bff` `npm run lint` | `npm run lint` |
 | FSD 레이어 · 도메인 경계 · zone 을 넘는 `<Link>` · `axios` · `motion` import | 레이어 훅 · lint(기존) | 쓰기 시점 |
 
 CI 는 두지 않는다(사용자 2026-11-04) — 영역 deliver 단계가 이 명령들을 부른다.
@@ -69,7 +70,7 @@ CI 는 두지 않는다(사용자 2026-11-04) — 영역 deliver 단계가 이 �
 3. **공용 함수를 바꾸면 소비처를 전부** — `grep -rl <함수>` 로 찾아 main 과 나란히(별도 `git worktree`)
 4. **변이로 테스트를 확인할 때 `git checkout -- <파일>` 로 되돌리지 않는다** — scratchpad 사본으로
 5. **범위 안 후속은 묻지 않고 끝낸다** — "결정 대기"는 제품 방향 · 약관 · 비용처럼 정할 수 없는 것만
-6. 영역 검증 전체(`pnpm check-types` · `lint` · `test` · 바뀐 zone 빌드 · `@repo/ui` 면 `build-storybook` · BFF `npm run build`) ·
+6. 영역 검증 전체(`pnpm check-types` · `lint` · `test` · 바뀐 zone 빌드 · `@repo/ui` 면 `build-storybook` · BFF `npm run build` · `lint` · `test`) ·
    Bash 로 쓴 파일은 레이어 훅 사후 실행
 
 ## 4. 항목을 더하는 법

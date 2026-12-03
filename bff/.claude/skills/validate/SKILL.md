@@ -12,6 +12,8 @@ description: "Phase 3: SALT BFF 타입, 빌드, REST, WebSocket, worker, 연동 
 ```bash
 cd bff
 npm run build
+npm run lint
+npm test
 ```
 
 런타임 변경이면 가능한 범위에서 실행한다.
@@ -43,6 +45,7 @@ curl -sS http://localhost:4001/health
 | Check | Status | Details |
 |---|---|---|
 | Build | pass/fail/skipped | 내용 |
+| Lint | pass/fail/skipped | 내용 |
 | REST Health | pass/fail/skipped | 내용 |
 | WebSocket | pass/fail/skipped | 내용 |
 | Worker | pass/fail/skipped | 내용 |

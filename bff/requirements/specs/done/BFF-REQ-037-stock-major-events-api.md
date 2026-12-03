@@ -110,6 +110,7 @@ source: pm/requirements/specs/in-progress/FEATURE-008-forecast-scoring-feature.m
 
 ## Changelog
 
+- **2026-12-03**: BFF 린트(BFF-REQ-150)로 코치 요청 처리 함수의 반환을 한쪽으로 맞춤. 응답 · 상태 코드는 그대로
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-8 이 파일 · FR-9 BFF-REQ-074 · FR-1~7 은 없어진 API(Changelog)
 - **2026-11-17**: 사건에 `kr_earnings` · `kr_ir`와 `earnings` 추가(`BFF-REQ-043` FR-2)

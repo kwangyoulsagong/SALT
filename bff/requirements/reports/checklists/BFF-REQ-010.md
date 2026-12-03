@@ -101,3 +101,9 @@ lint 스크립트는 BFF 에 없다.
 ## 2026-10-30 — F000 레거시 모델 drop · 중복 워커 정정 (루트 `F000-legacy-cleanup`)
 
 - FR-14 정정 — 서버 잡 유지. 이 워커는 관심 목록 · 보유 가격 단일 경로. BFF 코드 무변경 · `npm run build` 통과. 미검증: 워커 상시 실행(운영 구성)
+
+## 2026-12-03 BFF 린트(BFF-REQ-150)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 시장 개요(로그인 개요 · 코인 한 종목 화면을 서비스로 옮김) 반환 정리 후 동작 그대로 | 충족 | `npm test` 645 · main BFF 와 나란히 응답 같음(`bff/requirements/reports/checklists/BFF-REQ-150.md`) |

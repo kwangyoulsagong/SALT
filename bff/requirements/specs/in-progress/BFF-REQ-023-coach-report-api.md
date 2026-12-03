@@ -94,6 +94,7 @@ revised: 2026-12-03
 
 ## Changelog
 
+- **2026-12-03**: BFF 린트(BFF-REQ-150)로 코치 리포트 테스트 요청 처리 함수의 반환을 한쪽으로 맞춤. 응답 · 상태 코드는 그대로
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-1~7, FR-10~14 BFF-REQ-023 · FR-60~63 BFF-REQ-107 · FR-90~99 BFF-REQ-059 · FR-100 해설 은퇴(BFF-REQ-052) · FR-101 BFF-REQ-002 · FR-20~24 BFF-REQ-005 · FR-30~32 BFF-REQ-004 · FR-40~41 BFF-REQ-003 · FR-50~52 BFF-REQ-061 · FR-70~72 해설 은퇴 · FR-80~84 BFF-REQ-023 · FR-102~104 BFF-REQ-023(관심 종목은 BFF-REQ-098). FR-42 폐기
 - **2026-11-12**: `GET /api/coach/forecast`(주간 변동 범위) 삭제

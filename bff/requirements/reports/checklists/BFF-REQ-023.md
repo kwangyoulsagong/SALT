@@ -178,3 +178,9 @@ BFF 경유 실측(로컬 테스트 계정 로그인 → 실제 토큰):
 
 - 코치 경로 파일(`coach.routes.ts`)에 패널 배치 두 줄
 - 미충족: 없음(이 REQ 몫 변경 0) · 근거 루트 체크리스트 `requirements/reports/checklists/F006-pc-panel-grid.md`
+
+## 2026-12-03 BFF 린트(BFF-REQ-150)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 코치 리포트 테스트 반환 정리 후 동작 그대로 | 충족 | `npm test` 645 · main BFF 와 나란히 응답 같음(`bff/requirements/reports/checklists/BFF-REQ-150.md`) |

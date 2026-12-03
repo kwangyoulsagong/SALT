@@ -106,6 +106,7 @@ source: pm/requirements/specs/in-progress/FEATURE-009-behavior-risk-budget-featu
 
 ## Changelog
 
+- **2026-12-03**: BFF 린트(BFF-REQ-150)로 행동 거울 요청 처리 함수의 반환을 한쪽으로 맞춤. 응답 · 상태 코드는 그대로
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-1 · FR-9 이 파일 · FR-2 · FR-14 BFF-REQ-075 · FR-3 · FR-4 · FR-12 BFF-REQ-076 · FR-7 · FR-8 · FR-11 · FR-13 BFF-REQ-077 · FR-10 BFF-REQ-078 · FR-5 · FR-6 이 파일들
 - **2026-11-10**: F018 주석 정정(`ADR-011`)

@@ -133,3 +133,9 @@
 ## 2026-12-03 — 보유 요약 합계 null(주인 `BFF-REQ-149`)
 
 - [x] `portfolio.viewmodel` 의 `totalKrw` 를 `number | null` 로. 검증은 주인 체크리스트(`bff/requirements/reports/checklists/BFF-REQ-149.md`)
+
+## 2026-12-03 BFF 린트(BFF-REQ-150)
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 기사 본문 · 그대로 넘기는 경로 반환 정리 후 동작 그대로 | 충족 | `npm test` 645 · main BFF 와 나란히 응답 같음(`bff/requirements/reports/checklists/BFF-REQ-150.md`) |

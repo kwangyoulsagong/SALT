@@ -24,6 +24,7 @@
 
 ## 금지
 
-- controller에서 axios/backendApi를 직접 호출하지 않는다.
+- controller에서 axios/backendApi를 직접 호출하지 않는다. route 도 같다 — `npm run lint` 가 막는다(`BFF-REQ-150`).
+- 요청 처리 함수는 값을 돌려주지 않는다. 일찍 끝낼 때는 응답을 보내고 `return;` 이다(`return res.json(...)` 섞지 않음).
 - route 파일에 aggregation이나 비즈니스 로직을 넣지 않는다.
 - 임시 mock 응답을 실제 route에 남기지 않는다. 필요하면 명확한 개발용 플래그를 둔다.
