@@ -2,11 +2,9 @@
 
 | REQ | 결과 | 근거 |
 |---|---|---|
-| `BFF-REQ-149` | 충족 | `bff/requirements/reports/checklists/BFF-REQ-149.md` — 경계 4 · 카드 2 · 실화면 1440 · BFF 645 |
+| `BFF-REQ-149` | 충족 | `bff/requirements/reports/checklists/BFF-REQ-149.md` — 경계 4 · 카드 2 · 변이 3/4 · main 대조 같음 · 실화면 포트폴리오 1440, 홈 카드 1440 · 390 · BFF 645 |
 | `FE-REQ-010` | 충족 | 같은 실화면 · `web-investment` 빌드 |
 
 ## 미검증 · 범위 밖
 
-| 항목 | 사유 | 언제 닫히나 |
-|---|---|---|
-| 홈 투자 카드 `-` 실화면 · 390 | `BFF-REQ-149` 체크리스트 미검증 표와 같다 | 같은 표 |
+없음(`BFF-REQ-149` 체크리스트와 같다)
