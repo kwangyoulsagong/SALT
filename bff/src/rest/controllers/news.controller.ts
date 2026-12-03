@@ -1,6 +1,7 @@
 import { NextFunction, Request, Response } from "express";
 import { appArticleBodyService } from "../../services/app-article-body.service";
 import { appNewsService } from "../../services/app-news.service";
+import { toBookmarkPaging } from "../../services/news.viewmodel";
 import { AppError } from "../../utils/error.util";
 
 const NEWS_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,6 +51,45 @@ class AppNewsController {
       res.json({ success: true, data: await appArticleBodyService.coin(req.token!, id, aborter.signal) });
     } catch (error) {
       if (aborter.signal.aborted) return;
+      next(error);
+    }
+  };
+
+  /** 북마크 저장 · 해제(`BFF-REQ-148`) — id 는 서버 원장 uuid. 다른 모양은 서버를 부르지 않는다(서버는 uuid 열이라 500 이 난다) */
+  addBookmark = async (req: Request, res: Response, next: NextFunction) => {
+    const id = String(req.params.id ?? "");
+    if (!NEWS_ID.test(id)) {
+      res.status(400).json({ success: false, message: "기사 id 형식이 아닙니다" });
+      return;
+    }
+    try {
+      await appNewsService.addBookmark(req.token!, id);
+      res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  removeBookmark = async (req: Request, res: Response, next: NextFunction) => {
+    const id = String(req.params.id ?? "");
+    if (!NEWS_ID.test(id)) {
+      res.status(400).json({ success: false, message: "기사 id 형식이 아닙니다" });
+      return;
+    }
+    try {
+      await appNewsService.removeBookmark(req.token!, id);
+      res.status(204).end();
+    } catch (error) {
+      next(error);
+    }
+  };
+
+  /** 내 북마크 목록 — 개인 응답이라 `no-store` */
+  bookmarks = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const paging = toBookmarkPaging(req.query.page, req.query.limit);
+      res.set("Cache-Control", "no-store").json(await appNewsService.listBookmarks(req.token!, paging));
+    } catch (error) {
       next(error);
     }
   };
