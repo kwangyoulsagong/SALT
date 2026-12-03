@@ -26,7 +26,7 @@ class CoachConversationController {
   ask = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await coachConversationService.ask(req.token!, req.body);
-      return res.status(201).json({ success: true, data });
+      res.status(201).json({ success: true, data });
     } catch (error) {
       next(error);
     }
@@ -36,7 +36,7 @@ class CoachConversationController {
   getPanelLayout = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await coachConversationService.getPanelLayout(req.token!);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }
@@ -45,7 +45,7 @@ class CoachConversationController {
   savePanelLayout = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await coachConversationService.savePanelLayout(req.token!, req.body);
-      return res.status(204).end();
+      res.status(204).end();
     } catch (error) {
       next(error);
     }
@@ -54,7 +54,7 @@ class CoachConversationController {
   briefing = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await coachConversationService.briefing(req.token!);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }
@@ -63,7 +63,7 @@ class CoachConversationController {
   listConversations = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await coachConversationService.listConversations(req.token!, req.query);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }
@@ -72,7 +72,7 @@ class CoachConversationController {
   listMessages = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await coachConversationService.listMessages(req.token!, req.params.id, req.query);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }
@@ -81,7 +81,7 @@ class CoachConversationController {
   deleteConversation = async (req: Request, res: Response, next: NextFunction) => {
     try {
       await coachConversationService.deleteConversation(req.token!, req.params.id);
-      return res.status(204).end();
+      res.status(204).end();
     } catch (error) {
       next(error);
     }
@@ -90,7 +90,8 @@ class CoachConversationController {
   /** 답 스트림 — 헤더는 첫 이벤트에 연다. 그 전 실패(404 · 429)는 오류 미들웨어가 서버 status · code 그대로 */
   stream = async (req: Request, res: Response, next: NextFunction) => {
     if (openStreams >= MAX_OPEN_STREAMS) {
-      return res.status(429).json({ success: false, code: "COACH_STREAM_LIMIT", message: "동시 답 스트림이 너무 많습니다" });
+      res.status(429).json({ success: false, code: "COACH_STREAM_LIMIT", message: "동시 답 스트림이 너무 많습니다" });
+      return;
     }
     openStreams += 1;
     let released = false;
@@ -132,7 +133,8 @@ class CoachConversationController {
       if (aborter.signal.aborted) return;
       if (opened) {
         writeEvent(res, "message.error", { code: "LLM_ERROR", fallbackText: "" });
-        return res.end();
+        res.end();
+        return;
       }
       next(error);
     }

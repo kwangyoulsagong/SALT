@@ -5,7 +5,6 @@ import type {
   TransactionPatchInput,
   TransactionPreviewInput,
 } from "../../services/position.viewmodel";
-import { backendApi } from "../../services/backend-api.service";
 import { AppError } from "../../utils/error.util";
 
 export class AppPortfolioController {
@@ -27,15 +26,7 @@ export class AppPortfolioController {
   }
 
   async getPerformance(req: Request, res: Response) {
-    const token = req.token!;
-
-    const response = await backendApi.proxyAuthRequest(
-      "GET",
-      "/portfolio/performance",
-      token,
-    );
-
-    res.json(response.data);
+    res.json(await appPortfolioService.getPerformance(req.token!));
   }
 }
 
@@ -54,7 +45,8 @@ export const positionController = {
     try {
       const range = String(req.query.range ?? "1m");
       if (!FLOW_RANGES.has(range)) {
-        return next(new AppError("range 는 1w · 1m · 3m · 1y 중 하나", 400, true, "INVALID_RANGE"));
+        next(new AppError("range 는 1w · 1m · 3m · 1y 중 하나", 400, true, "INVALID_RANGE"));
+        return;
       }
       res.json(await appPortfolioService.getPositionFlow(req.token!, range as "1w" | "1m" | "3m" | "1y"));
     } catch (error) {
@@ -124,7 +116,10 @@ export const transactionController = {
   async list(req: Request, res: Response, next: NextFunction) {
     try {
       const page = Number(req.query.page ?? 1);
-      if (!Number.isInteger(page) || page < 1) return next(invalid("page 는 1 이상 정수입니다"));
+      if (!Number.isInteger(page) || page < 1) {
+        next(invalid("page 는 1 이상 정수입니다"));
+        return;
+      }
       res.json({ success: true, data: await appPortfolioService.listTransactions(req.token!, page) });
     } catch (error) {
       next(error);
@@ -132,7 +127,10 @@ export const transactionController = {
   },
   async preview(req: Request, res: Response, next: NextFunction) {
     const input = parsePreview(bodyOf(req));
-    if (input instanceof AppError) return next(input);
+    if (input instanceof AppError) {
+      next(input);
+      return;
+    }
     try {
       res.json({ success: true, data: await appPortfolioService.previewTransaction(req.token!, input) });
     } catch (error) {
@@ -141,7 +139,10 @@ export const transactionController = {
   },
   async create(req: Request, res: Response, next: NextFunction) {
     const input = parseCreate(bodyOf(req));
-    if (input instanceof AppError) return next(input);
+    if (input instanceof AppError) {
+      next(input);
+      return;
+    }
     try {
       res.status(201).json({ success: true, data: await appPortfolioService.createTransaction(req.token!, input) });
     } catch (error) {
@@ -150,9 +151,15 @@ export const transactionController = {
   },
   async update(req: Request, res: Response, next: NextFunction) {
     const id = idOf(req);
-    if (id instanceof AppError) return next(id);
+    if (id instanceof AppError) {
+      next(id);
+      return;
+    }
     const patch = parsePatch(bodyOf(req));
-    if (patch instanceof AppError) return next(patch);
+    if (patch instanceof AppError) {
+      next(patch);
+      return;
+    }
     try {
       res.json({ success: true, data: await appPortfolioService.updateTransaction(req.token!, id, patch) });
     } catch (error) {
@@ -161,7 +168,10 @@ export const transactionController = {
   },
   async remove(req: Request, res: Response, next: NextFunction) {
     const id = idOf(req);
-    if (id instanceof AppError) return next(id);
+    if (id instanceof AppError) {
+      next(id);
+      return;
+    }
     try {
       await appPortfolioService.deleteTransaction(req.token!, id);
       res.json({ success: true, data: { id } });

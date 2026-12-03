@@ -327,6 +327,7 @@ const toBuckets = <K extends string>(raw: unknown, keys: readonly K[]): Array<Ti
       count,
       winRate: num(row?.winRate),
       avgReturn: num(row?.avgReturn),
+      // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
       netPnlKrw: num(row?.netPnlKrw) ?? 0,
       status: count === 0 ? "insufficient_data" : oneOf(row?.status, MIRROR_STATUSES) ?? "insufficient_data",
     };

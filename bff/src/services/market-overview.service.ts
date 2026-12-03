@@ -28,6 +28,21 @@ class MarketOverviewService {
     return toMarketSummaryViewModel(summary);
   }
 
+  /** 로그인 시장 개요 — 서버 응답 그대로(`GET /api/app/market`) */
+  async getAuthOverview(token: string) {
+    const response = await backendApi.proxyAuthRequest("GET", "/investment/market/overview", token);
+    return response.data;
+  }
+
+  /** 코인 한 종목 화면 — 시세와 시장 정보 대시보드를 같이 읽는다(`GET /api/app/market/:symbol`) */
+  async getSymbolScreen(token: string, symbol: string) {
+    const [price, intelligence] = await Promise.all([
+      backendApi.proxyAuthRequest("GET", `/investment/crypto/${symbol}/price`, token),
+      backendApi.proxyAuthRequest("GET", `/market-intelligence/${symbol}/dashboard`, token),
+    ]);
+    return { price: price.data, intelligence: intelligence.data };
+  }
+
   async getSymbols() {
     const response = await backendApi.getMarketSymbols(); // BFF → Backend 요청
     return response;

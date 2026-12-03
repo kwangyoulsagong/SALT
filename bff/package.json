@@ -9,6 +9,7 @@
     "dev:worker": "tsx watch src/workers/price-updater.worker.ts",
     "dev": "concurrently \"npm run dev:rest\" \"npm run dev:ws\" \"npm run dev:worker\"",
     "build": "tsc",
+    "lint": "eslint . --max-warnings 0",
     "test": "node --import tsx --test \"src/**/__tests__/*.test.ts\"",
     "start:rest": "node dist/rest/server.js",
     "start:ws": "node dist/websocket/server.js",
@@ -21,8 +22,10 @@
   "license": "ISC",
   "devDependencies": {
     "concurrently": "^9.2.1",
+    "eslint": "^9.39.5",
     "tsx": "^4.20.6",
-    "typescript": "5.8.2"
+    "typescript": "5.8.2",
+    "typescript-eslint": "^8.74.0"
   },
   "dependencies": {
     "@types/cors": "^2.8.19",

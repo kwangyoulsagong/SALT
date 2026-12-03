@@ -6,6 +6,7 @@
  *
  * 보는 것 (브랜치 = merge-base(기준, HEAD) 이후 커밋 + 작업 트리 + 미추적)
  *  1. 주인 REQ — 바뀐 코드 파일마다 **첫** REQ 번호(머리 주석) + 더한 코드 줄의 REQ 번호.
+ *     이 브랜치에서 고친 스펙의 Changelog `구현:` 줄이 그 파일을 적었으면 머리 REQ 대신 그 스펙의 REQ.
  *     각 REQ 의 스펙 · 체크리스트 · 회고가 있고, 이 브랜치에서 셋 다 고쳐졌는가
  *  2. done 으로 옮긴 영역 스펙 — 체크리스트 · 회고가 있는가
  *  3. 루트 슬라이스 — 영역 스펙을 고쳤으면 루트 슬라이스 문서를 하나는 고쳤는가, 고친 슬라이스마다 체크리스트 · 회고가 있는가
@@ -51,19 +52,33 @@ const under = (area, rest) => (area ? `${area}/${rest}` : rest);
 const CODE = /\.(ts|tsx|mts|cts|js|mjs|cjs|py|kt|kts|sql|prisma|sh|json|ya?ml)$/;
 const isCode = (p) => CODE.test(p) && !/(^|\/)(requirements|docs|node_modules|dist|\.next)\//.test(p);
 
+/**
+ * 브랜치에서 지운 줄과 같은 줄은 옮긴 것이다 — 더한 줄로 세지 않는다. 처리 함수를 라우터에서 새 컨트롤러 파일로
+ * 옮기자 따라온 주석의 REQ 번호 둘이 그 REQ 들을 주인으로 잡았다(2026-12-03 `BFF-REQ-150`).
+ */
+const removed = new Set(
+  lines(git("diff", "-U0", base))
+    .filter((l) => l.startsWith("-") && !l.startsWith("---"))
+    .map((l) => l.slice(1).trim())
+    .filter(Boolean),
+);
 const addedLines = (p) => {
-  if (changes.get(p) === "A" && !lines(git("ls-files", "--", p)).length) return readFileSync(path.join(root, p), "utf8");
-  return lines(git("diff", "-U0", base, "--", p))
-    .filter((l) => l.startsWith("+") && !l.startsWith("+++"))
-    .join("\n");
+  const fresh = changes.get(p) === "A" && !lines(git("ls-files", "--", p)).length;
+  const added = fresh
+    ? readFileSync(path.join(root, p), "utf8").split("\n")
+    : lines(git("diff", "-U0", base, "--", p))
+        .filter((l) => l.startsWith("+") && !l.startsWith("+++"))
+        .map((l) => l.slice(1));
+  return added.filter((l) => !removed.has(l.trim())).join("\n");
 };
 
 const owners = new Map(); // REQ -> 왜 걸렸나(파일)
+const heads = []; // [파일, 머리 REQ] — 이 브랜치 스펙이 맡았으면 머리 REQ 대신 그 REQ 가 주인(아래 claimOf)
 for (const p of live.filter(isCode)) {
   const full = path.join(root, p);
   if (!existsSync(full)) continue;
   const first = readFileSync(full, "utf8").match(REQ)?.[0];
-  if (first && !owners.has(first)) owners.set(first, `${p} 머리`);
+  if (first) heads.push([p, first]);
   for (const id of addedLines(p).match(REQ) ?? []) if (!owners.has(id)) owners.set(id, `${p} 더한 줄`);
 }
 
@@ -78,6 +93,28 @@ const findSpec = (area, id) => {
   }
   return null;
 };
+
+/**
+ * 여러 REQ 의 파일을 한 번에 기계적으로 고친 브랜치(린트 정리 · 이름 바꾸기)는 머리 REQ 마다 문서를 고치게 하면
+ * 같은 한 줄이 수십 곳에 쌓인다(2026-12-03 `BFF-REQ-150` — 16 REQ · 48곳). 이 브랜치에서 고친 스펙의 Changelog
+ * `구현:` 줄이 파일 경로를 백틱으로 적었으면 그 스펙의 REQ 가 주인이다 — 그 REQ 는 스펙 · 체크리스트 · 회고를 똑같이 요구받는다.
+ */
+const claims = new Map(); // 파일 -> 맡은 REQ
+for (const spec of live.filter((p) => /requirements\/specs\/.+\.md$/.test(p) && existsSync(path.join(root, p)))) {
+  const id = path.basename(spec).match(/^((?:FE|BFF|SRV|DB|FC|RN)-REQ-\d{3})/)?.[1];
+  if (!id) continue;
+  const text = readFileSync(path.join(root, spec), "utf8");
+  const changelog = text.slice(text.indexOf("## Changelog"));
+  for (const line of changelog.split("\n").filter((l) => /^- 구현:/.test(l))) {
+    for (const [, token] of line.matchAll(/`([^`\s]+\.[a-z]+)`/g)) {
+      for (const [p] of heads) if (p === token || p.endsWith(`/${token}`)) claims.set(p, id);
+    }
+  }
+}
+for (const [p, first] of heads) {
+  const owner = claims.get(p) ?? first;
+  if (!owners.has(owner)) owners.set(owner, claims.has(p) ? `${p} — ${owner} 스펙 구현: 줄` : `${p} 머리`);
+}
 
 for (const [id, why] of [...owners].sort()) {
   const area = AREA[id.split("-")[0]];

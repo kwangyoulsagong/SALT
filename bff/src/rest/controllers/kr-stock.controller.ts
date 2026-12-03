@@ -50,7 +50,7 @@ const respond = async (
   });
   try {
     const data = await call(aborter.signal);
-    return res.json({ success: true, data });
+    res.json({ success: true, data });
   } catch (error) {
     if (aborter.signal.aborted) return;
     next(error);

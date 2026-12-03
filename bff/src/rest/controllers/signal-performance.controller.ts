@@ -5,7 +5,7 @@ export class AppSignalPerformanceController {
   get = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await appSignalPerformanceService.get(req.token!, req.query);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }

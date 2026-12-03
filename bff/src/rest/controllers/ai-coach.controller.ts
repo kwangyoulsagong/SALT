@@ -6,7 +6,7 @@ export class AppAICoachController {
   preview = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await appAICoachService.getPreview(req.token!, req.query);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }
@@ -25,7 +25,7 @@ export class AppAICoachController {
         req.query,
         aborter.signal,
       );
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -40,7 +40,7 @@ export class AppAICoachController {
     });
     try {
       const data = await appAICoachService.getPanel(req.token!, req.query, aborter.signal);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -55,7 +55,7 @@ export class AppAICoachController {
     });
     try {
       const data = await appAICoachService.getExplanationHistory(req.token!, req.query, aborter.signal);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -101,7 +101,8 @@ export class AppAICoachController {
       if (aborter.signal.aborted) return;
       if (opened) {
         res.write(formatSseEvent("error", JSON.stringify({ code: "EXPLAIN_STREAM_FAILED" })));
-        return res.end();
+        res.end();
+        return;
       }
       next(error);
     }
@@ -115,7 +116,7 @@ export class AppAICoachController {
     });
     try {
       const data = await appAICoachService.getTradeCheck(req.token!, req.query, aborter.signal);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -125,7 +126,7 @@ export class AppAICoachController {
   getProfile = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await appAICoachService.getProfile(req.token!);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }
@@ -134,7 +135,7 @@ export class AppAICoachController {
   updateProfile = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await appAICoachService.updateProfile(req.token!, req.body);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }
@@ -143,7 +144,7 @@ export class AppAICoachController {
   feedback = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await appAICoachService.feedback(req.token!, req.body);
-      return res.status(201).json({ success: true, data });
+      res.status(201).json({ success: true, data });
     } catch (error) {
       next(error);
     }

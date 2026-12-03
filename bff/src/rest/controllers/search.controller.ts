@@ -17,15 +17,20 @@ class AppSearchController {
   search = async (req: Request, res: Response, next: NextFunction) => {
     const q = req.query.q === undefined ? "" : req.query.q;
     if (typeof q !== "string" || q.length > MAX_QUERY_LENGTH) {
-      return badRequest(res, `q 는 ${MAX_QUERY_LENGTH}자 이하 문자열입니다`);
+      badRequest(res, `q 는 ${MAX_QUERY_LENGTH}자 이하 문자열입니다`);
+      return;
     }
     const rawType = req.query.assetType;
     if (rawType !== undefined && !(ASSET_TYPES as readonly unknown[]).includes(rawType)) {
-      return badRequest(res, "assetType 은 crypto · kr_stock 입니다");
+      badRequest(res, "assetType 은 crypto · kr_stock 입니다");
+      return;
     }
     const rawLimit = req.query.limit;
     const limit = rawLimit === undefined ? DEFAULT_LIMIT : typeof rawLimit === "string" && /^\d+$/.test(rawLimit) ? Number(rawLimit) : NaN;
-    if (!(limit >= 1 && limit <= MAX_LIMIT)) return badRequest(res, `limit 은 1~${MAX_LIMIT} 정수입니다`);
+    if (!(limit >= 1 && limit <= MAX_LIMIT)) {
+      badRequest(res, `limit 은 1~${MAX_LIMIT} 정수입니다`);
+      return;
+    }
 
     const aborter = new AbortController();
     res.on("close", () => {
@@ -37,10 +42,10 @@ class AppSearchController {
         { q, limit, ...(rawType ? { assetType: rawType as (typeof ASSET_TYPES)[number] } : {}) },
         aborter.signal,
       );
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
-      return next(error);
+      next(error);
     }
   };
 }
@@ -83,39 +88,46 @@ class AppSearchExtrasController {
   groups = async (req: Request, res: Response, next: NextFunction) => {
     const q = req.query.q === undefined ? "" : req.query.q;
     if (typeof q !== "string" || q.length > MAX_QUERY_LENGTH) {
-      return badRequest(res, `q 는 ${MAX_QUERY_LENGTH}자 이하 문자열입니다`);
+      badRequest(res, `q 는 ${MAX_QUERY_LENGTH}자 이하 문자열입니다`);
+      return;
     }
     const aborter = abortOnClose(res);
     try {
-      return res.json({ success: true, data: await appSearchExtrasService.groups(req.token!, q, aborter.signal) });
+      res.json({ success: true, data: await appSearchExtrasService.groups(req.token!, q, aborter.signal) });
     } catch (error) {
       if (aborter.signal.aborted) return;
-      return next(error);
+      next(error);
     }
   };
 
   risingSectors = async (req: Request, res: Response, next: NextFunction) => {
     const raw = req.query.limit;
     const limit = raw === undefined ? RISING_DEFAULT_LIMIT : typeof raw === "string" && /^\d+$/.test(raw) ? Number(raw) : NaN;
-    if (!(limit >= 1 && limit <= RISING_MAX_LIMIT)) return badRequest(res, `limit 은 1~${RISING_MAX_LIMIT} 정수입니다`);
+    if (!(limit >= 1 && limit <= RISING_MAX_LIMIT)) {
+      badRequest(res, `limit 은 1~${RISING_MAX_LIMIT} 정수입니다`);
+      return;
+    }
     const aborter = abortOnClose(res);
     try {
-      return res.json({ success: true, data: await appSearchExtrasService.risingSectors(req.token!, limit, aborter.signal) });
+      res.json({ success: true, data: await appSearchExtrasService.risingSectors(req.token!, limit, aborter.signal) });
     } catch (error) {
       if (aborter.signal.aborted) return;
-      return next(error);
+      next(error);
     }
   };
 
   related = async (req: Request, res: Response, next: NextFunction) => {
     const target = relatedTarget(req.query);
-    if (!target) return badRequest(res, "assetType+symbol(crypto · kr_stock) 또는 sector(네 자리) 하나입니다");
+    if (!target) {
+      badRequest(res, "assetType+symbol(crypto · kr_stock) 또는 sector(네 자리) 하나입니다");
+      return;
+    }
     const aborter = abortOnClose(res);
     try {
-      return res.json({ success: true, data: await appSearchExtrasService.related(req.token!, target, aborter.signal) });
+      res.json({ success: true, data: await appSearchExtrasService.related(req.token!, target, aborter.signal) });
     } catch (error) {
       if (aborter.signal.aborted) return;
-      return next(error);
+      next(error);
     }
   };
 }

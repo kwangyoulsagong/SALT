@@ -5,7 +5,7 @@ export class AppTradePreflightController {
   check = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await appTradePreflightService.check(req.token!, req.body);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }

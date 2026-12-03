@@ -1,5 +1,4 @@
 import { NextFunction, Request, Response } from "express";
-import { backendApi } from "../../services/backend-api.service";
 import { marketOverviewService } from "../../services/market-overview.service";
 import { appCryptoWhyMovedService } from "../../services/app-crypto-why-moved.service";
 
@@ -22,14 +21,17 @@ class MarketScreenController {
   /** 코인 "왜 움직였나"(F016 단계 C · `BFF-REQ-051` FR-1) — 화면을 떠나면 upstream 도 끊는다 */
   async getWhyMoved(req: Request, res: Response, next: NextFunction) {
     const symbol = String(req.params.symbol ?? "");
-    if (!CRYPTO_SYMBOL.test(symbol)) return res.status(400).json({ success: false, message: "종목 심볼 형식이 아닙니다" });
+    if (!CRYPTO_SYMBOL.test(symbol)) {
+      res.status(400).json({ success: false, message: "종목 심볼 형식이 아닙니다" });
+      return;
+    }
     const aborter = new AbortController();
     res.on("close", () => {
       if (!res.writableFinished) aborter.abort();
     });
     try {
       const data = await appCryptoWhyMovedService.get(req.token!, symbol.toUpperCase(), aborter.signal);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -38,15 +40,7 @@ class MarketScreenController {
 
   async getMarket(req: Request, res: Response, next: NextFunction) {
     try {
-      const token = req.token!;
-
-      const response = await backendApi.proxyAuthRequest(
-        "GET",
-        "/investment/market/overview",
-        token,
-      );
-
-      return res.json(response.data);
+      res.json(await marketOverviewService.getAuthOverview(req.token!));
     } catch (error) {
       next(error);
     }
@@ -54,27 +48,7 @@ class MarketScreenController {
 
   async getMarketSymbol(req: Request, res: Response, next: NextFunction) {
     try {
-      const token = req.token!;
-      const { symbol } = req.params;
-
-      const [price, intelligence] = await Promise.all([
-        backendApi.proxyAuthRequest(
-          "GET",
-          `/investment/crypto/${symbol}/price`,
-          token,
-        ),
-
-        backendApi.proxyAuthRequest(
-          "GET",
-          `/market-intelligence/${symbol}/dashboard`,
-          token,
-        ),
-      ]);
-
-      return res.json({
-        price: price.data,
-        intelligence: intelligence.data,
-      });
+      res.json(await marketOverviewService.getSymbolScreen(req.token!, String(req.params.symbol)));
     } catch (error) {
       next(error);
     }

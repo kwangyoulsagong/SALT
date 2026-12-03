@@ -11,12 +11,13 @@ export class CryptoHandler {
       const { symbols } = message;
 
       if (!Array.isArray(symbols)) {
-        return ws.send(
+        ws.send(
           JSON.stringify({
             type: "error",
             message: "Invalid symbols format",
           })
         );
+        return;
       }
 
       if (!ws.subscribedSymbols) {
@@ -100,12 +101,13 @@ export class CryptoHandler {
       const { symbol, timeframe } = message;
 
       if (!symbol || !timeframe) {
-        return ws.send(
+        ws.send(
           JSON.stringify({
             type: "error",
             message: "Missing symbol or timeframe",
           })
         );
+        return;
       }
 
       const upper = symbol.toUpperCase();

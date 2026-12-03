@@ -20,6 +20,8 @@ npm run dev:rest
 npm run dev:ws
 npm run dev:worker
 npm run build
+npm run lint      # BFF-REQ-150 — 위반이 하나라도 있으면 실패
+npm test
 npm run start:rest
 npm run start:ws
 npm run start:worker

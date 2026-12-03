@@ -7,6 +7,8 @@
 ```bash
 cd bff
 npm run build
+npm run lint   # 서버 직접 호출 · 금액 기본값 0 · 섞인 반환 · 안 쓰는 코드(BFF-REQ-150)
+npm test
 ```
 
 런타임 변경이면 가능한 범위에서 실행한다.

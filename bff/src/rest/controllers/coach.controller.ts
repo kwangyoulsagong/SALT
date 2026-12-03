@@ -18,7 +18,7 @@ export class AppCoachController {
         req.token!,
         aborter.signal,
       );
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -29,7 +29,8 @@ export class AppCoachController {
   events = async (req: Request, res: Response, next: NextFunction) => {
     const symbol = typeof req.query.symbol === "string" ? req.query.symbol.trim() : "";
     if (!SYMBOL_PATTERN.test(symbol)) {
-      return res.status(400).json({ success: false, message: "symbol 형식이 아닙니다" });
+      res.status(400).json({ success: false, message: "symbol 형식이 아닙니다" });
+      return;
     }
     const aborter = new AbortController();
     res.on("close", () => {
@@ -37,7 +38,7 @@ export class AppCoachController {
     });
     try {
       const data = await appForecastService.getEvents(req.token!, symbol.toUpperCase(), aborter.signal);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -48,7 +49,8 @@ export class AppCoachController {
   positioning = async (req: Request, res: Response, next: NextFunction) => {
     const symbol = typeof req.query.symbol === "string" ? req.query.symbol.trim() : "";
     if (!SYMBOL_PATTERN.test(symbol)) {
-      return res.status(400).json({ success: false, message: "symbol 형식이 아닙니다" });
+      res.status(400).json({ success: false, message: "symbol 형식이 아닙니다" });
+      return;
     }
     const aborter = new AbortController();
     res.on("close", () => {
@@ -56,7 +58,7 @@ export class AppCoachController {
     });
     try {
       const data = await appForecastService.getPositioning(req.token!, symbol.toUpperCase(), aborter.signal);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       if (aborter.signal.aborted) return;
       next(error);
@@ -66,7 +68,7 @@ export class AppCoachController {
   generationStatus = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await appCoachReportService.getGenerationStatus(req.token!);
-      return res.json({ success: true, data });
+      res.json({ success: true, data });
     } catch (error) {
       next(error);
     }

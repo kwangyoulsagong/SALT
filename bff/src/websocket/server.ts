@@ -137,7 +137,8 @@ const heartbeatInterval = setInterval(() => {
       logger.warn(`Terminating inactive connection: ${extWs.connectionId}`);
       connectionManager.removeConnection(extWs.connectionId);
       krStreamManager.release(extWs.connectionId);
-      return extWs.terminate();
+      extWs.terminate();
+      return;
     }
 
     extWs.isAlive = false;

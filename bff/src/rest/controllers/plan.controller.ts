@@ -45,7 +45,10 @@ export const planController = {
   },
   async complete(req: Request, res: Response, next: NextFunction) {
     const input = parseComplete(req.body);
-    if (input instanceof AppError) return next(input);
+    if (input instanceof AppError) {
+      next(input);
+      return;
+    }
     try {
       res.set("Cache-Control", "no-store").json({ success: true, data: await appPlanService.complete(req.token!, input) });
     } catch (error) {
@@ -61,7 +64,10 @@ export const planController = {
   },
   /** 본문을 거르지 않는다 — `monthlyBaseKrw` 형식 · 밴드 키 거부는 서버 한 곳(FR-60 · 62) */
   async updateSettings(req: Request, res: Response, next: NextFunction) {
-    if (!isObject(req.body)) return next(invalid("본문이 객체가 아닙니다"));
+    if (!isObject(req.body)) {
+      next(invalid("본문이 객체가 아닙니다"));
+      return;
+    }
     try {
       res.set("Cache-Control", "no-store").json({ success: true, data: await appPlanService.updateSettings(req.token!, req.body) });
     } catch (error) {
@@ -70,7 +76,10 @@ export const planController = {
   },
   async getMonthlySummary(req: Request, res: Response, next: NextFunction) {
     const month = req.query.month;
-    if (month !== undefined && (typeof month !== "string" || !MONTH.test(month))) return next(invalid("month 는 YYYY-MM 입니다"));
+    if (month !== undefined && (typeof month !== "string" || !MONTH.test(month))) {
+      next(invalid("month 는 YYYY-MM 입니다"));
+      return;
+    }
     try {
       res.set("Cache-Control", "no-store").json({ success: true, data: await appPlanService.getMonthlySummary(req.token!, typeof month === "string" ? month : null) });
     } catch (error) {
