@@ -57,6 +57,7 @@ BFF는 서버를 한 번 부르고 값을 옮기기만 하므로 부하가 작�
 
 ## Changelog
 
+- 관련 문서: `BFF-REQ-019`~`021` · `SRV-REQ-023`
 - 구현: `app-plan.service.ts` · `plan.controller.ts` · 실측은 루트 `WEB-perf-req-close-slice.md`
 - **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
 - **2026-11-19**: FR 대조 정리(`WEB-perf-req-close-slice.md`) — 김프 병렬 FR 대체 · plan 다섯 경로 `no-store` · p95 · 얹는 지연 · 응답 크기 실측 · 카운터는 `OPS-001` FR-9 로 범위 이동. to-do → done

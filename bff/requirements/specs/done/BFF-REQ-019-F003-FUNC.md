@@ -71,6 +71,7 @@ BFF는 서버가 계산한 값을 화면 모양으로 옮기기만 한다. 배�
 
 ## Changelog
 
+- 관련 문서: `BFF-REQ-006` · `SRV-REQ-021` · `BFF-REQ-020`~`022`
 - 구현: `services/app-plan.service.ts` · `services/plan.viewmodel.ts` · `app-home.service.ts`
   - 시험 `plan.viewmodel.test.ts` · `plan-contract.test.ts` · `plan.controller.test.ts`
   - 이전: 자산에 `us_stock` · `excluded[]`, 김프 병렬 호출, `trackRecordId`, `status: 'unavailable'` 응답, Puell 보조 지표, LLM 문장 `narrative`

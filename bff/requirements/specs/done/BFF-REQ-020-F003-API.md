@@ -107,6 +107,7 @@ GET /api/app/plan/monthly-summary?month=YYYY-MM
 
 ## Changelog
 
+- 관련 문서: `BFF-REQ-019` · `SRV-REQ-021` · `FE-REQ-024` · `RN-REQ-018` · `BFF-REQ-028`
 - 구현: `rest/routes/plan.routes.ts` · `controllers/plan.controller.ts` · `plan.viewmodel.ts` `CONTRACT` = `@repo/core/plan`
   - 이전: 경로 6개(`/indicators` · `/kimchi-premium` 포함), `us_stock` · `excluded[]` · `trackRecordId` · `appliedFrom`
 - **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준

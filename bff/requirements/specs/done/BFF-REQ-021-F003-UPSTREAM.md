@@ -61,6 +61,7 @@ revised: 2026-12-03
 
 ## Changelog
 
+- 관련 문서: `SRV-REQ-021` · `BFF-REQ-019`
 - 구현: `services/app-plan.service.ts`(`PLAN_READ_TIMEOUT_MS`)
   - 이전: `/kimchi-premium`(1.5s) · `/indicators` · `track-record` 호출, `trackRecordId`
 - **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
