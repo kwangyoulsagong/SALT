@@ -92,7 +92,7 @@ source: pm/requirements/specs/in-progress/FEATURE-015-shell-home-onboarding.md
 
 ## Changelog
 
-- 관련 문서: `FEATURE-015` · `ADR-005` · `FE-REQ-055` · `FE-REQ-048` · `SRV-REQ-045` · `SRV-REQ-048` · `BFF-REQ-027` · `BFF-REQ-045` · `BFF-REQ-056`
+- 관련 문서: `FEATURE-015` · `ADR-005` · `FE-REQ-055` · `FE-REQ-048` · `SRV-REQ-045` · `SRV-REQ-048` · `BFF-REQ-027` · `BFF-REQ-045` · `BFF-REQ-056` · F009 FR-27(매입가 숨김)
 - 구현: `services/app-home.service.ts` · `home-card.viewmodel.ts`(`@repo/core/home` 과 `CONTRACT` 글자 대조) · `home-feed.viewmodel.ts` · `app-my-data.service.ts` · `app-privacy.service.ts` · `MY_DATA_SCOPE` · 루트 `MONEY-F1` 외 슬라이스
   - 이전: 홈이 coach · portfolio 블록을 직접 조립, `/api/app/home/*` 블록 경로, FR-6 `POST /api/app/onboarding`, FR-7 `POST /export` + `GET /export/:id`, 3스텝 온보딩(`/status`, 410)
 - **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준

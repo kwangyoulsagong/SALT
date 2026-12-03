@@ -71,7 +71,7 @@ source: salt-server/requirements/specs/to-do/SRV-REQ-046-F013-HOUSEHOLD.md
 
 ## Changelog
 
-- 관련 문서: `SRV-REQ-046` · `FEATURE-013` · `bff-architecture.md` §5 · `BFF-REQ-046` · 루트 `MONEY-S1-household-entry` ~ `S1h` 슬라이스
+- 관련 문서: `SRV-REQ-046` · `FEATURE-013` · `bff-architecture.md` §5 · `BFF-REQ-046` · 루트 `MONEY-S1-household-entry` ~ `S1h` 슬라이스 · 서버 FR-11(공제)은 BFF 몫이 없다
 - 구현: `services/app-household.service.ts` · `rest/routes/household.routes.ts`(경로 48) · error middleware
   - 커밋: S1a `b162ac6f` · S1b `c3b799fd` · S1c `53d91b5c` · S1d `22b71577` · S1e `0ce2a356` · S1f `d6085b85` · S1g `05c5d19c` · S1h `c7843c5a`
   - 앱의 오프라인 입력 대기열은 앱 폐기(`ADR-012`)로 없다

@@ -111,7 +111,7 @@ GET /api/app/ai-coach/check?symbol&side=buy|sell
 
 ## Changelog
 
-- 관련 문서: `FEATURE-017` · `ADR-010` · `SRV-REQ-053` · `FE-REQ-063` · `FE-REQ-064` · `BFF-REQ-023` · `BFF-REQ-024` FR-31 · `BFF-REQ-039` · `BFF-REQ-040` · `BFF-REQ-051` · `BFF-REQ-057` · `FC-REQ-028` · `SRV-REQ-040` · 루트 `F017-v4-one-panel-global-plan.md`
+- 관련 문서: `FEATURE-017` · `ADR-010` · `SRV-REQ-053` · `FE-REQ-063` · `FE-REQ-064` · `BFF-REQ-023` · `BFF-REQ-024` FR-31 · `BFF-REQ-039` · `BFF-REQ-040` · `BFF-REQ-051` · `BFF-REQ-057` · `FC-REQ-028` · `SRV-REQ-040` · 루트 `F017-v4-one-panel-global-plan.md` · `SRV-REQ-053` FR-9 · FR-13 · FR-15
 - 구현: `coach-panel.viewmodel.ts` · `explanation.viewmodel.ts` · `news-tag.viewmodel.ts` · `why-moved.viewmodel.ts` · `RETIRED_PATHS`
   - 커밋: FR-0 `8baf8109` · `001aac19` · `f73bbc9f`, FR-1 `f843104e` · `7796338b`, FR-3 `aa3c1393`, FR-4 `33d1c061` · `d2237fb3`, FR-5 `55fba89c` · `95f9a35e`
   - 이전: 모드가 `renderable` 판별 union, 즉석 해설 `POST /explain` · `/explain/stream`, `GET /ai-coach/explanation` · `/scenario`, 주간 변동 범위 `/coach/forecast`, 물어보기 SSE(뺌)
