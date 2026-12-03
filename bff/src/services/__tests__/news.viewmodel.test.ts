@@ -68,3 +68,44 @@ describe("toNewsPreviewViewModels", () => {
     assert.deepEqual(toNewsPreviewViewModels([]), []);
   });
 });
+
+import { BOOKMARK_MAX_LIMIT, toBookmarkPaging, toNewsBookmarksVM } from "../news.viewmodel";
+
+/** 북마크 목록(`BFF-REQ-148`) — 쪽 번호 · 크기 경계와 응답 모양 */
+describe("toBookmarkPaging", () => {
+  const cases: Array<[unknown, unknown, { page: number; limit: number }]> = [
+    [undefined, undefined, { page: 1, limit: 20 }],
+    ["2", "10", { page: 2, limit: 10 }],
+    ["0", "0", { page: 1, limit: 20 }],
+    ["-1", "-5", { page: 1, limit: 20 }],
+    ["1.5", "abc", { page: 1, limit: 20 }],
+    ["3", "51", { page: 3, limit: BOOKMARK_MAX_LIMIT }],
+    ["1", "50", { page: 1, limit: 50 }],
+  ];
+  for (const [page, limit, want] of cases) {
+    it(`page=${String(page)} limit=${String(limit)}`, () => assert.deepEqual(toBookmarkPaging(page, limit), want));
+  }
+});
+
+describe("toNewsBookmarksVM", () => {
+  it("항목은 미리보기 모양 — 전문 없음 · 태그 null · 쪽 정보는 보낸 값", () => {
+    const vm = toNewsBookmarksVM(
+      { bookmarks: [article({ content: "전문" } as Partial<ServerNewsArticle>)], pagination: { page: 9, limit: 99, total: 41 } },
+      { page: 2, limit: 20 },
+    );
+    assert.equal(vm.items.length, 1);
+    assert.equal("content" in vm.items[0]!, false);
+    assert.equal(vm.items[0]!.tag, null);
+    assert.deepEqual(vm.pagination, { page: 2, limit: 20, total: 41, totalPages: 3 });
+  });
+
+  it("목록이 없거나 틀린 모양이면 빈 목록 · 총수 0 (모르는 총수는 받은 수로 센다)", () => {
+    assert.deepEqual(toNewsBookmarksVM(undefined, { page: 1, limit: 20 }), {
+      items: [],
+      pagination: { page: 1, limit: 20, total: 0, totalPages: 0 },
+    });
+    const vm = toNewsBookmarksVM({ bookmarks: [null, { title: "id 없음" }, article()] }, { page: 2, limit: 20 });
+    assert.equal(vm.items.length, 1);
+    assert.equal(vm.pagination.total, 21);
+  });
+});

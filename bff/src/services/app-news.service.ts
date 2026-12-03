@@ -1,6 +1,8 @@
 import { backendApi } from "./backend-api.service";
 import {
+  toNewsBookmarksVM,
   toNewsPreviewViewModels,
+  type NewsBookmarksVM,
   type NewsPreviewVM,
   type ServerNewsArticle,
 } from "./news.viewmodel";
@@ -33,6 +35,28 @@ class AppNewsService {
       response.data?.data?.articles ?? [];
 
     return { items: toNewsPreviewViewModels(articles) };
+  }
+
+  /**
+   * 북마크(`BFF-REQ-148`) — 서버 `/news/bookmark*` 그대로, 로그인 토큰으로. 저장 · 해제는 실패해도 다시 시도하지 않는다
+   * (사용자가 다시 누른다). 서버 4xx(401 · 404)는 error middleware 가 status · code 를 그대로 옮긴다.
+   * 이미 저장한 기사를 다시 저장하면 서버가 성공으로 답한다 — 화면은 같은 204 를 받는다
+   */
+  async addBookmark(token: string, newsId: string): Promise<void> {
+    await backendApi.proxyAuthRequest("POST", "/news/bookmark", token, { newsId });
+  }
+
+  async removeBookmark(token: string, newsId: string): Promise<void> {
+    await backendApi.proxyAuthRequest("DELETE", `/news/bookmark/${encodeURIComponent(newsId)}`, token);
+  }
+
+  async listBookmarks(token: string, paging: { page: number; limit: number }): Promise<NewsBookmarksVM> {
+    const response = await backendApi.proxyAuthRequest(
+      "GET",
+      `/news/bookmarks?page=${paging.page}&limit=${paging.limit}`,
+      token,
+    );
+    return toNewsBookmarksVM(response.data?.data, paging);
   }
 }
 

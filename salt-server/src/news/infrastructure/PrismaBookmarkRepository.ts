@@ -2,16 +2,10 @@ import prisma from "../../shared/infrastructure/prisma";
 import type { ArticleSummary, BookmarkRepository } from "../domain";
 
 export class PrismaBookmarkRepository implements BookmarkRepository {
-  async exists(userId: string, newsId: string): Promise<boolean> {
-    const found = await prisma.newsBookmark.findUnique({
-      where: { userId_newsId: { userId, newsId } },
-      select: { id: true },
-    });
-    return found !== null;
-  }
-
-  async add(userId: string, newsId: string): Promise<void> {
-    await prisma.newsBookmark.create({ data: { userId, newsId } });
+  /** ON CONFLICT DO NOTHING — 넣은 행 수로 새로 담았는지 안다(`prisma-database.md` 경합 규칙) */
+  async add(userId: string, newsId: string): Promise<boolean> {
+    const { count } = await prisma.newsBookmark.createMany({ data: [{ userId, newsId }], skipDuplicates: true });
+    return count > 0;
   }
 
   /**

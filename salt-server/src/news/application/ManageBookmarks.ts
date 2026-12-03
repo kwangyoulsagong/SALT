@@ -10,6 +10,9 @@ import {
  *
  * 이미 있으면 **던지지 않는다** — 같은 기사를 두 번 담는 것은 실패가 아니라
  * 아무 일도 일어나지 않는 것이다. 원문의 응답 문구를 그대로 둔다.
+ *
+ * 있는지 먼저 묻지 않는다 — 묻고 넣는 사이에 같은 요청이 끼면 유니크 위반 500 이었다(동시 저장, 2026-12-03 `BFF-REQ-148`).
+ * 넣기가 "새로 넣었나"를 돌려준다
  */
 export class BookmarkArticle {
   constructor(
@@ -20,12 +23,8 @@ export class BookmarkArticle {
   async execute(userId: string, newsId: string) {
     if (!(await this.articles.exists(newsId))) throw new ArticleNotFoundError();
 
-    if (await this.bookmarks.exists(userId, newsId)) {
-      return { message: "Already bookmarked" };
-    }
-
-    await this.bookmarks.add(userId, newsId);
-    return { message: "Bookmark added successfully" };
+    const added = await this.bookmarks.add(userId, newsId);
+    return { message: added ? "Bookmark added successfully" : "Already bookmarked" };
   }
 }
 
