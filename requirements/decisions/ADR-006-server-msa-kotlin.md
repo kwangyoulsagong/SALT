@@ -47,7 +47,7 @@ JUnit 5 · Kotest · Testcontainers · Micrometer + OpenTelemetry · Docker Comp
 | 안 | 왜 아닌가 |
 |---|---|
 | 한 번에 다시 쓰기(빅뱅) | 되돌릴 지점이 없다. 투자 기능이 이전 기간 동안 멈춘다 |
-| Express 유지 + 서비스만 분리 | 사용자 결정으로 Kotlin. 금액 · 원장 도메인에서 컴파일러가 모듈 의존을 막는 이득 |
+| Express 유지 + 서비스만 분리 | Kotlin 으로 결정. 금액 · 원장 도메인에서 컴파일러가 모듈 의존을 막는 이득 |
 | 서비스마다 처음부터 프로세스 분리 | 1인 · 맥 한 대에서 운영 비용이 코드보다 크다 |
 | BFF 도 Kotlin / Spring Cloud Gateway | 뷰모델 조립 위치 문제가 다시 열린다. 프론트 TS 타입 공유를 잃는다 (Open Question 으로 남김) |
 

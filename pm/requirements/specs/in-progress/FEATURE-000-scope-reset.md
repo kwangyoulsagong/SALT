@@ -131,7 +131,7 @@
 
 | 대상 | 근거 |
 |---|---|
-| 홈 목표 진행 카드 · `AnalysisGraph` 카테고리 막대 · `TipsApp` 금융 팁 · 프로필 헤더 | 사용자 명시: "이뻐서 냅두고 싶어, 의미도 있고" |
+| 홈 목표 진행 카드 · `AnalysisGraph` 카테고리 막대 · `TipsApp` 금융 팁 · 프로필 헤더 | 보기 좋고 의미가 있는 화면 |
 | 실시간 테이블 5컬럼(현재가·변동률·최고가·최저가·거래대금) · 정렬 5 / 순서 2 / 기간 7 필터 · 별 아이콘 · 로고 · **변동률 blink 2초** · `limit=100` | 완성도가 가장 높은 화면 |
 | `PreviewChart` 5분봉 + 실시간 캔들 수신 | 동작 확인됨 |
 | 심리 온도계 · 스마트 머니 원형 게이지 (프리뷰 UI) | 시각·정보 모두 유효. 적중률 한 줄은 F004 가 덧붙인다(개정 2026-09-21) |
@@ -401,7 +401,7 @@ flowchart TB
 | 2026-09-08 | **전면 개정 — "제거"에서 "편집"으로.** 결정에 따라 판정 축을 유지/수리/추가/빼기/보류 5개로 재정의. 실제 삭제는 화면 밖 죽은 코드 5건으로 한정, 화면 없는 백엔드는 보류(동면). 홈 시각 구성과 투자 페이지 레이아웃을 변경 금지 목록(E절)으로 명시. 신규 기능은 홈 상단 2줄 + `/investments` 탭 4개로 편입 |
 | 2026-09-18 | **관심 종목 탭 + 수리 9건 구현**(PR #41). C절 FR-20~27·29 를 `Done` 으로. 근거: `requirements/reports/checklists/F000-watchlist-tab.md` |
 | 2026-09-18 | **초대 코드 · 온보딩 3스텝 구현.** FR-28 을 `Done` 으로 — 서버 `auth`·`onboarding` 컨텍스트 신설, BFF 온보딩 3계약, 프론트 온보딩 화면. `POST /api/auth/register` · `PATCH /api/users/password` · `DELETE /api/users/account` 가 404 다. 근거: `requirements/reports/checklists/F000-invite-onboarding.md`. **온보딩 2·3 단계는 판정만 하고 화면은 F001·F003 이 만든다** |
-| 2026-09-21 | **실시간 시세 신뢰성 슬라이스.** 사용자 결정으로 동면 410·알림 2종보다 먼저 했다. 기능 요구사항 번호를 새로 닫지는 않는다 — FR-21(WebSocket 기준 시각)이 **멈춘 시세에도 기준 시각을 보여주던 것**을 고쳤고, 투자 화면 시세가 조용히 멈추는 경로 넷(BFF)과 기동 시 거래소 429(서버)를 닫았다. 변경 금지 목록(E절) 항목은 건드리지 않았다. 근거: `requirements/reports/checklists/F000-realtime-reliability.md` |
+| 2026-09-21 | **실시간 시세 신뢰성 슬라이스.** 동면 410·알림 2종보다 먼저 했다. 기능 요구사항 번호를 새로 닫지는 않는다 — FR-21(WebSocket 기준 시각)이 **멈춘 시세에도 기준 시각을 보여주던 것**을 고쳤고, 투자 화면 시세가 조용히 멈추는 경로 넷(BFF)과 기동 시 거래소 429(서버)를 닫았다. 변경 금지 목록(E절) 항목은 건드리지 않았다. 근거: `requirements/reports/checklists/F000-realtime-reliability.md` |
 | 2026-09-21 | **시세 표 필터 · 기간 변동률 · 레이아웃.** 변경 금지 목록(E절)의 "정렬 5 / 순서 2 / 기간 7"이 **동작하지 않고 있었다** — 기간 7개가 같은 목록, 오름차순이 내림차순과 같았다. 목록 · 컬럼 · 색은 그대로 두고 동작만 살렸다. 1280px 가로 스크롤 · 프리뷰 넘침도 닫았다. 근거: `requirements/reports/checklists/F000-market-table.md` |
 | 2026-09-21 | **스토리보드 갭 감사 반영 + ADR-002.** D절 FR-30 · 31 · 36 을 **대체됨**(D6 · D7 · F006 3탭), FR-32 · 33 을 **F004 로 이관**, FR-34 · 35 를 **열린 질문 Q2** 로. FR-11 알림 2종 → 1종. 신규 D-2절 FR-40~46: 종목 검색 · 추적 자산 10(D8) · 뉴스 감정 배지 · 종목 연결(B11) · 북마크(D5, 목록 위치는 이 문서 기본안) · 목표 수량(B5) · 투자 화면 UX 상태(B22) · 신호 컬럼 없음(D4). UX 상태 "최대 5개" → 10개. Open Questions 절 신설. 근거: `pm/requirements/reports/feature-audits/2026-09-21-storyboard-gap.md` · `requirements/decisions/ADR-002-drop-ledger-invoice-tax.md` |
 | 2026-09-22 | **BFF 부채 정리 슬라이스.** FR-14 를 BFF 쪽에서 구현 — `/api/app/feed` · `/api/missions*` · `/api/users/points/*` · `/api/users/achievements` · `/api/dashboard*` · `/api/users/dashboard`(미션 · 포인트 요약, 스펙 목록 밖) 가 `410 ENDPOINT_DORMANT`(프론트 호출 0건). 같은 PR 에서 BFF 가 서버 4xx 를 500 으로 뭉개던 5경로를 고쳐 **토큰 만료가 401 로 보인다.** 서버 동면(`SRV-REQ-009` FR-7·8)은 남음. 근거: `requirements/reports/checklists/F000-bff-cleanup.md` |
