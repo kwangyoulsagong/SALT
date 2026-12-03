@@ -3,36 +3,50 @@ id: BFF-REQ-042
 feature: F009
 area: bff
 kind: API
-title: "F009 FR-33 — 성적 4요소 claim 중계(7개 뷰모델)"
+title: "투자 > 성적 표시 > 기간 · 표본 API 정의 · 연동"
 priority: high
 created: 2026-10-07
+revised: 2026-12-03
 source: pm/requirements/specs/in-progress/FEATURE-009-behavior-risk-coach.md FR-33 · salt-server/requirements/specs/done/SRV-REQ-039-F009-PERFORMANCE-CLAIM.md
 ---
 
 ## Summary
 
-서버가 성적 자리마다 싣는 `claim`(기간 · 표본 · 기준 · 빗나간 수, `SRV-REQ-039`)을 화면 계약으로 옮긴다. **모양 검사만** — 깨진 칸은
-지어내지 않고 `not_recorded`, `claim` 이 없으면(옛 서버) `null`. 칸이 조용히 사라지면 같은 숫자가 더 좋아 보인다.
+성적 숫자 옆에 붙는 기간, 표본, 기준, 빗나간 수(`claim`)를 화면에 전달하는 방법을 정의한다.
 
-## FR
+BFF는 모양만 확인한다. 값을 지어내거나 계산하지 않는다.
 
-| FR | 내용 | 상태 |
-|---|---|---|
-| FR-1 | `services/performance-claim.viewmodel.ts` `toPerformanceClaim` — 순수 함수 · import 없음. 날짜 `YYYY-MM-DD` · 모르는 기준 코드 · 모르는 이유 · `count > outOf` · 음수/소수 표본을 거른다 | 완료(`ef380b8`) |
-| FR-2 | 7개 뷰모델에 `claim`: 종목 코치(판단 `trackRecord` · 게이지 줄 + `baselinePositiveRate`) · 코치 리포트 추천 · 판정 성적표 그룹 · 변동 범위 · 주요 사건 · 쏠림(사건 `toHorizon` 공유) · 목표 비중 | 완료 |
-| FR-3 | 종목 코치는 서버 `trackRecord` · 게이지 줄을 **통째로** 넘기고 있어 검사 안 된 claim 이 이미 흘렀다 — 정규화해 옮긴다 | 완료 |
-| FR-4 | 목표 비중: BFF 가 라이브를 백테스트로 내렸으면(`liveComplete` 실패) 서버 claim 은 다른 기록을 말한다 → `null`. 숫자와 다른 기록의 기간을 붙이지 않는다 | 완료 |
+## API Specs
 
-## 계약
+### claim이 붙는 곳 (FR-2)
 
-- 프론트 응답 **필드 추가만** — `@repo/core` `PerformanceClaim` 사본(`FE-REQ-045`) 같은 브랜치
-- 순수 뷰모델끼리 import 1개(`performance-claim`) 를 허용한다 — "import 없음" 조건의 이유(부작용 모듈)는 그대로
+| 화면 | 위치 |
+|---|---|
+| 종목 코치 | 판단의 과거 성적, 게이지 줄(`baselinePositiveRate` 포함) |
+| 코치 리포트 | 추천 |
+| 판정 성적표 | 묶음 |
+| 주요 사건, 쏠림 | 반응 기간 |
+| 목표 비중 | 과거 성적 |
 
-## 하지 않는 것
+- 새 API는 없고 응답에 필드만 더해진다.
 
-- 빈 칸 채우기 · 기간 계산 · 빗나간 수 세기 — 서버 값만
-- 성적표 요약 칸(투자 화면 띠)용 합계 claim — 서버가 합계를 주지 않는다
+## API Integration
+
+### 1. 응답 → 화면 매핑 (FR-1 · FR-3 · FR-4)
+
+| 상황 | 결과 |
+|---|---|
+| 날짜 형식이 틀림, 모르는 기준이나 이유, `count > outOf`, 음수나 소수 표본 | 그 값을 `not_recorded` |
+| `claim`이 없는 옛 서버 | `null` |
+| 운영 기록을 BFF가 과거 검산으로 낮춤 | `claim: null`. 숫자와 다른 기록의 기간을 붙이지 않는다 |
+
+- 서버 값을 그대로 넘기던 곳도 같은 확인을 거친다.
+- 성적표 요약의 합계 `claim`은 서버가 주지 않아 만들지 않는다.
 
 ## Changelog
 
-- 2026-10-07: 초판 · FR-1~4 완료(`ef380b8`)
+- 관련 문서: `SRV-REQ-039` · `FE-REQ-045` · `FEATURE-009` FR-33
+- 구현: `services/performance-claim.viewmodel.ts` `toPerformanceClaim` · `@repo/core` `PerformanceClaim`
+  - 구현 당시 7개 뷰모델에는 변동 범위(`/coach/forecast`)가 있었고 2026-11-12 삭제
+- **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
+- **2026-10-07**: 초판 · FR-1~4 완료(`ef380b8`)
