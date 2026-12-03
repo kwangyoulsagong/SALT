@@ -22,7 +22,7 @@ created: 2026-12-03
 ### POST /api/app/news/:id/bookmark
 
 - 기사를 저장한다. 서버 `POST /api/news/bookmark` `{ newsId }`를 부른다.
-- 이미 저장한 기사를 다시 저장해도 성공이다.
+- 이미 저장한 기사를 다시 저장해도 성공이다. 같은 기사를 동시에 여러 번 저장해도 모두 성공이고 저장은 하나만 남는다.
 - 성공 `204`, 본문 없음
 
 ### DELETE /api/app/news/:id/bookmark
@@ -85,6 +85,8 @@ created: 2026-12-03
 
 ## Changelog
 
+- **2026-12-03**: 같은 기사를 동시에 저장하면 서버가 일부 요청에 `500`을 내던 것을 고쳤다. 서버가 있는지 먼저 묻지 않고, 이미 있으면 아무것도 하지 않는 한 문장으로 넣는다. 같은 모양인 관심 종목 추가는 `SRV-REQ-249`
+- 구현: 서버 `salt-server/src/news/domain/ports.ts` · `salt-server/src/news/application/ManageBookmarks.ts` · `salt-server/src/news/infrastructure/PrismaBookmarkRepository.ts`, 테스트 `salt-server/src/news/application/__tests__/news.test.ts`
 - **2026-12-03**: 구현 · done. 목록 크기 상한 50, 기사 id 모양 검사(400), 목록 응답 예시를 더했다. 검증 `bff/requirements/reports/checklists/BFF-REQ-148.md`
 - 구현: BFF `bff/src/rest/routes/news.routes.ts` · `bff/src/rest/controllers/news.controller.ts` · `bff/src/services/app-news.service.ts` · `bff/src/services/news.viewmodel.ts`, 테스트 `bff/src/rest/controllers/__tests__/news-bookmark.controller.test.ts` · `bff/src/services/__tests__/news.viewmodel.test.ts`
 - **2026-12-03**: 새로 씀. 스펙 재작성 중 코드와 대조해 확인한 빈 곳
