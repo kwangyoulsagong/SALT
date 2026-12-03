@@ -229,7 +229,7 @@ const TimingRows = <K extends string>({
               bucket.count,
               bucket.winRate !== null ? formatRatio(bucket.winRate) : M.timing.missing,
               bucket.avgReturn !== null ? formatSignedRate(bucket.avgReturn) : M.timing.missing,
-              bucket.netPnlKrw !== null ? formatSignedKrw(bucket.netPnlKrw) : M.timing.missing,
+              bucket.netPnlKrw !== null ? formatSignedKrw(bucket.netPnlKrw) : null,
             )}
           </span>
           {bucket.status === "insufficient_sample" && (
