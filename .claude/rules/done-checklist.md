@@ -10,7 +10,7 @@
 
 | 되풀이된 것 | 막는 것 | 언제 |
 |---|---|---|
-| 주인 REQ 의 스펙 Changelog · 체크리스트 · 회고 누락(10번 지적) | `node scripts/check-done.mjs` 1번 | done 전 |
+| 주인 REQ 의 스펙 Changelog · 체크리스트 · 회고 누락(10번 지적) — 여러 REQ 파일을 기계적으로 고쳤으면 맡은 스펙 Changelog `구현:` 줄에 경로를 적는다 | `node scripts/check-done.mjs` 1번 | done 전 |
 | done 으로 옮긴 REQ 의 체크리스트 · 회고 없음 | 같은 스크립트 2번 | done 전 |
 | 루트 슬라이스 3종 · 마스터 인덱스 누락 | 같은 스크립트 3 · 4번 | done 전 |
 | `.claude/rules/**` 200줄 초과 | 같은 스크립트 5번 | done 전 |
