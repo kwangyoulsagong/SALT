@@ -3,59 +3,54 @@ id: BFF-REQ-036
 feature: F000
 area: bff
 kind: CHORE
-title: "BFF 부채 정리 — 4xx 보존 일원화 · 동면 경로 410 · Upbit 지연 연결 · 규칙 4곳"
+title: "공통 > BFF 정리 > 오류 · 동면 경로 기능 정의"
 priority: medium
-labels: [bff, error-handling, dormant, rules, tech-debt]
+labels: [기능 정의, bff, error-handling, dormant]
 created: 2026-09-22
+revised: 2026-12-03
 ---
 
 ## Summary
 
-BFF 회고 · 규칙 점검에서 모인 부채를 닫는다. 새 엔드포인트 · 새 뷰모델은 없다.
+서버 오류를 화면에 옮기는 방식, 닫아 둔 API, 거래소 연결 시점을 정의한다.
 
-1. **서버 4xx 보존을 error middleware 한 곳으로** — 컨트롤러 8곳이 제각각 잡거나 500 으로 뭉갰다
-2. **동면 경로 410** — `BFF-REQ-007` A절 · `BFF-REQ-008` FR-11 을 여기서 구현한다(본문은 그 두 REQ)
-3. **규칙 문서가 코드와 반대로 말하는 곳 4개**를 맞춘다
-4. **Upbit 소켓을 import 가 아니라 첫 구독 때 연다**
+새 API는 없고 성공 응답의 모양도 바뀌지 않는다.
 
-## 왜 — 관찰된 문제
+## Feature Description
 
-| # | 문제 | 근거 |
-|---|---|---|
-| 1 | proxy · market · watchlist 가 `error.response` 를 각자 잡았고 옮기는 필드가 달랐다 — watchlist 는 `code` 를 잃었다 | 코드 대조 |
-| 2 | alerts · home · portfolio · market(목록 · 종목)이 catch 에서 전부 500. **토큰 만료 401 이 "서버 오류"가 된다** | 실측 — 가짜 토큰 before 500 |
-| 3 | `/api/missions*` 등이 규칙(§7 "410")과 달리 살아 있는 proxy 였다 | `BFF-REQ-007` 회고 |
-| 4 | `proxyRequest` 에 "LLM 30s" 타임아웃 — 호출처(뉴스 · 초대)에 LLM 이 없다 | 코드 대조 |
-| 5 | `performance-bff.md` §6 "화면이 보는 종목만"이 `bff-architecture.md` §8 "limit=100 변경 금지"와 반대로 읽혔다 | 규칙 대조 |
-| 6 | `websocket-worker.md` "diff 구독" — Upbit 는 같은 연결의 새 요청이 이전 구독을 **대체**한다 | 2026-09-21 실측 |
-| 7 | `upbit-ws.service` 가 생성자에서 연결 — 캐시만 읽는 REST 도 거래소 소켓을 열고, `app.ts` 를 import 하는 테스트가 끝나지 않는다 | 이 REQ 작업 중 발견 |
+### 서버 오류 (FR-1 · FR-2 · FR-3)
 
-## Requirements
-
-| ID | 요구사항 | 우선순위 |
-|---|---|---|
-| FR-1 | 서버 4xx 는 error middleware 가 보존한다 — status · `code` · `message` · `errors` · `Retry-After`. 서버 4xx 본문 키가 이 넷이라 proxy 가 본문을 통째로 넘기던 것과 같다 | Must |
-| FR-2 | 컨트롤러는 `next(error)` 만 한다. `error.response` 를 직접 잡거나 500 을 직접 쓰지 않는다(동면 `feed` 제외) | Must |
-| FR-3 | `proxyRequest` 는 기본 타임아웃(10s) | Must |
-| FR-4 | 동면 경로 — `BFF-REQ-007` FR-1~5 그대로 + `/api/users/dashboard`(`DORMANT_PATHS` 상수 · 마운트 지점당 1회 로그 · `410 { code: 'ENDPOINT_DORMANT', revivable: true }` · feed 파일은 남김) | Must |
-| FR-6 | Upbit 소켓은 첫 `subscribe` 때 연다. `close()` 뒤에는 재연결하지 않는다 | Must |
-| FR-5 | 규칙 4곳 — `backend-integration.md`(보존 위치) · `websocket-worker.md`(전체 집합 전송) · `performance-bff.md` §6(상위/하위 두 층) · `bff-architecture.md` §7(목록 위치 · 기한) | Must |
-
-## Non-functional
-
-- 2xx 응답 모양 변화 0
-- 4xx 응답은 **status 가 맞아지는 것 외에** 본문 키 변화 없음(`success` · `code` · `message` · `errors`)
-- 5xx 는 기존대로 500(502/504 구분은 보류 항목)
-
-## 범위 밖
-
-| 항목 | 사유 |
+| 상황 | 결과 |
 |---|---|
-| 5xx → 502/504 구분 | 어느 status 로 줄지 별도 판단(보류 목록) |
-| `app-home.service` 동면 소스 제거 | `BFF-REQ-007` B절 — F006 홈 블록과 순서 조율 |
-| `getMarketSymbol` 컨트롤러 직접 호출 · `Promise.all` | `rest-contract.md` 위반이지만 소비처 확인 필요 |
-| WS 가격 throttle | `performance-bff.md` §6 규칙 · 미구현 |
+| 서버가 4xx로 거절 | 상태, `code`, `message`, `errors`, `Retry-After`를 그대로 돌려준다 |
+| 서버 5xx | 500 |
+| 뉴스·초대 대신 부르기(proxy) | 기본 10초까지 기다린다 |
+
+- 오류 변환은 공통 오류 처리 한 곳에서만 한다.
+
+### 닫아 둔 API (FR-4)
+
+| 경로 | 응답 |
+|---|---|
+| `/api/app/feed` · `/api/missions` · `/api/users/points` · `/api/users/achievements` · `/api/dashboard` · `/api/users/dashboard` | 410 `ENDPOINT_DORMANT`, `revivable: true` |
+
+- 호출 기록은 경로마다 한 번만 남긴다.
+- 다시 열 수 있게 코드는 남겨 둔다.
+- 새 API로 바뀐 경로는 따로 410 `ENDPOINT_RETIRED`와 대체 경로(`replacement`)를 준다.
+
+### 거래소 연결 (FR-6)
+
+- 업비트 연결은 첫 구독 때 연다. 닫은 뒤에는 다시 붙지 않는다.
+
+### 규칙 문서 (FR-5)
+
+- 오류 보존 위치, 구독 방식, 동면 경로를 코드와 같게 적는다.
 
 ## Changelog
 
-- 2026-09-22 신설 · 구현. 같은 날 FR-6(Upbit 지연 연결) 추가 — 범위 밖으로 적었다가 REST 동작 변화 0 을 확인하고 들였다
+- 관련 문서: `BFF-REQ-007` A절 · `BFF-REQ-008` FR-11
+- 구현: `rest/middleware/gone.middleware.ts`(`DORMANT_PATHS` · `RETIRED_PATHS`) · `utils/error.util.ts` · `services/upbit-ws.service.ts` · `backend-integration.md` · `websocket-worker.md` · `performance-bff.md` · `bff-architecture.md`
+  - 이전: 컨트롤러 8곳이 `error.response` 를 각자 처리, 토큰 만료 401 이 500, proxy 타임아웃 30s, Upbit 소켓을 생성자에서 연결
+  - 남긴 것: 5xx 의 502/504 구분, `app-home.service` 동면 소스(`BFF-REQ-007` B절), `getMarketSymbol` 직접 호출, WebSocket 가격 속도 제한
+- **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
+- **2026-09-22**: 신설 · 구현. 같은 날 FR-6(Upbit 지연 연결) 추가 — 범위 밖으로 적었다가 REST 동작 변화 0 을 확인하고 들였다
