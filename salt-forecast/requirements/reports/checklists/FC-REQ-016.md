@@ -24,7 +24,7 @@
 - `ruff check` · `ruff format --check` · `pyright` 0 · `lint-imports` 3 kept
 - `pytest` 전체 통과(스키마 계약 포함, `FORECAST_DATABASE_URL` 지정) · `tests/leakage` 22 passed
 
-## 추가 확인 (2026-10-06, 사용자 "다 확인")
+## 추가 확인 (2026-10-06)
 
 - launchd 와 같은 빈 환경(`env -i`, plist PATH)에서 `uv run --frozen --group nlp` 로 두 모델 로드 · sha256 대조 · 분류 통과(HF 캐시 `~/.cache/huggingface`). `kickstart` 는 0.75시간 게이트로 건너뜀 — 게이트 동작 확인
 - 라이선스: ProsusAI/finBERT 저장소 Apache-2.0 · 미세조정 Financial PhraseBank 비상업 · snunlp KR-FinBert 표기 없음 → `security-sources.md` 갱신

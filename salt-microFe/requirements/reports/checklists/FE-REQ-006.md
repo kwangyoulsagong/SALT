@@ -1,6 +1,6 @@
 ---
 id: FE-REQ-006
-spec: ../../specs/done/FE-REQ-006.md
+spec: ../../specs/done/FE-REQ-006-order-input-component-ui.md
 title: "@repo/ui 2차 확장(주문·대화·오버레이·이동식 격자) 체크리스트"
 validated: 2026-09-09
 ---

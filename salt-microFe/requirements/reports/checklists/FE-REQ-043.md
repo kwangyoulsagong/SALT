@@ -1,6 +1,6 @@
 # FE-REQ-043 체크리스트 — 좁은 화면 안내 (2026-09-30)
 
-- REQ: `salt-microFe/requirements/specs/done/FE-REQ-043-NARROW-SCREEN-NOTICE.md`
+- REQ: `salt-microFe/requirements/specs/done/FE-REQ-043-narrow-screen-notice-ui.md`
 - 커밋: `f2ae96c`(안내) · `c09ee6c`(카드 눌림 · main) · `60136f9`(앱 기본 버튼) · `206e219`(main 을 AppShell 하나로)
 
 | FR | 위치 | 결과 |

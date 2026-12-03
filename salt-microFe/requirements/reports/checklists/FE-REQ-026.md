@@ -1,6 +1,6 @@
 # FE-REQ-026 (F004 UI) — 검증 체크리스트
 
-- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-026-F004-UI.md`
+- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-026-coach-preview-panel-ui.md`
 - 브랜치: `feat/f004-fe-coach-panel` (base `main` `157c624`) · 검증일: 2026-09-22
 - 브랜치: `feat/f004-fe-detail-page` (base `main` `3648186`) · 검증일: 2026-09-22 — §5
 - 상태: **부분 완료** — K절(우측 AI 코치 패널) · **L절(상세 분석 페이지 · 해설)**. 주문 전 체크 · 리포트(M) · 추천 카드(A~J 의 카드 본체) 미착수

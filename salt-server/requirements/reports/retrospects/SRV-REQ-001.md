@@ -1,6 +1,6 @@
 ---
 id: SRV-REQ-001
-spec: ../../specs/done/SRV-REQ-001.md
+spec: ../../specs/done/SRV-REQ-001-coach-judgment-generation-api.md
 checklist: ../checklists/SRV-REQ-001.md
 title: Investment Coach Server > AI Coach 점수 기반 판단 회고
 completed: 2026-05-25

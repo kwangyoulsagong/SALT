@@ -1,6 +1,6 @@
 ---
 id: SRV-REQ-025
-spec: ../../specs/in-progress/SRV-REQ-025-F004-API.md
+spec: ../../specs/in-progress/SRV-REQ-025-coach-detail-api.md
 checklist: ../checklists/SRV-REQ-025.md
 title: F004 AI 코치 추천 — REST 계약 회고 (종목 경로)
 status: 부분 완료

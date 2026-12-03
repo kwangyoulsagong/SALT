@@ -18,40 +18,26 @@ pm/requirements/specs/in-progress/FEATURE-001-goal-saving.md
 
 ## 필수 섹션
 
+형식은 전 영역 공용 `requirements/SPEC-TEMPLATE.md` 를 따른다(2026-12-03 — 옛 18섹션 목록을 대체). 기능 기획서는 라벨 `기능 기획`이다.
+
 ```md
-# FEATURE-{번호}: {기능명}
+---
+id: FEATURE-{번호}
+labels: [기능 기획, …]
+---
 
-## TL;DR
-
-## 배경과 문제
-
-## 목표
-
-## 사용자 시나리오
-
-## 기능 요구사항
-
-## 비기능 요구사항
-
-## UX 상태
-
-## 정책과 제약
-
-## 화면/프론트엔드 영향
-
-## BFF/API 영향
-
-## 서버/DB/Worker 영향
-
-## 이벤트/상태 흐름
-
-## 수용 기준
-
-## 검증 계획
-
-## Open Questions
-
-## 변경 이력
+## Summary            (옛 TL;DR)
+## Background         (옛 배경과 문제)
+## 사용자 시나리오      (옛 목표 + 사용자 시나리오)
+## Feature Description (기능 요구사항 · UX 상태 표 · ### Behavior Flow = 옛 이벤트/상태 흐름)
+## 영역별 영향          (### 화면 · 프론트엔드 / ### BFF · API / ### 서버 · DB · Worker)
+## Requirements       (FR-n 번호 유지 · ### 비기능)
+## 결정
+## Acceptance Criteria (옛 수용 기준)
+## Out of Scope
+## 검증                (옛 검증 계획)
+## Notes              (옛 Open Questions)
+## Changelog          (옛 변경 이력 — 최신이 위)
 ```
 
 ## 작성 기준

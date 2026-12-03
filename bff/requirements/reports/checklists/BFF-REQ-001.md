@@ -1,6 +1,6 @@
 ---
 id: BFF-REQ-001
-spec: ../../specs/done/BFF-REQ-001.md
+spec: ../../specs/done/BFF-REQ-001-coach-preview-api.md
 title: Investment Coach BFF > AI Coach 화면 계약
 validated: 2026-05-25
 ---

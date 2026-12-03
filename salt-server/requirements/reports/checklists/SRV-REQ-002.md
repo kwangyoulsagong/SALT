@@ -1,6 +1,6 @@
 ---
 id: SRV-REQ-002
-spec: ../../specs/done/SRV-REQ-002.md
+spec: ../../specs/done/SRV-REQ-002-coach-pre-order-calc-api.md
 title: Investment Coach Server > 외부 주문 전 체크
 validated: 2026-05-25
 ---

@@ -1,6 +1,6 @@
 ---
 id: FE-REQ-001
-spec: ../../specs/done/FE-REQ-001.md
+spec: ../../specs/done/FE-REQ-001-fe-server-render-query-store.md
 checklist: ../checklists/FE-REQ-001.md
 title: 마이크로프론트엔드 SSR/계약 리팩토링 회고
 completed: 2026-05-25

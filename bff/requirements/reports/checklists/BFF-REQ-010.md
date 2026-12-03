@@ -1,6 +1,6 @@
 # BFF-REQ-010 (F000 PERF) — 검증 체크리스트
 
-- REQ: `requirements/specs/in-progress/BFF-REQ-010-F000-PERF.md`
+- REQ: `requirements/specs/in-progress/BFF-REQ-010-home-bff-latency-performance.md`
 - 브랜치: `feat/f000-invite-onboarding-slice`(#42) · `feat/f000-realtime-reliability`(#43) · `feat/f000-market-table`(#44)
 - 검증일: 2026-09-18 ~ 2026-09-21 (근거 기록) · 이 문서는 2026-09-22 머지 후 백필
 - 상태: **부분 완료** — A절(FR-1~4) · WS절(FR-10~15) 을 판정했다. 정리 효과 측정 · 홈 병렬화 · 관측성은 남았다

@@ -1,6 +1,6 @@
 # SRV-REQ-007 (서버 정리 — 삭제 · 동면) — 검증 체크리스트
 
-- REQ: `requirements/specs/in-progress/SRV-REQ-007-ARCH-CLEANUP.md`
+- REQ: `requirements/specs/in-progress/SRV-REQ-007-server-cleanup-deletion-targets.md`
 - 브랜치: `chore/adr-002-remnants` (`d344a50`) · 검증일: 2026-10-27
 - 상태: **부분 완료** — 동면 FR-10 · 12 · 13 · 14 가 닫혔다. 삭제 FR-1 · 2 · 5 · 알림 FR-11 이 남았다
 > **2026-10-29 전수 조사:** 위 상태 줄은 작성 당시 — 알림 FR-11 은 2026-10-28 닫힘(본문 표). 본문 표가 진실

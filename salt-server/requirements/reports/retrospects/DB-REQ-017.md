@@ -1,6 +1,6 @@
 ---
 id: DB-REQ-017
-spec: ../../specs/in-progress/DB-REQ-017-F004-SCHEMA.md
+spec: ../../specs/in-progress/DB-REQ-017-coach-insight-generation-schema.md
 checklist: ../checklists/DB-REQ-017.md
 title: F004 AI 코치 추천 — 스키마 회고 (종목 판단 스냅샷 · 게이지 적중률)
 status: 부분 완료

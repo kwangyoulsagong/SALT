@@ -1,6 +1,6 @@
 # FE-REQ-052 — zone = 도메인: 규칙 · 레지스트리 5 zone · lint 도메인 축 · web-tax 삭제 — 체크리스트
 
-스펙: `salt-microFe/requirements/specs/done/FE-REQ-052-ARCH-DOMAIN-ZONES.md` · 2026-11-02
+스펙: `salt-microFe/requirements/specs/done/FE-REQ-052-zone-registry-structure.md` · 2026-11-02
 브랜치: `feat/fe-req-052-domain-zones` (base `main` `fba1f42a`) · 루트 슬라이스 `requirements/specs/done/MONEY-F0-domain-zones-slice.md`
 
 ## 1. FR ↔ 구현

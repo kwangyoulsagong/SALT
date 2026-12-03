@@ -1,6 +1,6 @@
 # SRV-REQ-024 (F004 FUNC) — 검증 체크리스트
 
-- REQ: `salt-server/requirements/specs/in-progress/SRV-REQ-024-F004-FUNC.md`
+- REQ: `salt-server/requirements/specs/in-progress/SRV-REQ-024-saved-recommendation-triple-render-gate.md`
 - 브랜치: `feat/f004-symbol-judgment`(PR #48, `6f701b4`) → `feat/f004-zone-gauge`(PR #49, `ebadcf9`) · 검증일: 2026-09-21
 - 작성: 2026-09-22 (backfill — 루트 체크리스트 두 개와 `src/coach` · `src/market` 코드에서 옮겼다. 새로 돌린 검증은 없다)
 - 상태: **부분 완료** — 종목 판단 경로(A절 · B절 · C절 · D절 일부)가 닫혔다. 저장 추천 경로는 **코치 상세 읽기**(게이트 · 익절 거리 · 행동 기록, 2026-09-23 슬라이스 12)만 닫혔고 생성 · 범위 제한 · LLM · 쿨다운과 E~G절은 미착수

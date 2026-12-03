@@ -1,6 +1,6 @@
 ---
 id: BFF-REQ-005
-spec: ../../specs/done/BFF-REQ-005.md
+spec: ../../specs/done/BFF-REQ-005-signal-performance-query-api.md
 title: Investment Coach BFF > 신호 성과 화면 계약
 validated: 2026-05-25
 ---

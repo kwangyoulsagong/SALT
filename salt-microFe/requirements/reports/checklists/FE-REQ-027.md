@@ -1,6 +1,6 @@
 # FE-REQ-027 (F004 FUNC) — 검증 체크리스트
 
-- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-027-F004-FUNC.md`
+- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-027-coach-recommendation-display-rules.md`
 - 브랜치: `feat/fe-f004-coach-report` (base `main` `dbce6cf`) · 검증일: 2026-09-23 — 코치 리포트(슬라이스 15)
 - 상태: **부분** — 리포트에 걸린 FR 만. 패널 · 상세 분석 쪽 FR-80~95 는 슬라이스 4 · 6 에서 구현됐지만 이 체크리스트가 없었다(아래 §2 에 위치만 적는다)
 - 루트: `requirements/reports/checklists/F004-fe-coach-report.md`

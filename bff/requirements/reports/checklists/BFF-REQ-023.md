@@ -1,6 +1,6 @@
 # BFF-REQ-023 (F004 FUNC) — 검증 체크리스트
 
-- REQ: `bff/requirements/specs/in-progress/BFF-REQ-023-F004-FUNC.md`
+- REQ: `bff/requirements/specs/in-progress/BFF-REQ-023-coach-report-api.md`
 - 브랜치: `feat/f004-bff-judgment` (base `main` `ebadcf9`) · 검증일: 2026-09-22
 - 상태: **부분 완료** — 종목 판단 경로 · 해설 인증에 더해 **코치 리포트 · 재생성 · 생성 상태 · 익절 · 행동 기록**(2026-09-23 슬라이스 14)이 닫혔다. 성적표 그룹(FR-20~24 · 103) · 피드백(FR-50~52) · preflight(FR-101) · 카운터(FR-7)는 미착수
 - **전 영역 통합 기록**: 루트 `requirements/reports/checklists/F004-bff-symbol-judgment.md`

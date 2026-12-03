@@ -1,6 +1,6 @@
 # FE-REQ-028 (F004 API) — 검증 체크리스트
 
-- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-028-F004-API.md`
+- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-028-coach-report-api-integration.md`
 - 브랜치: `feat/f004-fe-coach-panel` · `feat/f004-fe-detail-page`(§2) · 검증일: 2026-09-22
 - 상태: **부분 완료** — 패널 조회 · 상세 조회 · 해설(FR-10~13 · FR-62 · FR-86 · FR-88)
 - **전 영역 통합 기록**: 루트 `requirements/reports/checklists/F004-fe-coach-panel.md` · `F004-fe-detail-page.md`

@@ -1,6 +1,6 @@
 ---
 id: BFF-REQ-002
-spec: ../../specs/done/BFF-REQ-002.md
+spec: ../../specs/done/BFF-REQ-002-coach-pre-order-check-api.md
 checklist: ../checklists/BFF-REQ-002.md
 title: Investment Coach BFF > 외부 주문 전 체크 화면 계약 회고
 completed: 2026-05-25

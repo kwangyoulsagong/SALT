@@ -1,6 +1,6 @@
 # SRV-REQ-025 (F004 API) — 검증 체크리스트
 
-- REQ: `salt-server/requirements/specs/in-progress/SRV-REQ-025-F004-API.md`
+- REQ: `salt-server/requirements/specs/in-progress/SRV-REQ-025-coach-detail-api.md`
 - 브랜치: `feat/f004-symbol-judgment`(PR #48, `6f701b4`) → `feat/f004-zone-gauge`(PR #49, `ebadcf9`) · 검증일: 2026-09-21
 - 작성: 2026-09-22 (backfill — 루트 체크리스트 두 개와 `src/coach` 코드에서 옮겼다. 새로 돌린 검증은 없다)
 - 상태: **부분 완료** — 종목 경로 계약(FR-40~47) · **explain · preflight**(FR-11 · 12 · 14 · 20 · 50~52, 슬라이스 10) · **성적표 그룹**(FR-15 · 53, 2026-09-23 슬라이스 11) · **코치 상세**(FR-1~9 · 16~18, 2026-09-23 슬라이스 12) · **쿨다운 · 프로필**(FR-10 · 13 · 48, 슬라이스 13)이 닫혔다. 남은 것은 FR-19(부분) · 31 · 54

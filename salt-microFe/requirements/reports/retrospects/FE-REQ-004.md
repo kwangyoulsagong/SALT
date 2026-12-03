@@ -1,6 +1,6 @@
 ---
 id: FE-REQ-004
-spec: ../../specs/done/FE-REQ-004.md
+spec: ../../specs/done/FE-REQ-004-workspace-lint-typecheck-structure.md
 checklist: ../checklists/FE-REQ-004.md
 title: "@repo/message-event-bus / @repo/mocks lint 복구 회고"
 date: 2026-09-08

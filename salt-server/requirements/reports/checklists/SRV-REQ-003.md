@@ -1,6 +1,6 @@
 ---
 id: SRV-REQ-003
-spec: ../../specs/done/SRV-REQ-003.md
+spec: ../../specs/done/SRV-REQ-003-behavior-coach-query-server-api.md
 title: Investment Coach Server > 행동 코치
 validated: 2026-05-25
 ---

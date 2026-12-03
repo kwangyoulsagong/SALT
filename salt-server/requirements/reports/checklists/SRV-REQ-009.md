@@ -1,6 +1,6 @@
 # SRV-REQ-009 (F000 API) — 검증 체크리스트
 
-- REQ: `requirements/specs/in-progress/SRV-REQ-009-F000-API.md`
+- REQ: `requirements/specs/in-progress/SRV-REQ-009-invite-signup-api.md`
 - 브랜치: `feat/f000-watchlist-tab` → `feat/f000-invite-onboarding-slice` · 검증일: 2026-09-18
 - 상태: **부분 완료** — `portfolio/summary`·`period` 에 이어 **초대 2경로·온보딩 상태·제거 3경로**가 닫혔다. 410 Gone 이 남았다
 > **2026-10-29 전수 조사:** 위 상태 줄은 작성 당시 — 410 Gone 은 2026-10-27 닫힘. 본문 표가 진실

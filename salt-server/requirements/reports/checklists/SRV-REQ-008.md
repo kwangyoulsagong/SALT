@@ -1,6 +1,6 @@
 # SRV-REQ-008 (F000 FUNC) — 검증 체크리스트
 
-- REQ: `requirements/specs/in-progress/SRV-REQ-008-F000-FUNC.md`
+- REQ: `requirements/specs/in-progress/SRV-REQ-008-invite-signup-session-function.md`
 - 브랜치: `feat/f000-watchlist-tab` → `feat/f000-invite-onboarding-slice` · 검증일: 2026-09-18
 - 상태: **부분 완료** — 관심 목록·뉴스·차트·포지션 요약에 이어 **초대 코드·인증 축소·온보딩 상태**가 닫혔다. 알림 2종·동면·`AssetType`·환율이 남았다
 > **2026-10-29 전수 조사:** 위 상태 줄은 작성 당시 — 알림 · 동면은 2026-10-27 · 28 닫힘. 본문 표가 진실

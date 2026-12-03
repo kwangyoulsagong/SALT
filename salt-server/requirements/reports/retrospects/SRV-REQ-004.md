@@ -1,6 +1,6 @@
 ---
 id: SRV-REQ-004
-spec: ../../specs/done/SRV-REQ-004.md
+spec: ../../specs/done/SRV-REQ-004-take-profit-plan-server-api.md
 checklist: ../checklists/SRV-REQ-004.md
 title: Investment Coach Server > 익절/손절 플랜 회고
 completed: 2026-05-25

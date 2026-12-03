@@ -1,6 +1,6 @@
 # FE-REQ-044 체크리스트 — 그래픽 · 모션 · 마이크로 인터랙션 (A · B · C 단계, 2026-09-30)
 
-- REQ: `salt-microFe/requirements/specs/done/FE-REQ-044-MOTION-GRAPHICS.md`
+- REQ: `salt-microFe/requirements/specs/done/FE-REQ-044-motion-defaults-ui.md`
 - 규칙: `salt-microFe/.claude/rules/motion.md`
 - 브랜치: `feat/fe-motion-system`
 

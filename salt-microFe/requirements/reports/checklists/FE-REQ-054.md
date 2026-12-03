@@ -1,6 +1,6 @@
 # FE-REQ-054 — F2 앱 내비게이션(AppNavigation) · zone 이동 완화 — 체크리스트
 
-스펙: `salt-microFe/requirements/specs/done/FE-REQ-054-F015-APP-NAVIGATION.md` · 2026-11-03
+스펙: `salt-microFe/requirements/specs/done/FE-REQ-054-app-navigation-ui.md` · 2026-11-03
 브랜치: `feat/fe-req-054-app-navigation` (base `main` `b822df43`) · 루트 슬라이스 `requirements/specs/done/MONEY-F2-app-navigation-slice.md`
 커밋: `1c4c3ee9` · `5a86dafa` · `e0bce695` · `7b8b1110` · `4c234835` · `f6587a53`(기존 결함) · `423e3e9e`(저축 아이콘 동전) · `168b0c65`(계측 결함)
 

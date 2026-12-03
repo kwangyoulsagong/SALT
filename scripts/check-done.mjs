@@ -97,8 +97,11 @@ for (const [id, why] of [...owners].sort()) {
 // ── 2. done 으로 옮긴 영역 스펙 ────────────────────────────────
 const areaSpecs = live.filter((p) => /^[^/]+\/requirements\/specs\//.test(p) && !p.startsWith("requirements/"));
 for (const p of areaSpecs.filter((p) => p.includes("/specs/done/") && changes.get(p) !== "M")) {
-  const id = path.basename(p).match(/^([A-Z]+-REQ-\d{3})/)?.[1];
-  if (!id) continue;
+  const own = path.basename(p).match(/^([A-Z]+-REQ-\d{3})/)?.[1];
+  if (!own) continue;
+  // 대상별로 나눈 스펙은 체크리스트 · 회고를 원래 번호(`split_from`)에 둔다
+  const full = path.join(root, p);
+  const id = (existsSync(full) && readFileSync(full, "utf8").match(/^split_from: *([A-Z]+-REQ-\d{3})/m)?.[1]) || own;
   const area = p.split("/")[0];
   for (const kind of ["checklists", "retrospects"]) {
     if (!existsSync(path.join(root, area, "requirements/reports", kind, `${id}.md`))) fail(`done 으로 옮긴 ${id} — ${kind} 없음`);

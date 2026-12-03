@@ -1,6 +1,6 @@
 # FE-REQ-030 (F006 웹 UI) — 검증 체크리스트
 
-- REQ: `requirements/specs/in-progress/FE-REQ-030-F006-UI.md`
+- REQ: `requirements/specs/in-progress/FE-REQ-030-coach-chat-ui.md`
 - 브랜치: `chore/adr-002-remnants` (`e2f2dfc`) · 검증일: 2026-10-27
 - 상태: **FR-3 만 완료** — 나머지(3탭 · 홈 3블록 · 대화 · 포지션 · 알림 · 설정 · 격자)는 F006 착수 때
 - **전 영역 통합 기록**: 루트 `requirements/reports/checklists/F000-dormant-410.md`

@@ -24,6 +24,7 @@ BFF 작업은 `bff/**`를 작업 범위로 보고, `bff/.claude/rules/`의 관�
 
 | 문서 | 내용 |
 |---|---|
+| `requirements/SPEC-TEMPLATE.md` | **스펙 형식(전 영역 공용, 2026-12-03)**. Summary → Background → 종류별 본문(`Layout Explanation` · `Feature Description` · `API Specs` · `API Integration` · `Data Definition` · 범위/결정) → Requirements(FR-n 유지) → Acceptance Criteria → Out of Scope → Changelog. 본문은 최신만 — 취소선 · 대체 배너 금지 |
 | `.claude/rules/pr-convention.md` | PR 본문 규칙. 무엇을·왜 / 리뷰 초점 / **미검증·범위 밖** / 계약 변경 |
 | `.github/pull_request_template.md` | GitHub이 새 PR 본문에 자동으로 채운다 |
 | `.claude/skills/pr-summary/SKILL.md` | 현재 브랜치의 PR 본문을 템플릿대로 채워 출력한다 (`/pr-summary`) |

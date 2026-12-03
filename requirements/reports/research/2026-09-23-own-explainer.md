@@ -4,7 +4,7 @@
 - 대상: 개인용 투자 코치 앱(본인 1인, 무료 운영). 전망 숫자는 이미 우리 모델(기준 모델 + LightGBM 분위수 + conformal 보정, 워크포워드 채점)이 만든다. 지금 해설 문장은 `GeminiCoachExplainer`(Gemini Flash 계열 무료 티어)가 쓴다.
 - 질문: "LLM을 안 쓰고 우리 전용으로 만들면 적중률이 높고 오발(환각 · 틀린 말)도 없지 않을까?"
 - 표기: **[확인]** = 원문이나 공식 문서에서 직접 확인, **[2차]** = 블로그 · 요약 · 검색 요약 같은 2차 출처(수치가 바뀌었을 수 있음), **[추정]** = 조사 결과를 바탕으로 한 필자의 판단 · 설계 제안
-- 관련 문서: `pm/requirements/specs/in-progress/FEATURE-008-forecast-intelligence.md`(FR-40 · FR-45 · FR-62), `requirements/reports/research/2026-09-23-ai-forecast.md`, `requirements/decisions/ADR-004-python-forecast-service.md`
+- 관련 문서: `pm/requirements/specs/in-progress/FEATURE-008-forecast-scoring-feature.md`(FR-40 · FR-45 · FR-62), `requirements/reports/research/2026-09-23-ai-forecast.md`, `requirements/decisions/ADR-004-python-forecast-service.md`
 
 ---
 

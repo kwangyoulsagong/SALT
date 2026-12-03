@@ -1,6 +1,6 @@
 # FE-REQ-034 (F004 CHART) — 검증 체크리스트
 
-- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-034-F004-CHART.md`
+- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-034-coin-chart-ui.md`
 - 브랜치: `feat/fe-detail-trading-chart` (base `main` `8a83072`) · 검증일: 2026-09-22
 - 상태: **구현 완료 · in-progress 유지** — 판단이 열린 화면과 함께 보는 실데이터 검수 · 첫 페인트 예산이 서버 응답에 걸려 있다(§5)
 - 환경: 로컬 서버 4000 · BFF 4001 · web dev 3000, 계정 `watchlist-check@local.test`. 성능은 **프로덕션 빌드**(git worktree + `next start`)
