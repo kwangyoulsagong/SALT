@@ -1,5 +1,5 @@
 ---
-id: SRV-REQ-073
+id: SRV-REQ-248
 split_from: SRV-REQ-001
 title: "코치 > 투자 성향 프로필 API 정의"
 priority: high
@@ -68,5 +68,6 @@ revised: 2026-12-03
 
 ## Changelog
 
+- **2026-12-03**: 번호를 바꿈. 나눌 때 매긴 `SRV-REQ-073`은 먼저 열린 국내 5분봉 작업이 쓰고 있었다
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: SRV-REQ-001 에서 프로필 부분

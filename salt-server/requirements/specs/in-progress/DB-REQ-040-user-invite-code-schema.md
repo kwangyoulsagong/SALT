@@ -65,6 +65,7 @@ Express 의 사용자와 초대 코드를 `svc_identity` 계정이 쓰는 스키
 
 ## Changelog
 
+- **2026-12-02**: 스키마 파일에 `KrMinuteDayMark` 모델을 더함 (DB-REQ-049). 사람 행이 아니어서 이 REQ의 분류 대상이 아니다
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-1 이 파일. FR-2, FR-7 DB-REQ-119. FR-3 DB-REQ-120. FR-4, FR-5 DB-REQ-121. FR-6 DB-REQ-122
 - **2026-11-13**: S3d. 등급 주석(FR-6)과 `usage_day`(FR-7)

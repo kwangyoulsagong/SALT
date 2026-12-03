@@ -15,3 +15,9 @@
 | 수집 모니터가 이 표로 판정 | 모니터 앱이 아직 없다 | `OPS-006` 구현 |
 | 30일 정리 실측 | 표가 오늘 생겼다 | 2027-01-01 뒤 `min(finished_at)` 확인 |
 | 서버 밖 `forecast-runner` · BFF 워커 회차 | 다른 프로세스(예측은 `forecast.job_run` 이 이미 있다 · BFF 는 `bff/**`) | BFF 정상 신호 REQ |
+
+## 2026-12-02 회차 안의 회차(`SRV-REQ-073` FR-4)
+
+- [x] 빌린 락 안쪽 진척이 바깥 행에도 — `runLedger.test.ts` 3(얹기 · 실패 · 건너뜀 · 바깥 없음) · 변이 3/3
+- [ ] 실 원장에서 `kr-minute-backfill-after-close` 행 `remaining` 이 차는지 — 서버 재기동 금지(작업 조건) → 재기동 뒤 다음 16:20 회차
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-073.md`

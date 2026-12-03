@@ -42,12 +42,15 @@ source: pm/requirements/specs/in-progress/FEATURE-011-kr-stock-kis-failure-safet
 
 - 두 작업은 같은 잠금을 쓴다.
 - 종가 봉이 없는 지난 날은 최근 개장일 5일까지만 다시 받는다.
+- 마감 뒤 원천을 끝까지 받은 종목과 날(오늘 포함)은 다시 받지 않는다. DB에 그때 받은 만큼 봉이 있고, 그때 마감 분 봉이 있었거나 그날보다 뒤에 받았을 때다 (SRV-REQ-073).
 - 보존은 400일이다.
 
 ---
 
 ## Changelog
 
+- **2026-12-02**: 원천을 끝까지 받은 종목과 날은 다시 받지 않음 (SRV-REQ-073 · 받음 표 DB-REQ-049). 문턱, 재시도 창, 호출 상한은 그대로
+  - 구현: `market/domain/policy/krMinuteRefetch.ts`
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-21 (SRV-REQ-040 에서 나눔)
 - **2026-11-16**: 보존 30일에서 400일, 1년 백필

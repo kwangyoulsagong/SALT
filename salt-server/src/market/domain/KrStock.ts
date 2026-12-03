@@ -1,6 +1,7 @@
 import { DomainError, ErrorKind } from "../../shared/domain";
 import type { KrIntradayPoint } from "./KrMarketSummary";
 import type { Candle } from "./ports";
+import type { KrMinuteDayMark } from "./policy/krMinuteRefetch";
 
 /**
  * 국내 주식(F011 · `SRV-REQ-040`) — 한국투자증권(KIS) Open API 로 **시세만** 받는다.
@@ -239,6 +240,10 @@ export interface KrStockStore {
    * 수능일 09:30 · 09:35 처럼 동시호가 중 실시간 집계가 만든 봉(체결 아닌 예상가)이 남지 않게
    */
   pruneMinuteCandlesOutside(code: string, date: string, hours: { open: number; close: number }): Promise<void>;
+  /** 종목 · KST 날짜별 받음 표(`SRV-REQ-073` — `policy/krMinuteRefetch.ts`). `from` 이후만 */
+  minuteDayMarks(codes: string[], from: string): Promise<Map<string, Map<string, KrMinuteDayMark>>>;
+  /** 이번 회차가 받은 날의 받음 표를 한 문장으로 덮어쓰고 `before` 앞 날은 지운다 */
+  saveMinuteDayMarks(marks: Array<{ code: string; date: string } & KrMinuteDayMark>, before: string): Promise<void>;
 }
 
 /**

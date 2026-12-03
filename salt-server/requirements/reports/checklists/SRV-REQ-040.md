@@ -659,3 +659,9 @@
 - KIS 한도 짝(`fix/srv-req-071-kis-rate-limit`) — `SyncKrStock.ts` `KIS 10분` 줄 끝에 감속 창을 켰을 때만 ` · 간격 N.NNs`. 기본 줄 무변경. 근거 `SRV-REQ-071`
 - 서버 시험 2,061 통과 · 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: `salt-server/requirements/reports/checklists/SRV-REQ-071.md`
+
+## 2026-12-02 5분봉 다시 받기(`SRV-REQ-073`)
+
+- FR-21 고르기에 받음 표 — 기존 `syncKrMinuteBars` 시험 11 그대로 통과 + 받음 표 6 · 규칙 표 17
+- 서버 시험 2,176 통과 · 미충족: 없음(FR-21 동작은 "같은 것을 다시 받지 않음"만 바뀜)
+- 근거: `salt-server/requirements/reports/checklists/SRV-REQ-073.md`

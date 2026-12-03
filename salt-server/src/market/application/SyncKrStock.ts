@@ -3,6 +3,8 @@ import { mapConcurrent } from "../../shared/lib";
 import { reportRun } from "../../shared/lib/runReport";
 import {
   krFiveMinuteBucketsOn,
+  krMinuteDayNeedsFetch,
+  krMinutesHaveClose,
   krRegularHoursOn,
   KR_TOKEN_ISSUE_WARN_PER_DAY,
   addKstDays,
@@ -16,6 +18,7 @@ import {
   kstDateOf,
   KRX_NOTICE_COVERED_THROUGH,
   type KrHeldCodesSource,
+  type KrMinuteDayMark,
   type KrMarketCalendarStore,
   type KrProviderHealthPort,
   type KrSessionView,
@@ -617,6 +620,7 @@ const MINUTE_CLOSE_RETRY_OPEN_DAYS = 5;
  *
  * - **오늘**(개장일 · 15:35 뒤): 실시간 집계를 KIS 1분봉에서 만든 5분봉으로 덮어쓴다 — 재시작 · 끊김으로 빈 버킷과
  *   슬롯 밖 종목(실시간 집계가 없다)을 채운다
+ * - **받음 표**(`SRV-REQ-073`): 마감 뒤 원천을 끝까지 받은 날은 다시 받지 않는다 — 오늘 · 원천이 원래 덜 주는 날 포함(`policy/krMinuteRefetch.ts`)
  * - **지난 1년**: 봉이 모자란 날 · 종가 봉이 없는 최근 5개장일만, 최신 날부터. 회차 호출 상한을 넘으면 다음 회차가 잇는다.
  *   장 마감 회차(15:40 · 20:40)는 1,200 호출, 밤 백필 회차(`kr-minute-backfill`)는 2만 호출
  */
@@ -650,17 +654,27 @@ export class SyncKrMinuteBars {
       .sort()
       .reverse();
     const codes = only ?? (await this.universe.execute());
-    const coverage = await this.store.minuteBarCoverage(codes, from);
+    const [coverage, marks] = await Promise.all([this.store.minuteBarCoverage(codes, from), this.store.minuteDayMarks(codes, from)]);
 
+    // 받음 표를 믿는 날은 건너뛴다(`SRV-REQ-073` — 규칙은 `policy/krMinuteRefetch.ts`)
     const work: Array<{ code: string; date: string }> = [];
+    let settled = 0;
     const closeRetryFrom = openDays[Math.min(MINUTE_CLOSE_RETRY_OPEN_DAYS, openDays.length) - 1] ?? today;
     for (const date of openDays) {
       for (const code of codes) {
-        const c = coverage.get(code)?.get(date);
-        const { close } = krRegularHoursOn(date, calendar);
-        const missingClose = (!c || c.lastMinute < close - 5) && date >= closeRetryFrom;
-        const complete = krFiveMinuteBucketsOn(date, calendar) - MINUTE_DAY_SLACK;
-        if (date === today || !c || c.count < complete || missingClose) work.push({ code, date });
+        const coverageOfDay = coverage.get(code)?.get(date);
+        const mark = marks.get(code)?.get(date);
+        const fetch = krMinuteDayNeedsFetch({
+          date,
+          today,
+          coverage: coverageOfDay,
+          mark,
+          close: krRegularHoursOn(date, calendar).close,
+          complete: krFiveMinuteBucketsOn(date, calendar) - MINUTE_DAY_SLACK,
+          closeRetry: date >= closeRetryFrom,
+        });
+        if (fetch) work.push({ code, date });
+        else if (mark) settled++;
       }
     }
 
@@ -670,6 +684,7 @@ export class SyncKrMinuteBars {
     let failed = 0;
     let stopped = false;
     const budget = Math.floor(calls / MINUTE_PAGES_PER_DAY);
+    const fetched: Array<{ code: string; date: string } & KrMinuteDayMark> = [];
     await mapConcurrent(work.slice(0, budget), KIS_CONCURRENCY, async ({ code, date }) => {
       // 잠에서 깨어 이어 도는 회차도 여기서 멈춘다 — 깬 시각이 시세 창 안이면 새 호출 0
       if (stopped || (stop && this.now() >= stop)) {
@@ -684,21 +699,33 @@ export class SyncKrMinuteBars {
         // 오늘만 분봉 줄. 지난 날은 백필 줄 — 새 종목(`only`)은 백필, 유니버스 1년은 그 뒤(`bulk`). 1년 백필이 분봉 줄에 서서
         // 전 종목 일봉 · 시황 제목을 몇 시간 굶겼다(2026-11-17 `SRV-REQ-057` FR-9)
         const history = date === today ? undefined : only ? "backfill" : "bulk";
+        // 끝까지 = 빈 쪽 또는 개장 앞에 닿음. 쪽 상한에 잘린 받기는 받음 표에 적지 않는다(다음 회차가 다시)
+        let exhausted = false;
         for (let page = 0; page < MINUTE_PAGES_PER_DAY; page++) {
           const batch = await this.kis.dayMinuteCandles(code, date, cursor, history ? { history } : {});
           used++;
-          if (batch.length === 0) break;
+          if (batch.length === 0) {
+            exhausted = true;
+            break;
+          }
           minutes.push(...batch);
           const earliest = batch.reduce((a, b) => (a.timestamp < b.timestamp ? a : b)).timestamp;
           const kst = new Date(earliest.getTime() + 9 * 3_600_000 - 60_000);
           // 그날 개장보다 앞이면 더 거슬러 가지 않는다(평상일 09:00 · 새해 첫날 · 수능일 10:00)
-          if (kst.getUTCHours() * 60 + kst.getUTCMinutes() < hours.open) break;
+          if (kst.getUTCHours() * 60 + kst.getUTCMinutes() < hours.open) {
+            exhausted = true;
+            break;
+          }
           cursor = kst.toISOString().slice(11, 19).replaceAll(":", "");
         }
         const fiveMinute = krMinutesToFiveMinute(minutes, hours);
         await this.store.replaceMinuteCandles(code, fiveMinute);
         // 원천을 받은 날만 장 시간 밖 봉을 걷는다(동시호가 중 실시간 집계가 만든 예상가 봉) — 못 받은 날은 있는 것을 지키고 다음 회차에
         if (fiveMinute.length > 0) await this.store.pruneMinuteCandlesOutside(code, date, hours);
+        // 받기 시작 시각으로 적는다 — 그날이 오늘이면 같은 날, 지난 날이면 뒤 날(규칙의 "뒤 날에 받았다")
+        if (exhausted) {
+          fetched.push({ code, date, bars: fiveMinute.length, hasClose: krMinutesHaveClose(minutes, hours.close), fetchedAt: at });
+        }
         bars += fiveMinute.length;
         days++;
       } catch (error) {
@@ -707,13 +734,16 @@ export class SyncKrMinuteBars {
       }
     });
 
+    // 받음 표 — 회차 끝에 한 문장(실패한 날은 없다). 회차가 중간에 죽으면 그 날들은 다음 회차가 한 번 더 받는다
+    await this.store.saveMinuteDayMarks(fetched, from);
+
     // 남은 = 다음 회차가 받을 것 — 상한에 걸려 못 고른 것 + 실패한 것. 실패를 빼면 "남은 0" 이 다 된 것처럼 읽힌다
     const remaining = work.length - days;
-    reportRun({ rows: bars, remaining, note: `종목·일 ${days} · 실패 ${failed}${stopped ? " · 시세 창 전 멈춤" : ""}` });
+    reportRun({ rows: bars, remaining, note: `종목·일 ${days} · 실패 ${failed} · 받음 표로 건너뜀 ${settled}${stopped ? " · 시세 창 전 멈춤" : ""}` });
     logger.info(
-      `🧱 국내 주식 5분봉 보정: 종목·일 ${days} · 호출 ${used} · 봉 ${bars} · 실패 ${failed} · 남은 ${remaining}(실패 포함)${stopped && stop ? ` (${hhmmKst(stop)} 시세 창 전 멈춤)` : ""}`
+      `🧱 국내 주식 5분봉 보정: 종목·일 ${days} · 호출 ${used} · 봉 ${bars} · 실패 ${failed} · 남은 ${remaining}(실패 포함) · 받음 표로 건너뜀 ${settled}${stopped && stop ? ` (${hhmmKst(stop)} 시세 창 전 멈춤)` : ""}`
     );
-    return { days, calls: used, bars, failed, remaining, stopped };
+    return { days, calls: used, bars, failed, remaining, stopped, settled };
   }
 
   /**
@@ -788,7 +818,7 @@ export const completeFiveMinuteBars = (minutes: Candle[], hours?: { open: number
 /**
  * 유니버스에 새로 든 종목 즉시 백필(`SRV-REQ-057` FR-4) — 직전 날 스냅샷(`DB-REQ-044` FR-1)에 없던 코드만 일봉 2년 + 5분봉 29일.
  * 예전엔 다음 15:45 · 15:40 회차까지 비었고, 그 전에 빠지면 영영 비었다(10-29 KODEX 인버스 — 일봉 0 · 5분봉 2).
- * 직전 스냅샷이 없으면(첫날) 고를 수 없다 — 0. 같은 날 다시 돌아도 멱등(일봉은 이어 받기 · 5분봉은 찬 날을 건너뛴다)
+ * 직전 스냅샷이 없으면(첫날) 고를 수 없다 — 0. 같은 날 다시 돌아도 멱등(일봉은 이어 받기 · 5분봉은 찬 날과 받음 표를 믿는 날을 건너뛴다 — ~~오늘은 15분마다 다시 받았다~~ `SRV-REQ-073`)
  */
 export class BackfillKrUniverseJoiners {
   constructor(

@@ -80,6 +80,7 @@ source: pm/requirements/specs/in-progress/FEATURE-011-kr-stock-kis-failure-safet
 
 ## Changelog
 
+- **2026-12-02**: 이 REQ의 저장소 파일에 받음 표 읽기와 쓰기를 더함. 이 REQ의 표와 동작은 그대로 (DB-REQ-049)
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-1, FR-2 이 파일 · FR-3, FR-9 DB-REQ-075 · FR-7, FR-8 DB-REQ-076 · FR-4, FR-5 DB-REQ-077 · FR-6 각 파일의 타입 칸
 - **2026-11-09**: `sector_mid_code` 추가(DB-REQ-041)

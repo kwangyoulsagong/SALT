@@ -9,6 +9,7 @@ import type {
   KrMarket,
   KrMarketCalendarStore,
   KrMarketDay,
+  KrMinuteDayMark,
   KrQuoteFeed,
   KrStockListing,
   KrStockQuoteFact,
@@ -414,6 +415,38 @@ export class PrismaKrStockStore implements KrStockStore {
       coverage.set(row.symbol, byDate);
     }
     return coverage;
+  }
+
+  async minuteDayMarks(codes: string[], from: string) {
+    const marks = new Map<string, Map<string, KrMinuteDayMark>>();
+    if (codes.length === 0) return marks;
+    // 기본 키(code, trade_date) 범위 — 종목 약 60 × 1년 ≈ 1.5만 행
+    const rows = await prisma.$queryRaw<Array<{ code: string; trade_date: Date; bars: number; has_close: boolean; fetched_at: Date }>>`
+      SELECT code, trade_date, bars, has_close, fetched_at FROM kr_minute_day_mark
+      WHERE code = ANY(${codes}::text[]) AND trade_date >= ${from}::date`;
+    for (const row of rows) {
+      const byDate = marks.get(row.code) ?? new Map<string, KrMinuteDayMark>();
+      byDate.set(row.trade_date.toISOString().slice(0, 10), { bars: row.bars, hasClose: row.has_close, fetchedAt: row.fetched_at });
+      marks.set(row.code, byDate);
+    }
+    return marks;
+  }
+
+  async saveMinuteDayMarks(marks: Array<{ code: string; date: string } & KrMinuteDayMark>, before: string) {
+    if (marks.length > 0) {
+      const col = <T,>(pick: (m: (typeof marks)[number]) => T) => marks.map(pick);
+      await prisma.$executeRaw`
+        INSERT INTO kr_minute_day_mark (code, trade_date, bars, has_close, fetched_at)
+        SELECT u.code, u.d, u.bars, u.has_close, u.at
+        FROM unnest(
+          ${col((m) => m.code)}::text[], ${col((m) => m.date)}::date[], ${col((m) => m.bars)}::int[],
+          ${col((m) => m.hasClose)}::boolean[], ${col((m) => m.fetchedAt)}::timestamptz[]
+        ) AS u(code, d, bars, has_close, at)
+        ON CONFLICT (code, trade_date) DO UPDATE SET
+          bars = EXCLUDED.bars, has_close = EXCLUDED.has_close, fetched_at = EXCLUDED.fetched_at`;
+    }
+    // 보정 창(1년) 밖 — 다시 고를 일이 없다. 표가 작아(≈ 1.5만 행) 훑어도 싸다
+    await prisma.$executeRaw`DELETE FROM kr_minute_day_mark WHERE trade_date < ${before}::date`;
   }
 
   async pruneMinuteCandlesOutside(code: string, date: string, hours: { open: number; close: number }) {

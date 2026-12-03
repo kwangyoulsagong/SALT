@@ -1,5 +1,5 @@
 ---
-id: DB-REQ-049
+id: DB-REQ-135
 split_from: DB-REQ-002
 feature: F000
 area: db
@@ -46,5 +46,6 @@ source: FEATURE-000, 글로벌 플랜 11절
 
 ## Changelog
 
+- **2026-12-03**: 번호를 바꿈. 나눌 때 매긴 `DB-REQ-049`는 먼저 열린 국내 5분봉 작업이 쓰고 있었다
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: `DB-REQ-002` 첫 파일의 대응 줄 참고
