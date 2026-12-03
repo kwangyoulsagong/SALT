@@ -1,5 +1,5 @@
 ---
-id: SRV-REQ-246
+id: SRV-REQ-247
 feature: F017
 area: srv
 kind: FIX
@@ -36,5 +36,6 @@ created: 2026-12-03
 
 ## Changelog
 
+- **2026-12-03**: 번호를 바꿈. 처음 매긴 `SRV-REQ-246`은 이미 다른 스펙이 쓰고 있었다
 - **2026-12-03**: 새로 씀. 스펙 재작성 중 코드와 대조해 확인한 빈 곳
   - 관련 문서: `SRV-REQ-025` · `BFF-REQ-052` · `FE-REQ-064`
