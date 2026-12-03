@@ -3,7 +3,7 @@ id: FE-REQ-072
 feature: F019
 area: frontend
 kind: UI
-title: "휴대폰 > 화면 UI 정의 — 홈 · 저축 · 가계부 · 투자 상세를 /m 으로"
+title: "휴대폰 > 공통 화면 틀 UI 정의"
 priority: high
 labels: [UI 정의, 휴대폰]
 created: 2026-11-20
@@ -13,96 +13,89 @@ source: "ADR-012"
 
 ## Summary
 
-휴대폰 PWA(`/m`)의 화면 배치를 정의한다(`ADR-012` 순서 2). 옛 앱 웹뷰 휴대폰 배치(`FE-REQ-060` FR-M, F017 v4 순서 6 웹뷰 몫)를 도메인 패키지 `mobile` 진입점으로 옮겼다.
+휴대폰 화면(`/m`)이 공통으로 쓰는 틀의 UI를 정의한다.
 
-홈 · 저축 · 가계부 · 투자 탭과 상세 화면이 모두 한 열이고, 하단 고정 버튼은 시트를 연다. 데스크톱 화면에는 휴대폰 분기가 없다.
+탭 화면은 회색 바탕 위에 흰 카드를 쌓고, 상세 화면은 흰 섹션을 회색 띠로 나눈다.
 
 ---
 
 ## Layout Explanation
 
-### 홈 `/m/home`
+### 탭 화면
 
-| 영역 | 내용 |
+| Property | Value |
 |---|---|
-| 배너 | 시작하기 배너 |
-| 카드 행 | 도메인 카드(BFF 카드 계약) |
-| 아래 | 최근 · 다가오는 일 |
+| 대상 | `/m/home` · `/m/goals` · `/m/household` · `/m/investments` |
+| 바탕 | `#F2F4F6` |
+| 카드 바탕 | 흰색 |
+| 카드 모서리 | 20px |
+| 카드 안쪽 여백 | 20px |
+| 좌우 여백 | 15px |
+| 카드 사이 | 14px |
 
-### 저축
+### 상세 화면
 
-#### `/m/goals`
-
-| 영역 | 내용 |
+| Property | Value |
 |---|---|
-| 요약 | 주인공 숫자 30(`appType`) |
-| 목록 | 목표 행. 누르면 상세로 이동 |
-| 아래 | 저축 도구 |
+| 대상 | 목표 상세, 종목 상세, 코치 리포트 |
+| 섹션 | 흰색, 화면 폭 전체 |
+| 섹션 사이 | 회색 띠 16px |
+| 섹션 제목 | 22px Bold |
+| 머리 | 흰 영역에 뒤로 가기와 이름 |
 
-#### `/m/goals/[id]`
+### 하단 탭
 
-| 영역 | 내용 |
+| Property | Value |
 |---|---|
-| 위 | 요약 · 계획 · 상태 셋 |
-| 가운데 | 적립 · 접힘 |
-| 하단 고정 | `넣기` 버튼 → 시트 |
+| 모양 | 화면 위에 떠 있는 반투명 알약 |
+| 위치 | 좌우 16px, 아래 12px + 안전 영역 |
+| Height | 64px |
+| 바탕 | 반투명 흰색, 흐림 20px, 옅은 테두리, 그림자 |
+| 고른 탭 | 회색 알약 |
 
-### 가계부 `/m/household`
+### 바텀 시트
 
-| 영역 | 내용 |
+| Property | Value |
 |---|---|
-| 위 | 요약 · 확인할 것 |
-| 가운데 | 세그먼트 넷 |
-| 하단 고정 | `지출 적기` 버튼 → 시트 |
+| 좌우 · 아래 여백 | 10px |
+| 모서리 | 32px |
+| 구성 | 손잡이, 제목, 본문 |
 
-### 투자
+### 하단 고정 버튼
 
-| 화면 | 내용 |
+| Property | Value |
 |---|---|
-| `/m/investments` | 코치 리포트 행 · 관심 종목 |
-| `/m/investments/[symbol]` | 머리 이름 · 가격 + 한 장 패널 한 열. 해설 스트림이 끊기면 이어 받는다 |
-| `/m/coach/report` | 코치 리포트(투자 탭 안) |
+| 위치 | 하단 탭 바로 위 |
+| Width | 화면 폭 전체 |
+| 개수 | 화면당 하나 |
+| 오프라인 | 비활성, 위에 `연결이 끊겨 지금은 적을 수 없어요. 연결되면 다시 눌러 주세요` |
 
-### 카드 · 바탕 · 부품
+### 데스크톱 화면 안내
 
-탭 화면 · 상세 화면의 카드 · 바탕 · 부품 값은 `.claude/rules/mobile-design.md`가 정한다.
-
-| 화면 | 모양 |
+| Property | Value |
 |---|---|
-| 탭 화면 | 회색 바탕(grey100) 위 흰 카드(모서리 20 · 안쪽 20 · 좌우 15 · 카드 사이 14) |
-| 상세 화면 | 흰 섹션 꽉 찬 폭 + 섹션 사이 회색 띠 16 |
+| 버튼 | `데스크톱 화면으로 보기` |
+| 정렬 | 가운데 |
+| 바탕 | `grey100`, 테두리 1px `grey200` |
+| 아이콘 | 18px |
+| Height | 44px |
 
-### 크기 · 접근성 기준
+### 크기 기준
 
-| 대상 | 기준 |
+| 항목 | 값 |
 |---|---|
-| 글자 | 13 미만 0 |
-| 누름 칸 | 44 미만 0 |
-| 기기 글자 ×2 | 넘침 · 잘림 0 |
-| 가로 | 넘침 0 |
+| 확인 폭 | 390px, 360px |
+| 가로 넘침 | 없다 |
+| 가장 작은 글자 | 13px |
+| 가장 작은 누름 영역 | 44px |
+| 기기 글자 크기 2배 | 글자가 잘리지 않는다 |
 
-### 주소 이동 대응표
-
-| 데스크톱 주소 | 휴대폰 |
-|---|---|
-| `/home` | `/m/home` |
-| `/goals`(아래 포함, `/goals/new` · `/goals/addgoals` 제외) | `/m/goals` |
-| `/household` | `/m/household` |
-| `/investments`(아래 포함) | `/m/investments` |
-| `/coach/report` | `/m/coach/report` |
+---
 
 ## Changelog
 
-- **2026-12-03**: 스펙 형식 개편(`requirements/SPEC-TEMPLATE.md`) — 내용 변경 없음. 결과 표 · 검증은 아래 항목으로 옮겼다
-- **2026-11-26**: 파일만 걸침 — 홈 미리보기 컴포넌트 파일 머리(휴대폰 홈 무변경). 동작 변경 0. 루트 `requirements/specs/in-progress/F000-desktop-dashboard-slice.md`
-- **2026-11-26**: 걸침 — `FE-REQ-062`(`feat/fe-req-062-interaction-motion`): 근거 상세 분포 막대 차오름(`growInX`)
-- **2026-11-21**: 걸침 — `FE-REQ-078`(`feat/f019-s4-web-push`): 휴대폰 홈 맨 아래 설치 안내 다음에 알림 칸(`MobilePushCard`). 다른 칸 변화 0
-- **2026-11-21**: 걸침 — `FE-REQ-073`(`feat/fe-req-073-mobile-offline-install`): `MobileSheetAction` 오프라인이면 막힘 + 이유 한 줄 · 저축 · 가계부 · 홈이 한 벌을 저장하고 받기 실패 자리에 그린다
-- **2026-11-20**: 걸침 — `FE-REQ-076` 1단계(데스크톱 카드 판): 가계부 · 저축 요약에 `icon` 을 넘기는 데스크톱 화면만 바뀜 — `/m` 배치 변화 0(390 대조)
-- **2026-11-20**: `FE-REQ-074` 가 걸침(`feat/fe-req-074-mobile-tab-interiors`) — 탭 · 상세 안쪽을 홈 수준으로 — 요약 금액 카드(`MobileSummary icon`) · 목록 판 44 · 투자 탭 바로가기 카드 · 상세 머리 · 리포트 흰 섹션
-- **2026-11-20**: 사용자 기준 화면 13장("이렇게 만들어야돼" · "카드랑 저런 아이콘 그리고 글래스 느낌") — 분석 `requirements/reports/research/2026-11-20-mobile-reference-screens.md`. 글래스 하단 탭 · 홈 금액 행(아이콘 판 44 · 금액 22 · 회색 알약 · 바닥 줄) · 상세 세 화면 흰 섹션 + 회색 띠 · 떠 있는 시트(모서리 32) · 홈 머리 프로필. 주문 버튼 · 호재/악재 이름표는 옮기지 않음. 390 · 360 22화면 넘침 · 13 미만 · 44 미만 0
-- **2026-11-20**: Figma "홈"(390) 실측으로 탭 화면 바탕 grey100 위 흰 카드(모서리 20 · 안쪽 20 · 좌우 15 · 사이 14). 카드 안 내용은 그대로
-- **2026-11-20**: done(`feat/fe-req-072-mobile-screens`) — FR-1~5. 홈은 BFF 카드 계약(셸 엔티티를 패키지로 옮기지 않음) · 저축 도구 `widgets/goal-tools` · 요약 칸 엔티티로(`goalSummaryItems` · `householdSummaryItems`) · `/m` 표지 `data-surface` 로 웹뷰 선택자 대체 · 디자인 시스템 크기 표지 넷 · 서버 조회 입구 `api/server`. 투자 탭 `/m/investments` 는 FR 에 없던 탭 화면(관심 종목 · 리포트 행)이라 더했다. 루트 `requirements/specs/done/F019-s2-mobile-screens-slice.md`
-  - 구현: 도메인 패키지 `src/mobile/<page>`(레이어 `mobile` — pages 의 형제 · 높이 4 · `pages` import 금지 · 레지스트리 여섯) · `exports` `./mobile/*` · `/m` 한 빌드의 `@/…` 는 `tsconfig` 폴백 배열(`mobileAlias.test.ts`) · 홈은 `@repo/web-shared/layout/mobile/home`(셸 코드는 `/m` 이 못 가져온다) · 앱 웹뷰 계약 걷음: `@repo/core/embed` · `EMBED_SCRIPT` · `useInAppWebview` · `app.css`(`deskOnly`) · `AppSummary`/`AppSheetAction`(→ `MobileSummary`/`MobileSheetAction`) · 셸 `OnboardingCard` 지움 · 같이 쓰는 조각의 휴대폰 값은 `/m` 서버 HTML 표지 `data-surface`(`ON_MOBILE` · `MOBILE_ROOT`) · `appType` 래칫 대상 = 휴대폰 표면 · `ON_MOBILE` 파일
-  - 확인: 390(iPhone) · 360(Android) 11화면 가로 넘침 0 · 글자 13 미만 0 · 누름 44 미만 0 · 글자 ×2 넘침 · 잘림 0(실측에서 찾은 22곳 고침 — 디자인 시스템 작은 단은 크기 표지로) · 데스크톱 화면 배치 변화 0 · `grep -r "IN_APP_WEBVIEW\|SALTApp\|data-embed"` 0. 체크리스트 `requirements/reports/checklists/FE-REQ-072.md`
-- **2026-11-20**: 신규(to-do) — `ADR-012` 순서 2. `FE-REQ-060` FR-M 과 옛 `RN-REQ-032` FR-7 · 8 · 10 을 옮긴다
+- **2026-12-03**: 대상별로 나눠 다시 씀
+  - FR: FR-2 · FR-3 은 이 파일과 FE-REQ-072-02~06 · FR-5 이 파일 · FR-1 · FR-4 FE-REQ-072-07
+- **2026-11-26**: 근거 상세 분포 막대가 차오르는 움직임 추가 (FE-REQ-062)
+- **2026-11-21**: 오프라인 막힘 · 마지막 화면 · 알림 카드 추가 (FE-REQ-073, FE-REQ-078)
+- **2026-11-20**: 처음 정의, 탭 화면 카드 배치와 글래스 하단 탭 적용 (FE-REQ-074, FE-REQ-076, ADR-012)
