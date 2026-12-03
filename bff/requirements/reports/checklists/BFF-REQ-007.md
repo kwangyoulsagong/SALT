@@ -1,6 +1,6 @@
 # BFF-REQ-007 (F000 FUNC) — 검증 체크리스트
 
-- REQ: `requirements/specs/in-progress/BFF-REQ-007-F000-FUNC.md`
+- REQ: `requirements/specs/in-progress/BFF-REQ-007-closed-api-function.md`
 - 브랜치: `feat/f000-watchlist-tab` → `feat/f000-invite-onboarding-slice` · 검증일: 2026-09-18
 - 상태: **부분 완료** — D·E·F·G절에 이어 **A절(동면 410, 2026-09-22)** 이 닫혔다(FR-6 1주 로그만 2026-09-29). B·C절(홈 조립·알림)이 남았다
 > **2026-10-29 전수 조사:** 위 상태 줄은 작성 당시 — 이후 닫힌 절(B · C절 10-27 · 10-28, 코치 리포트 · 재생성 · 해설 인증 슬라이스 5 · 14)은 본문 표가 진실

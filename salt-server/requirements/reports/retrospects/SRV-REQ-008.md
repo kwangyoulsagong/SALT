@@ -1,6 +1,6 @@
 ---
 id: SRV-REQ-008
-spec: ../../specs/in-progress/SRV-REQ-008-F000-FUNC.md
+spec: ../../specs/in-progress/SRV-REQ-008-invite-signup-session-function.md
 checklist: ../checklists/SRV-REQ-008.md
 title: F000 FUNC — 관심 목록 · 보유 요약 · 초대 코드 · 온보딩 회고
 status: 부분 완료

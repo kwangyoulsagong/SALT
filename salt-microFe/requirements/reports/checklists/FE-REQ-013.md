@@ -1,6 +1,6 @@
 # FE-REQ-013 (F000 PERF) — 검증 체크리스트
 
-- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-013-F000-PERF.md`
+- REQ: `salt-microFe/requirements/specs/in-progress/FE-REQ-013-realtime-market-list-performance.md`
 
 ## 2026-09-23 — 첫 로드 (`next build`, worktree)
 

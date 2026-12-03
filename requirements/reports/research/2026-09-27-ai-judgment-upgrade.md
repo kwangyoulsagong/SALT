@@ -544,7 +544,7 @@
 | 6 | **데이터 · 텍스트** | DVOL · Coin Metrics Community · 업비트 공지 · `market_event` · 네이버 데이터랩(§7-4) · 뉴스 구조화 추출(종목명 마스킹) · FinBERT · LLM 가드 8 · 9 · 인젝션 | Python · 서버 | 독립 정보 5~7개가 전부 들어온다 |
 | 7 | **운영** | Redis · LLM 비용 상한 · 신선도 게이트 · 상폐 백필 · 재학습 트리거(월별 Brier/ECE) | 인프라 | 판정이 낡은 데이터로 나가지 않는다 |
 
-REQ 로 내릴 때: 0~2 는 `FEATURE-008`(예측 · 신호) · `FEATURE-009`(행동 · 리스크) FR 추가, 3 은 `FEATURE-006`(코치 IA) 개정 또는 새 FE-REQ, 4~5 는 새 PM 기획서 **`FEATURE-010-judgment-engine-v2`** 가 자연스럽다. 마스터 인덱스 §6 은 바꾸지 않는다.
+REQ 로 내릴 때: 0~2 는 `FEATURE-008`(예측 · 신호) · `FEATURE-009`(행동 · 리스크) FR 추가, 3 은 `FEATURE-006`(코치 IA) 개정 또는 새 FE-REQ, 4~5 는 새 PM 기획서 **`FEATURE-010-judgment-ledger-rule-check`** 가 자연스럽다. 마스터 인덱스 §6 은 바꾸지 않는다.
 
 ---
 

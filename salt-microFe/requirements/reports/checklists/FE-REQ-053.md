@@ -1,6 +1,6 @@
 # FE-REQ-053 — 투자 zone 분리 — 체크리스트
 
-스펙: `salt-microFe/requirements/specs/done/FE-REQ-053-ARCH-INVESTMENT-ZONE.md` · 2026-11-02
+스펙: `salt-microFe/requirements/specs/done/FE-REQ-053-invest-domain-package-structure.md` · 2026-11-02
 브랜치: `feat/fe-req-053-invest-zone-home-cards` (base `main` `166b6f49`) · 루트 슬라이스 `requirements/specs/done/MONEY-F1-invest-zone-home-cards-slice.md`
 
 ## 1. FR ↔ 구현

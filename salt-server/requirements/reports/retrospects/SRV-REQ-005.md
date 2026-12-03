@@ -1,6 +1,6 @@
 ---
 id: SRV-REQ-005
-spec: ../../specs/done/SRV-REQ-005.md
+spec: ../../specs/done/SRV-REQ-005-signal-scorecard-query-api.md
 checklist: ../checklists/SRV-REQ-005.md
 title: Investment Coach Server > 신호 성과 추적 회고
 completed: 2026-05-25

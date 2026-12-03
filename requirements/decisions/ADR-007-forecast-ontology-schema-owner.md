@@ -1,11 +1,11 @@
 # ADR-007 — forecast 스키마의 주인을 salt-forecast 로, 온톨로지 · 에이전트 · 개인 재무 채점을 그 위에
 
-- 상태: **채택 (사용자 결정)**
+- 상태: **채택 (결정)**
 - 날짜: 2026-10-30
 - 대체: `ADR-004` §5 "forecast DDL 은 `salt-server/prisma` 에서만" — 서버 Kotlin 전환(`ADR-006`) 시점부터
 - 관련: `FEATURE-008` FR-25 · FR-41 · `FEATURE-012` FR-4 · 5 · `FEATURE-013` FR-7 · 설계 `salt-forecast/docs/2026-10-30-ontology-agent.html` · `FC-REQ-022`~`025`
 
-> 사용자 결정(2026-10-30): *"forecast도 onthology 지금 우리 기획했던거 같은데 안넣은거같고 forecast도 해야지"*
+
 
 ## 1. 결정
 

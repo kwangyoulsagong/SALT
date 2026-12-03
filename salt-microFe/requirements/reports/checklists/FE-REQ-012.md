@@ -1,6 +1,6 @@
 # FE-REQ-012 (F000 API) — 검증 체크리스트
 
-- REQ: `requirements/specs/in-progress/FE-REQ-012-F000-API.md`
+- REQ: `requirements/specs/in-progress/FE-REQ-012-login-api-integration.md`
 - 브랜치: `fix/fe-home-render-crash`(#40) · `feat/f000-watchlist-tab`(#41) · `feat/f000-invite-onboarding-slice`(#42) ·
   `feat/f000-realtime-reliability`(#43)
 - 검증일: 2026-09-18 ~ 2026-09-21 (근거 기록) · 이 문서는 2026-09-22 머지 후 백필

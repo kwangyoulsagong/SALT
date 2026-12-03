@@ -1,6 +1,6 @@
 ---
 id: FE-REQ-003
-spec: ../../specs/done/FE-REQ-003.md
+spec: ../../specs/done/FE-REQ-003-ui-package-lint-structure.md
 checklist: ../checklists/FE-REQ-003.md
 title: "@repo/ui lint 경고 정리 회고"
 date: 2026-09-08

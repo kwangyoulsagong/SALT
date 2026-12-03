@@ -1,6 +1,6 @@
 # BFF-REQ-024 (F004 API) — 검증 체크리스트
 
-- REQ: `bff/requirements/specs/in-progress/BFF-REQ-024-F004-API.md`
+- REQ: `bff/requirements/specs/in-progress/BFF-REQ-024-stock-judgment-api.md`
 - 브랜치: `feat/f004-bff-judgment` (base `main` `ebadcf9`) · 검증일: 2026-09-22
 - 상태: **부분 완료** — 종목 판단 경로(`/api/app/ai-coach/detail`)만 닫혔다. 코치 리포트 · 성적표 · 재생성 · 해설 인증은 미착수
 > **2026-10-29 전수 조사:** 위 상태 줄은 작성 당시 — 이후 닫힌 절(B · C절 10-27 · 10-28, 코치 리포트 · 재생성 · 해설 인증 슬라이스 5 · 14)은 본문 표가 진실

@@ -1,6 +1,6 @@
 ---
 id: BFF-REQ-003
-spec: ../../specs/done/BFF-REQ-003.md
+spec: ../../specs/done/BFF-REQ-003-behavior-coach-query-api.md
 title: Investment Coach BFF > 행동 코치 화면 계약
 validated: 2026-05-25
 ---

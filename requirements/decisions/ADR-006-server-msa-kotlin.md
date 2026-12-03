@@ -1,11 +1,11 @@
 # ADR-006 — 서버를 도메인 서비스로 나누고 Spring Boot · Kotlin 으로 옮긴다
 
-- 상태: **채택 (사용자 결정)**
+- 상태: **채택 (결정)**
 - 날짜: 2026-10-30
 - 대체: 루트 `CLAUDE.md` 표의 서버 방법론(Express · TS · DDD 컨텍스트) — 전환 기간 동안 공존
 - 관련: `ADR-005` · 설계 `salt-server/docs/2026-10-30-msa-kotlin-migration.html` · `SRV-REQ-043`~`049` · `DB-REQ-036` · `BFF-REQ-045`
 
-> 사용자 결정(2026-10-30): *"서버도 msa 해야하고 스프링 코틀린 으로 이전 계획도 적어줘"*
+
 
 ## 1. 결정
 
@@ -47,7 +47,7 @@ JUnit 5 · Kotest · Testcontainers · Micrometer + OpenTelemetry · Docker Comp
 | 안 | 왜 아닌가 |
 |---|---|
 | 한 번에 다시 쓰기(빅뱅) | 되돌릴 지점이 없다. 투자 기능이 이전 기간 동안 멈춘다 |
-| Express 유지 + 서비스만 분리 | 사용자 결정으로 Kotlin. 금액 · 원장 도메인에서 컴파일러가 모듈 의존을 막는 이득 |
+| Express 유지 + 서비스만 분리 | Kotlin 으로 결정. 금액 · 원장 도메인에서 컴파일러가 모듈 의존을 막는 이득 |
 | 서비스마다 처음부터 프로세스 분리 | 1인 · 맥 한 대에서 운영 비용이 코드보다 크다 |
 | BFF 도 Kotlin / Spring Cloud Gateway | 뷰모델 조립 위치 문제가 다시 열린다. 프론트 TS 타입 공유를 잃는다 (Open Question 으로 남김) |
 

@@ -1,6 +1,6 @@
 ---
 id: SRV-REQ-024
-spec: ../../specs/in-progress/SRV-REQ-024-F004-FUNC.md
+spec: ../../specs/in-progress/SRV-REQ-024-saved-recommendation-triple-render-gate.md
 checklist: ../checklists/SRV-REQ-024.md
 title: F004 AI 코치 추천 — 도메인 로직 회고 (종목 판단 경로)
 status: 부분 완료

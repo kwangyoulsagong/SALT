@@ -1,7 +1,7 @@
 # SALT Forecast Claude 하네스
 
 `salt-forecast/**` 작업에 적용한다. 데이터 파이프라인 · 온톨로지 · 예측 · 채점을 맡는 **Python 배치 서비스**다.
-근거는 `requirements/decisions/ADR-003` · `ADR-004` · `ADR-007`(온톨로지 · 에이전트 도구 · 개인 투영 채점 · 스키마 주인), 기획은 `pm/requirements/specs/in-progress/FEATURE-008-forecast-intelligence.md`.
+근거는 `requirements/decisions/ADR-003` · `ADR-004` · `ADR-007`(온톨로지 · 에이전트 도구 · 개인 투영 채점 · 스키마 주인), 기획은 `pm/requirements/specs/in-progress/FEATURE-008-forecast-scoring-feature.md`.
 
 `salt-server/**` · `bff/**` · `salt-microFe/**` 는 사용자가 계약 변경을 명시하지 않으면 수정하지 않는다.
 **DB 스키마(DDL)는 여기서 바꾸지 않는다** — 서버 S5 전까지 `salt-server` Prisma 마이그레이션이 유일한 DDL 출처다. S5 에 `salt-forecast/migrations/` 로 옮긴다(`ADR-007` · `FC-REQ-025`, `db-contract.md` §2).

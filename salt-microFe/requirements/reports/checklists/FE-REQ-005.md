@@ -1,6 +1,6 @@
 ---
 id: FE-REQ-005
-spec: ../../specs/done/FE-REQ-005.md
+spec: ../../specs/done/FE-REQ-005-design-token-color-ui.md
 title: "@repo/ui 토큰·컴포넌트 확장 체크리스트"
 validated: 2026-09-09
 ---

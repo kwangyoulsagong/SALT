@@ -1,6 +1,6 @@
 # FE-REQ-011 (F000 FUNC) — 검증 체크리스트
 
-- REQ: `requirements/specs/in-progress/FE-REQ-011-F000-FUNC.md`
+- REQ: `requirements/specs/in-progress/FE-REQ-011-watchlist-star-button-feature.md`
 - 브랜치: `feat/f000-watchlist-tab`(#41) · `feat/f000-invite-onboarding-slice`(#42) ·
   `feat/f000-realtime-reliability`(#43) · `feat/f000-market-table`(#44)
 - 검증일: 2026-09-18 ~ 2026-09-21 (근거 기록) · 이 문서는 2026-09-22 머지 후 백필
