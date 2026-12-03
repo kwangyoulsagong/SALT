@@ -57,6 +57,12 @@ class AppPortfolioService {
     };
   }
 
+  /** 수익 추이 — 서버 응답 그대로(`GET /api/app/portfolio/performance`) */
+  async getPerformance(token: string) {
+    const response = await backendApi.proxyAuthRequest("GET", "/portfolio/performance", token);
+    return response.data;
+  }
+
   /**
    * 홈 "주식" 섹션 요약.
    *

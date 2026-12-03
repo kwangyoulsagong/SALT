@@ -290,6 +290,7 @@ export const toWeeklyPlanViewModel = (server: unknown, logos: ReadonlyMap<PlanAs
     kimchiPremium: toKimchi(s.kimchiPremium),
     streak: {
       weeks: num(streak.weeks) ?? 0,
+      // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
       cumulativeKrw: num(streak.cumulativeKrw) ?? 0,
       skippedLast12: num(streak.skippedLast12) ?? 0,
       plannedLast12: num(streak.plannedLast12) ?? 0,
@@ -327,6 +328,7 @@ export const toPlanSettingsViewModel = (server: unknown): PlanSettingsVM => {
         reasonCode: "hit_rate_on_default_band" as const,
       }];
     }),
+    // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
     limits: { minKrw: num(limits.minKrw) ?? 0, maxKrw: num(limits.maxKrw) ?? 0, unitKrw: num(limits.unitKrw) ?? 0 },
   };
 };
@@ -335,7 +337,9 @@ export const toMonthlySummaryViewModel = (server: unknown): MonthlySummaryVM => 
   const s = isObject(server) ? server : {};
   return {
     month: str(s.month) ?? "",
+    // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
     executedKrw: num(s.executedKrw) ?? 0,
+    // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
     plannedKrw: num(s.plannedKrw) ?? 0,
     monthlyBaseKrw: num(s.monthlyBaseKrw),
     progressPct: num(s.progressPct),
@@ -347,5 +351,6 @@ export const toMonthlySummaryViewModel = (server: unknown): MonthlySummaryVM => 
 
 export const toCompleteWeeklyPlanViewModel = (server: unknown): CompleteWeeklyPlanVM => {
   const s = isObject(server) ? server : {};
+  // eslint-disable-next-line no-restricted-syntax -- 기존 화면 계약이 number 다. 린트를 켤 때 남긴 예외 8곳(BFF-REQ-150)
   return { weekOf: str(s.weekOf) ?? "", streakWeeks: num(s.streakWeeks) ?? 0, cumulativeKrw: num(s.cumulativeKrw) ?? 0 };
 };
