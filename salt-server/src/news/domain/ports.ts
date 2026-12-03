@@ -69,8 +69,11 @@ export interface ArticleRepository {
 }
 
 export interface BookmarkRepository {
-  exists(userId: string, newsId: string): Promise<boolean>;
-  add(userId: string, newsId: string): Promise<void>;
+  /**
+   * 담는다. 이미 있으면 아무것도 하지 않고 `false` — 확인과 넣기를 한 문장으로 해서 동시 저장(더블 클릭)이
+   * 유니크 위반 500 이 되지 않는다(`BFF-REQ-148`, 2026-12-03)
+   */
+  add(userId: string, newsId: string): Promise<boolean>;
   remove(userId: string, newsId: string): Promise<boolean>;
   listArticles(
     userId: string,

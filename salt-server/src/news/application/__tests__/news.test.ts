@@ -57,8 +57,7 @@ const fakeFeed = (english: ArticleDraft[], korean: ArticleDraft[]): NewsFeedPort
 const fakeBookmarks = (
   overrides: Partial<BookmarkRepository> = {}
 ): BookmarkRepository => ({
-  exists: async () => false,
-  add: async () => {},
+  add: async () => true,
   remove: async () => true,
   listArticles: async () => ({ articles: [], total: 0 }),
   ...overrides,
@@ -179,15 +178,41 @@ describe("BookmarkArticle", () => {
   it("이미 담은 기사는 실패가 아니라 아무 일도 일어나지 않는다", async () => {
     const { useCases } = build({
       articles: fakeArticles({ exists: async () => true }),
-      bookmarks: fakeBookmarks({
-        exists: async () => true,
-        add: async () => assert.fail("중복 북마크에서 add 를 부르면 안 된다"),
-      }),
+      bookmarks: fakeBookmarks({ add: async () => false }),
     });
 
     assert.deepEqual(await useCases.bookmarkArticle.execute("u1", "n1"), {
       message: "Already bookmarked",
     });
+  });
+
+  /** 동시 저장(더블 클릭) — 둘 다 넣기를 부르고 하나만 들어간다. 어느 쪽도 던지지 않는다(2026-12-03 `BFF-REQ-148`) */
+  it("같은 기사를 동시에 담아도 하나만 새로 담기고 둘 다 성공이다", async () => {
+    const rows = new Set<string>();
+    const { useCases } = build({
+      articles: fakeArticles({ exists: async () => true }),
+      bookmarks: fakeBookmarks({
+        add: async (userId, newsId) => {
+          await new Promise((r) => setImmediate(r));
+          const key = `${userId}:${newsId}`;
+          if (rows.has(key)) return false;
+          rows.add(key);
+          return true;
+        },
+      }),
+    });
+
+    const results = await Promise.all([
+      useCases.bookmarkArticle.execute("u1", "n1"),
+      useCases.bookmarkArticle.execute("u1", "n1"),
+    ]);
+    assert.deepEqual(results.map((r) => r.message).sort(), ["Already bookmarked", "Bookmark added successfully"]);
+    assert.equal(rows.size, 1);
+  });
+
+  it("새로 담으면 추가 문구", async () => {
+    const { useCases } = build({ articles: fakeArticles({ exists: async () => true }) });
+    assert.deepEqual(await useCases.bookmarkArticle.execute("u1", "n1"), { message: "Bookmark added successfully" });
   });
 
   it("기사가 없으면 북마크를 만들지 않는다", async () => {
