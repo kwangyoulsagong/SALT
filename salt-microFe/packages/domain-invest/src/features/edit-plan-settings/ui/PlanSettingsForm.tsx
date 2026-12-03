@@ -27,11 +27,11 @@ export const PlanSettingsForm = ({ settings }: { settings: PlanSettingsVM }) => 
   const sending = useRef(false);
   const limits = settings.limits;
   const fieldError =
-    code === PLAN_ERROR_CODE.baseAmountInvalid ? M.invalid(won(limits.minKrw), won(limits.maxKrw), won(limits.unitKrw)) : nums.message("monthly");
+    code === PLAN_ERROR_CODE.baseAmountInvalid && limits !== null ? M.invalid(won(limits.minKrw), won(limits.maxKrw), won(limits.unitKrw)) : nums.message("monthly");
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
-    if (amount === null || sending.current) return;
+    if (amount === null || limits === null || sending.current) return;
     sending.current = true;
     save.mutate({ monthlyBaseKrw: amount }, { onSettled: () => (sending.current = false) });
   };
@@ -57,11 +57,12 @@ export const PlanSettingsForm = ({ settings }: { settings: PlanSettingsVM }) => 
       </ul>
       <p className={note}>{M.allocationNote}</p>
       <div className={actions}>
-        <Button type="submit" size="sm" variant={wasConfigured ? "weak" : "primary"} disabled={amount === null || save.isPending} loading={save.isPending}>
+        <Button type="submit" size="sm" variant={wasConfigured ? "weak" : "primary"} disabled={amount === null || limits === null || save.isPending} loading={save.isPending}>
           {wasConfigured ? M.save : M.saveFirst}
         </Button>
       </div>
       <div role="status">
+        {limits === null ? <StatusLine kind="error">{M.limitsMissing}</StatusLine> : null}
         {save.isError && code !== PLAN_ERROR_CODE.baseAmountInvalid ? (
           <StatusLine kind="error">{(code && M.failed[code]) || M.failedOther}</StatusLine>
         ) : null}

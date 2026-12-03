@@ -85,8 +85,9 @@ export const MIRROR_MESSAGES = {
   /** 진입 시간대 · 요일(FR-22, 슬라이스 7) */
   timing: {
     label: "진입 시간대 · 요일",
-    row: (name: string, count: number, win: string, avg: string, krw: string) =>
-      `${name} ${count}건 · 이익 ${win} · 평균 ${avg} · ${krw}원`,
+    /** 순손익을 서버가 주지 않으면 `krw` 가 `null` — `—` 만 그리고 `원`을 붙이지 않는다(BFF-REQ-151) */
+    row: (name: string, count: number, win: string, avg: string, krw: string | null) =>
+      `${name} ${count}건 · 이익 ${win} · 평균 ${avg} · ${krw === null ? "—" : `${krw}원`}`,
     missing: "—",
     untimed: (count: number) => `날짜만 적은 거래 ${count}건은 시간대에서 뺐어요`,
     bands: {

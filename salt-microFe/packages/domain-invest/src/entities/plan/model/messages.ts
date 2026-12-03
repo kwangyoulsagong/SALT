@@ -121,7 +121,8 @@ export const PLAN_MESSAGES = {
   },
 
   streak: {
-    line: (weeks: number, cumulative: string) => `${weeks}주 연속 적립 · 누적 ${cumulative}원`,
+    /** 누적 금액을 서버가 주지 않으면 `-` — `0원`이 아니다(BFF-REQ-151) */
+    line: (weeks: number, cumulative: string | null) => `${weeks}주 연속 적립 · 누적 ${cumulative === null ? "-" : `${cumulative}원`}`,
     skipped: (skipped: number, planned: number) => `최근 ${planned}주 중 ${skipped}주 미실행`,
   },
 
@@ -132,9 +133,10 @@ export const PLAN_MESSAGES = {
 
   monthly: {
     heading: "이번 달 적립",
-    executed: (amount: string) => `${amount}원`,
-    executedAria: (amount: string) => `이번 달 적립 ${amount}원`,
-    progress: (planned: string, pct: string, days: number) => `계획 ${planned}원 중 ${pct}% · ${days}일 남음`,
+    /** 금액을 서버가 주지 않으면 `-` — `0원`이 아니다(BFF-REQ-151) */
+    executed: (amount: string | null) => (amount === null ? "-" : `${amount}원`),
+    executedAria: (amount: string | null) => (amount === null ? "이번 달 적립 금액을 받지 못했어요" : `이번 달 적립 ${amount}원`),
+    progress: (planned: string | null, pct: string, days: number) => `계획 ${planned === null ? "-" : `${planned}원`} 중 ${pct}% · ${days}일 남음`,
     noPlan: (days: number) => `${days}일 남음`,
     progressLabel: "이번 달 계획 대비 적립",
     loadFailed: "이번 달 적립 합계를 불러오지 못했어요",

@@ -11,6 +11,9 @@ import type { PlanBandRule, PlanIndicator } from "../model/types";
 /** 원 — 서버가 1,000원 단위로 반올림한 정수를 콤마만 붙인다 */
 export const won = (n: number) => formatPrice(n);
 
+/** 서버가 금액을 주지 않았으면 `null` 그대로 — 문구가 `-` 를 그린다(`0원`이 아니다, BFF-REQ-151) */
+export const nullableWon = (n: number | null) => (n === null ? null : won(n));
+
 /** 부호를 글자로(색만으로 말하지 않는다 — `a11y-policy.md`) */
 const sign = (n: number) => (n > 0 ? "+" : n < 0 ? "−" : "");
 
