@@ -9,7 +9,7 @@ status: done
 
 ## Summary
 
-사용자 "새브랜치 파고 다음 파이프라인 진행" — 마스터 인덱스 다음 칸 **가계부 S1c**(같은 칸 다른 후보 `FE-REQ-013` FR-80 2단계 대신: "기능부터" 결정 2026-11-04).
+ — 마스터 인덱스 다음 칸 **가계부 S1c**(같은 칸 다른 후보 `FE-REQ-013` FR-80 2단계 대신: "기능부터" 결정 2026-11-04).
 S1b 가 남긴 FR 이 열한 개라 다시 나눈다. 이번 S1c 한 줄:
 **"쓴 돈을 숫자 말고 다른 눈으로 비춰 본다 — 그때 기분 · 다음 날 만족 · 근무 시간 · 안 쓴 날."** 전부 측정 · 기록이고 평가 · 재촉 · 연속 일수가 없다.
 사람 장부 · 챌린지(+ 챌린지 스티커) · 이야기 카드 · 고정비/이상치(`FixedCostIncreased`) · 리볼빙 · 통장 쪼개기 · 사용자 분류는 **S1d**. **정정 2026-11-04** — S1d 는 챌린지(+ 스티커)만(`MONEY-S1d-household-challenge-slice.md`), 나머지는 S1e. **정정 2026-11-04** 고정비 · 이상치(`FixedCostIncreased`)는 S1e 닫힘(`MONEY-S1e-household-fixed-cost-slice.md`), 나머지는 S1f. **정정 2026-11-05** 통장 쪼개기 · 사용자 분류는 S1f 닫힘(`MONEY-S1f-household-categories-accounts-slice.md`), 나머지(사람 장부 · 이야기 카드 · 리볼빙)는 S1g. **정정 2026-11-05** S1g 는 이야기 카드만 닫았고 사람 장부 · 리볼빙은 S1h(`MONEY-S1g-household-story-slice.md`).

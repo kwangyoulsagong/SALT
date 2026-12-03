@@ -12,7 +12,7 @@ source: pm/requirements/specs/in-progress/FEATURE-008-forecast-intelligence.md
 ## Summary
 
 바이낸스 미결제약정은 **최근 30일만** 준다 — 오늘 시작하지 않으면 그 앞은 영영 없다. 그래서 피처로 쓰기 전에 수집부터 시작한다.
-같은 슬라이스에서 사용자 결정 "변동 범위 켜고"의 게이트 분리를 넣는다.
+같은 슬라이스에서의 게이트 분리를 넣는다.
 
 ## FR
 

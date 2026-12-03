@@ -12,7 +12,7 @@ source: pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md OQ 5
 ## Summary
 
 `target-weight@1`(`FC-REQ-012`)에서 알트 10개를 core 와 같은 규칙으로 섞은 묶음은 모든 목표 σ 에서 평균 비중 고정보다 나빴다(CAGR ≈ 0).
-그런데 서버는 보유 알트에도 같은 규칙으로 비중을 줬다(`FEATURE-010` OQ 5). 사용자 결정(2026-09-29): ① 알트 몫은 **결과 전 사전등록 → 통과한 것만,
+그런데 서버는 보유 알트에도 같은 규칙으로 비중을 줬다(`FEATURE-010` OQ 5). 결정(2026-09-29): ① 알트 몫은 **결과 전 사전등록 → 통과한 것만,
 없으면 알트 0% · 화면 "기록 없음"** ② **core 모델 포트폴리오 라이브 원장**을 같은 슬라이스에서 ③ 상장폐지 종목은 수집하지 않는다.
 
 사전등록 `preregistration/2026-09-29-target-weight-v2.toml`(`2e28f15`, 결과 전). **이번 등록은 판정이 있다** — [alt_share.adopt] 가 서버 규칙을 정한다.
@@ -34,7 +34,7 @@ source: pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md OQ 5
 ## 하지 않는 것
 
 - 같은 8년 표본으로 알트 규칙을 다시 등록하지 않는다 — 알트는 라이브 표본(또는 새 원천)으로만 `@3`
-- 상장폐지 종목 수집(사용자 결정) — 생존 편향은 리포트 · 화면에 적는다
+- 상장폐지 종목 수집 — 생존 편향은 리포트 · 화면에 적는다
 - 라이브 30주 전에 라이브 숫자로 문장을 쓰지 않는다(등록 [live.display])
 
 ## Changelog

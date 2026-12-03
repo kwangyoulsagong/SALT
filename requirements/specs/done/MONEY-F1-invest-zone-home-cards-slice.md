@@ -9,7 +9,7 @@ status: done
 
 ## Summary
 
-사용자 "새 브랜치 파고 다음꺼 파이프라인 진행" — 3a 다음 칸 `FE-REQ-053` + `FE-REQ-055` + `BFF-REQ-046`(F1, 한 PR: 홈 계약 변경).
+ — 3a 다음 칸 `FE-REQ-053` + `FE-REQ-055` + `BFF-REQ-046`(F1, 한 PR: 홈 계약 변경).
 투자 화면을 `packages/domain-invest` + `apps/web-investment` 로 옮기고, 셸 홈이 투자 코드를 읽지 않게 BFF 도메인 요약 카드로 바꿨다.
 이 슬라이스의 범위(아래 표)는 끝났다 — `FE-REQ-055` · `BFF-REQ-046` 의 남은 FR(편집 · 온보딩 · 내 데이터 · 알림)은 서버 identity(S3)를 기다린다.
 
@@ -24,9 +24,9 @@ status: done
 
 ## 판단 — 리뷰가 볼 곳
 
-1. **공용 코드를 패키지 하나로**(`@repo/web-shared` — shared 세그먼트 + `layout`) — 사용자 결정. 패키지는 셸 `src` 를 import 못 하므로 shared 를 먼저 올려야 이동이 R100 이 된다
+1. **공용 코드를 패키지 하나로**(`@repo/web-shared` — shared 세그먼트 + `layout`). 패키지는 셸 `src` 를 import 못 하므로 shared 를 먼저 올려야 이동이 R100 이 된다
 2. **패키지 안 `@/` alias 를 그대로 두고 zone 앱 `tsconfig` paths 로 푼다** — 369 파일을 한 글자도 안 바꿨다. 셸은 domain 을 import 하지 않아 두 `@/` 가 한 빌드에 섞이지 않는다
-3. **`/settings` 내용을 `/coach/settings` 로 · 홈 보유 목록을 코치 리포트 맨 위 "내 보유"로** — 사용자 결정 둘. 셸 `/settings` 는 계정 설정(알림 · 내 데이터) 자리
+3. **`/settings` 내용을 `/coach/settings` 로 · 홈 보유 목록을 코치 리포트 맨 위 "내 보유"로** — 결정 둘. 셸 `/settings` 는 계정 설정(알림 · 내 데이터) 자리
 4. **서비스가 없는 도메인은 카드를 내지 않는다** · **401 은 카드 degraded 가 아니라 홈 401** · **매입가 숨김은 "확인된" 사람에게만**
 5. **로그인 표지 쿠키 + 셸 미들웨어** — 토큰은 그대로 `localStorage`, 쿠키는 "보낼지"만(쿠키 세션 이관은 `FE-REQ-013`)
 

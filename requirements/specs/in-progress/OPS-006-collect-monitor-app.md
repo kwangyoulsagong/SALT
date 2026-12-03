@@ -5,7 +5,6 @@ priority: high
 labels: [ops, local, collection, backfill, F016, F017]
 created: 2026-12-02
 status: in-progress
-source: 사용자 "백필 수집 하는거 모니터링 하는 걸 만들어야될거같아" · "웹으로" · "매번 너한테 물어보는것 보다" · "서비스에 넣지말고 다른 앱으로" · "같은 레포지터리에" → "백필 뿐만아니라 모든 수집 모니터링이 필요해 그라파나 디자인처럼 ux 편하게 확인할 수 있게 딥리서치" (2026-12-02)
 research: requirements/reports/research/reports/SALT 수집 모니터링 대시보드 설계.md (근거 노트 research_notes/SALT 수집 모니터링 대시보드 설계/)
 ---
 
@@ -181,7 +180,7 @@ UX 는 그라파나 패턴을 빌린다: Stat + 스파크라인, Status history(
 | 항목 | 영역 | 관계 |
 |---|---|---|
 | **`OPS-007` 로그 회전 결함** | `ops/lib-run.sh` | 닫히면 FR-7 의 재기동 감지 우회가 필요 없다 |
-| **서버 실행 원장 `ops.collector_run`**(회차당 1행: 시작 · 하트비트 · 끝 · 상태(running/ok/partial/failed/skipped) · 쓴 행 · 위치 전/후 · 남음 · 오류) | `salt-server/**` — **사용자 결정 필요** | 닫히면 FR-7 파서를 수집기별로 지운다. `forecast.job_run` 과 같은 모양 |
+| **서버 실행 원장 `ops.collector_run`**(회차당 1행: 시작 · 하트비트 · 끝 · 상태(running/ok/partial/failed/skipped) · 쓴 행 · 위치 전/후 · 남음 · 오류) | `salt-server/**` — **결정 필요** | 닫히면 FR-7 파서를 수집기별로 지운다. `forecast.job_run` 과 같은 모양 |
 | 예측 `target_weight_live` `LedgerMismatch` | `salt-forecast/**` | 모니터 F3 의 첫 `중단` |
 | 예측 `source_status` 부분 실패 기록(binance 성공 NULL) | `salt-forecast/**` | 고치기 전까지 F2 는 `?` |
 | `market_sentiments` 주인 확인(폐기 또는 재연결) | `salt-server/**` | 결정 전까지 "주인 없는 표" |
@@ -194,7 +193,7 @@ UX 는 그라파나 패턴을 빌린다: Stat + 스파크라인, Status history(
 | 날짜 | 변경 |
 |---|---|
 | 2026-12-02 | 신규 — 백필 모니터(B1~B9) 초안 |
-| 2026-12-02 | 개정 — 사용자 "모든 수집 · 그라파나 디자인처럼 · 딥리서치". 자리 `ops/backfill-monitor/` → `ops/collect-monitor/`, 수집기 목록 약 50 줄 · 기대 시각 신선도 · 공통 원인 억제 · 알림 · 문턱 한 곳 · 도구 결정(그라파나 대신 자체 앱). 근거 보고서 `SALT 수집 모니터링 대시보드 설계.md`. 별도 REQ 로 `OPS-007` 등 분리 |
+| 2026-12-02 | 개정. 자리 `ops/backfill-monitor/` → `ops/collect-monitor/`, 수집기 목록 약 50 줄 · 기대 시각 신선도 · 공통 원인 억제 · 알림 · 문턱 한 곳 · 도구 결정(그라파나 대신 자체 앱). 근거 보고서 `SALT 수집 모니터링 대시보드 설계.md`. 별도 REQ 로 `OPS-007` 등 분리 |
 | 2026-12-02 | to-do → in-progress — 구현(`feat/ops-006-collect-monitor`). `ops/collect-monitor/` 판정 · 목록 59줄 · 신호 SQL · 로그 꼬리 · JSONL 이력 · 알림 · 화면 · `salt.sh` 연결 · 읽기 전용 역할. 시험 21(경계 · 헛돌기 · 억제 · 실 DB 계획 · UTC · 쓰기 거부). 구현 메모 표에 스펙과 다르게 정한 것. 첫 알림 = 예측 F1 · F2 · F3 중단(기존 결함) |
 | 2026-12-02 | 검증 보강 — 변이 17/17(첫 판 15 → 경계 시험 2) · 로딩 · 실패 화면(route) · 소비처 · **D5 결함 고침**(작업당 30회 원장으로 1시간을 세 매분 작업이 반만 잡힘 → `ledger_hour.sql`). 시험 24 |
 | 2026-12-02 | F2 판정을 원천별로(`fix/ops-006-source-status-rule`) — 조사 결과 `kis_hourly` 는 11-16 시제품의 죽은 줄 · `naver_datalab` 은 수집 꺼짐(FC-REQ-017 결정) · `binance` 는 부분 실패를 전체 실패로 적는 예측 기록 결함(`FC-REQ-030`). 규칙: 실패가 성공보다 나중이면 중단 · 원천별 문턱(`sourceWarnMin`) · 폐기 · 꺼짐은 뺌. 시험 25 |

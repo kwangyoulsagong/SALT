@@ -9,10 +9,10 @@ status: done
 
 ## Summary
 
-사용자 "새 브랜치 파고 다음 파이프라인 진행"(2026-11-09) — F016 전 영역 계획(`requirements/specs/in-progress/F016-why-moved-global-plan.md`) 단계 C.
+(2026-11-09) — F016 전 영역 계획(`requirements/specs/in-progress/F016-why-moved-global-plan.md`) 단계 C.
 한 줄 — **크게 움직인 날 국내 · 코인 상세에 "왜 올랐을까 · 떨어졌을까" 카드가 서고, 오늘 등락을 시장 · 업종 · 종목 몫(%p)으로 나눠 보이고, 같은 날 일어난 사실을 시각순으로 놓는다.** 문장(③)은 단계 D.
 
-> **done 2026-11-09** — 커밋 `5d04cb3b`(DB) · `a109816b`(예측) · `78030f51`(서버) · `112c5876`(BFF) · `a18d861d`(FE) · `5d39099f`(요약 띠 — 사용자 요청).
+> **done 2026-11-09** — 커밋 `5d04cb3b`(DB) · `a109816b`(예측) · `78030f51`(서버) · `112c5876`(BFF) · `a18d861d`(FE) · `5d39099f`(요약 띠).
 > 영역 REQ 다섯 in-progress(남은 FR 은 단계 D). 검증 `requirements/reports/checklists/F016-C-move-split-facts.md`.
 
 ## 범위

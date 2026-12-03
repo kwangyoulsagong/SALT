@@ -31,10 +31,10 @@ created: 2026-10-09
 
 체크리스트 `requirements/reports/checklists/F011-slice5c-kr-forecast-accuracy.md` · 회고 `requirements/reports/retrospects/F011-slice5c-kr-forecast-accuracy.md`
 
-## 결정 필요 (사용자)
+## 결정 필요
 
 - 코인 게이트도 풀링 · 블록화할지 — 코인은 실제 효과(p<0.001)지만 카드 단위 우연 비율 약 32%. FR-5 리포트를 보고 결정
-- ~~백필 기간 2년 vs 5년~~ → 5년(사용자 2026-10-10 "백필은 5년으로")
+- ~~백필 기간 2년 vs 5년~~ → 5년
 
 ## 하지 말 것
 

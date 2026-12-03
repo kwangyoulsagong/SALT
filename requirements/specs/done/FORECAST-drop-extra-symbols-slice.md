@@ -10,7 +10,7 @@ status: done
 ## Summary
 
 사용자가 `.env` 의 `FORECAST_EXTRA_SYMBOLS` 용도를 물었다 — 코드가 읽는 곳이 0(정의 · 도우미 함수만)이라 값을 넣어도 효과가 없었다.
-사용자 "정리해"(2026-11-18). 처음엔 따로 브랜치였다가 사용자 "한 브랜치로" — `feat/fc-req-024-personal-projection-scoring` 에 같이.
+(2026-11-18). 처음엔 따로 브랜치였다가 — `feat/fc-req-024-personal-projection-scoring` 에 같이.
 
 ## 범위
 

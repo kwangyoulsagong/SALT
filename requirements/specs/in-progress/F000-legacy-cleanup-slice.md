@@ -8,7 +8,7 @@ created: 2026-10-30
 
 ## Summary
 
-사용자 "새 브랜치 파고 다음꺼 진행" — 마스터 인덱스 §4-1 순위 2 의 다음 줄(`FEATURE-000` FR-1 · 2).
+ — 마스터 인덱스 §4-1 순위 2 의 다음 줄(`FEATURE-000` FR-1 · 2).
 
 1. **FR-1 레거시 모델 drop.** `AIAnalysisSession` · `AIAnalysis` · enum `AnalysisStatus` · `PredictionType` 이 코드 참조 0 인데 스키마에 남아 있었다.
    마이그레이션 `20261030160000_drop_legacy_ai_analysis`(`DB-REQ-003` M4)

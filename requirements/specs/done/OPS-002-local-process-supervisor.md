@@ -4,7 +4,6 @@ title: "로컬 전체 기동 · 상태 명령 — 데이터를 모으는 프로�
 priority: high
 labels: [ops, local, server, bff, forecast, fe]
 created: 2026-11-02
-source: 사용자 "전체 서버 다 키는 명령어가 필요하네 이거 보니까" · "계속 머 까먹어서" (2026-11-02)
 ---
 
 ## Summary
@@ -54,16 +53,16 @@ source: 사용자 "전체 서버 다 키는 명령어가 필요하네 이거 보
 | 2026-11-05 | 금융 팁 S2a(`MONEY-S2a-tips-content`, 루트 `requirements/specs/done/MONEY-S2a-tips-content-slice.md`) — 이 REQ 에 걸린 몫: `salt-platform/ops/run-platform.sh` 에 `CONTENT_DB_PASSWORD`(← `.env` `LOCAL_DB_CONTENT_PASSWORD`) · 머리 주석에 `svc_content` · 금융 팁 경로. 공개 플래그 `CONTENT_PUBLIC` 은 넣지 않는다(기본 꺼짐 — 로컬 확인은 `launchctl setenv` 뒤 재시작, 끝나면 unsetenv) |
 | 2026-11-06 | 서버 S3a identity 셸 설정(`MONEY-S3a-identity-shell`): `salt-platform/ops/run-platform.sh` — `IDENTITY_DB_PASSWORD`(← `.env` `LOCAL_DB_IDENTITY_PASSWORD`) `fc0207cb` |
 | 2026-11-09 | `ops/salt.sh status` 신선도 두 줄 — 국내 지수 일별(4일 넘으면 ✗) · 등락 분해 β as_of(3일 넘으면 ✗, 서버가 7일에 버리기 전). F016 단계 C `SRV-REQ-051` FR-12 |
-| 2026-11-13 | 서버 S3d(루트 `requirements/specs/done/MONEY-S3d-identity-classify-usage-slice.md`) — FR-8 `usage` · `web-tips` 3005(사용자 "3000 으로 salt 켜 줘" 때 발견) |
+| 2026-11-13 | 서버 S3d(루트 `requirements/specs/done/MONEY-S3d-identity-classify-usage-slice.md`) — FR-8 `usage` · `web-tips` 3005( 때 발견) |
 | 2026-11-14 | 상태 줄 둘 — AI 본문(매체 RSS) · DART 공시(F017 v4 2a · 2b) |
 | 2026-11-16 | 새 맥 이전(루트 `OPS-002-new-mac-setup-slice.md`) — plist 의 node 를 루트 `.node-version` 으로 · 실제 경로(:A). fnm 기본 node 26 · 사라지는 multishell 경로가 박히던 것 |
 | 2026-11-16 | 이름 표에 `forecast-backfill`(launchd 매시, `salt-forecast/ops/backfill.sh`) — 과거 빈 구간 메우기 · 데이터가 찬 뒤 한 번 도는 국내 백테스트. 세션 셸에서 띄운 1회 백필 · FRED 대기 · 국내 감시가 세션과 함께 죽었다(14:29 — 5분봉 296종목 중 19종목만). 같이: FRED `realtime_end` 를 미국 중부 날짜로(UTC 날짜면 KST 09~15시 배치가 매일 8개 전부 400) · `check-done.mjs` 가 `OPS-` 를 센다 |
 | 2026-11-16 | 잠들었다 깨면 이어 받기 — 업비트 증분이 고정 창(1시간봉 6시간 · 5분봉 1.2시간)이라 그보다 길게 잠들면 가운데가 영영 비었다. 종목별 마지막 봉부터(상한 30일, `resume_start`). `backfill.sh` 의 "백필 뒤 밀린 최근분" 블록은 이것으로 대체 |
 | 2026-11-17 | 예측 넷의 실행 경로를 개발 트리 → 실행 트리 `~/.salt-run`(머지된 main) · `up` 은 plist 가 바뀌면 다시 올림 · `sync` 명령 · `status` 실행 트리 줄 — 주인 `OPS-005` |
 | 2026-11-18 | **`restart` 가 이름을 여럿 받는다** — 전엔 `$2` 하나만 재기동하고 나머지를 조용히 버렸다. F006 머지 뒤 `restart server bff-rest` 에서 bff-rest 가 옛 PID 로 남아 드러남. 체크리스트 다섯 곳(`SRV-REQ-025` · `041` · `054` · `055` · `DB-REQ-043`)에 두 이름 꼴이 적혀 있다 — 그때 둘째 이름은 재기동되지 않았을 수 있다. 뉴스 워커는 11-18 14:58 에 다시 띄움(그 전 PID 78575). 틀린 이름이 하나라도 있으면 아무것도 재기동하지 않는다 |
-| 2026-11-20 | **웹 zone 기본 = 운영 모드**(빌드 + `next start`, `ZONE_STATIC=per-zone`) · 고치는 zone 만 `web dev <이름>`(목록 `~/.salt-web-dev`) · `web prod [이름]` 으로 되돌림 · `status` 방식 칸 `운영`/`dev`. dev 서버가 zone 마다 2.4GB(투자 zone 22시간 6.6GB) · 고칠 때마다 다섯이 각자 다시 컴파일해 CPU 478%(사용자 "CPU · 램은 고쳐야"). 운영 모드 zone 당 118~124MB · CPU 0%, next-server 합 약 11GB → 649MB. dev 로 띄우면 주요 화면 예열(`WARM` 표 — 첫 방문 /plan 1.73초 → 0.92초). Turbopack 은 vanilla-extract 플러그인이 Next 16 이상에서만 켜 보류. `onDemandEntries` · `webpackMemoryOptimizations` 는 측정상 효과 0(2,458 → 2,452MB)이라 넣지 않음 |
+| 2026-11-20 | **웹 zone 기본 = 운영 모드**(빌드 + `next start`, `ZONE_STATIC=per-zone`) · 고치는 zone 만 `web dev <이름>`(목록 `~/.salt-web-dev`) · `web prod [이름]` 으로 되돌림 · `status` 방식 칸 `운영`/`dev`. dev 서버가 zone 마다 2.4GB(투자 zone 22시간 6.6GB) · 고칠 때마다 다섯이 각자 다시 컴파일해 CPU 478%. 운영 모드 zone 당 118~124MB · CPU 0%, next-server 합 약 11GB → 649MB. dev 로 띄우면 주요 화면 예열(`WARM` 표 — 첫 방문 /plan 1.73초 → 0.92초). Turbopack 은 vanilla-extract 플러그인이 Next 16 이상에서만 켜 보류. `onDemandEntries` · `webpackMemoryOptimizations` 는 측정상 효과 0(2,458 → 2,452MB)이라 넣지 않음 |
 | 2026-11-20 | 셸 web 은 `127.0.0.1:3000` 에만 묶는다(`WEB_HOST`) — 다른 업무 프로젝트 vite 가 `[::1]:3000` 을 잡아 둘이 같이 뜨게. 주소는 `http://127.0.0.1:3000`. 그 프로젝트가 dev 를 다시 띄울 때 3000 을 쓰는 프로세스를 내리는 것으로 보여(오늘 세 번) SALT 셸이 같이 꺼진다 — 그때는 `ops/salt.sh restart web` |
-| 2026-11-20 | **셸 웹 3000 → 3100**(사용자 "3000번 회사거 해야해서") — 레지스트리 `devPort` · `apps/web` dev 스크립트 · `PORT` 표 · Server Actions 허용 origin 기본값(`localhost:3100,127.0.0.1:3100`) · BFF `WEB_ORIGINS` 기본값(웹소켓 쿠키 origin) · `SITE_URL` 기본값. 같은 날 넣은 `WEB_HOST` 127.0.0.1 묶기는 빈 표로(겹치는 포트가 없어서). 주소 `http://localhost:3100` |
+| 2026-11-20 | **셸 웹 3000 → 3100** — 레지스트리 `devPort` · `apps/web` dev 스크립트 · `PORT` 표 · Server Actions 허용 origin 기본값(`localhost:3100,127.0.0.1:3100`) · BFF `WEB_ORIGINS` 기본값(웹소켓 쿠키 origin) · `SITE_URL` 기본값. 같은 날 넣은 `WEB_HOST` 127.0.0.1 묶기는 빈 표로(겹치는 포트가 없어서). 주소 `http://localhost:3100` |
 | 2026-11-20 | `FE-REQ-071` 짝 — `ops/salt.sh` 이름 표 · 포트 · 로그 · 예열에 `web-mobile`(3006, 휴대폰 PWA `/m`) — 웹 zone 이 여섯 |
 | 2026-11-25 | **국내 백테스트 게이트가 11-16 부터 영영 닫혀 있었다** — `backfill.sh` 가 "국내 판단 과거 검산 행 0"을 국내 6자리 종목의 `backtest%` 전부로 셌는데, 같은 날 들어간 국내 단타 `backtest_price_only` 1,155행이 걸렸다. 전 종목 일봉은 11-23 · 11-24 `남음 0` 이었지만 국내 장기 백테스트는 0회 → `status` 장기 3종 결함 53/53. 조건을 판단 백테스트 스크립트(`backtest-kr-judgments.ts`)가 쓰고 지우는 범위(`backtest`·`backtest_full` × `kr_stock.long_term.%`)와 같게 — SQL 은 `salt-forecast/ops/kr-backtest-done.sql` 한 곳, 시험 `kr-backtest-done.test.sh` |
 | 2026-11-26 | **판단 과거 검산(`signal-skill@1`)을 7일마다** — `backfill.sh` 4번. 등록이 "만기가 실행 시각 전에 온 판단만"이라 실행이 늦을수록 표본이 는데, 11-10 · 11-16 손 실행 뒤 열흘 묵어 코인 장기 피하기가 판단 날 9 < 10 에 머물렀다(3종 결함 10 → 16). 조건은 그 스크립트가 지우고 다시 쓰는 범위의 가장 최근 쓰기가 7일 넘음 — SQL `salt-forecast/ops/signal-skill-stale.sql` 한 곳, 시험 `signal-skill-stale.test.sh` |

@@ -9,7 +9,7 @@ status: done
 
 ## Summary
 
-사용자 "새브랜치 파고 다음 파이프라인 진행" → 디자인 D1(로고 + 틀) 착수 중 "기능부터 만들어야지" · "로고는 필요하니까 진행 ㄱㄱ".
+ → 디자인 D1(로고 + 틀) 착수 중 "기능부터 만들어야지" · "로고는 필요하니까 진행 ㄱㄱ".
 틀(`FE-REQ-047`)은 빼고 **로고 하나**만 닫는다. 디자인 당김(D1~D4)은 같은 날 취소 — 마스터 인덱스 §4-1 순위 5 · `DESIGN-desktop-redesign-plan.md` 정정.
 
 > **done 2026-11-04** — `25f182f6`. 영역 REQ `FE-REQ-051` done. 검증 `requirements/reports/checklists/F000-brand-logo.md`.

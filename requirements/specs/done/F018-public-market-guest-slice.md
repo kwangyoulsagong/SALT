@@ -9,7 +9,7 @@ status: done
 
 ## Summary
 
-사용자 2026-11-10: "주식 보는 건 실시간 기능들은 로그인 안 해도" · "임시 토큰 주면 되지" · "로그인이 필요한 기능들은 다 빼면" · "KIS 토큰은 내 걸 쓰고" · "ai 기능들은 왠만하면 다"(로그인).
+(로그인).
 결정 `ADR-011`, 기획 `FEATURE-018`, 전 영역 계획 `requirements/specs/in-progress/F018-public-market-guest-global-plan.md`.
 
 > **done 2026-11-10** — `SRV-REQ-056` · `BFF-REQ-055` · `FE-REQ-070`. 실화면 중 본 장중 504 는 원인까지 고침(`DB-REQ-017` 5회차 · `FC-REQ-018`).

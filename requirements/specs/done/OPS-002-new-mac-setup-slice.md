@@ -9,8 +9,7 @@ status: done
 
 ## Summary
 
-사용자 2026-11-16: "새 맥북으로 와서 데이터들이 하나도 없을거야 db등 머든 수집기랑 env등" · "여기도 파트리지시스템즈 내부 폴더 처럼 이폴더만 node 고정" ·
-"배터리 빨리 닳는 이유" → "brew rabbit mq ㄱㄱ" · "그것도 되게 해주면돼"(Compose 전체 스택).
+ → "brew rabbit mq ㄱㄱ" · "그것도 되게 해주면돼"(Compose 전체 스택).
 옛 맥 없이 새로 시작(DB 빈 상태 · env 새로). 깔면서 드러난 결함 넷을 코드로 막았다.
 
 > **done 2026-11-16** — 검증 `requirements/reports/checklists/OPS-002-new-mac-setup.md`.

@@ -12,7 +12,7 @@ source: pm/requirements/specs/in-progress/FEATURE-008-forecast-intelligence.md
 
 ## Summary
 
-사용자 결정(2026-10-30): *"1번은 필요하자나"* — **DART 공시 수집을 쓴다.** 2026-10-08 "DART 안 함"은 로고용 도메인 조회 맥락이었고,
+ — **DART 공시 수집을 쓴다.** 2026-10-08 "DART 안 함"은 로고용 도메인 조회 맥락이었고,
 FEATURE-008 FR-22 · 23 · 27 에 "DART 미사용"으로 넓게 옮겨 적힌 것을 이 결정으로 바로잡는다. 투자 동결 범위 안이다 — 기존 FR 이고 새 FR 이 아니다.
 
 온톨로지(`FC-REQ-022` O1)가 선 뒤에 시작한다. 공시는 사람 · 기관 · 보유 관계라서 그래프 없이 넣으면 또 흩어진 테이블이 된다.
@@ -48,7 +48,7 @@ FEATURE-008 FR-22 · 23 · 27 에 "DART 미사용"으로 넓게 옮겨 적힌 �
 > 이미 거기 있어서다. 예측의 몫(고유번호 매핑 · 사람 · 기관 관계 · 규칙 분류 표 · 누수 피처 · 반응 통계)은 그대로 이 REQ 의 to-do 이고,
 > 수집을 두 벌로 하지 않도록 예측은 서버 표(`news_ai_body` · `extracted_fact`)를 export 뷰로 읽는다(그때 뷰 추가). 키는 두 `.env` 에 같은 값.
 
-## FR — v4 범위 복귀 (2026-11-13 · 사용자 *"응 공시 수집 다시 넣어"* · 전 영역 계획 `requirements/specs/in-progress/F017-v4-one-panel-global-plan.md`)
+## FR — v4 범위 복귀 (2026-11-13 · 전 영역 계획 `requirements/specs/in-progress/F017-v4-one-panel-global-plan.md`)
 
 > `FEATURE-017` Non-Goals(11-10)에서 뺐던 것을 되돌린다. 공시는 실적 · 투자 · 사임 · 증자의 1차 출처다 — "회사 사정"과 "원인"의 재료.
 
@@ -63,7 +63,7 @@ FEATURE-008 FR-22 · 23 · 27 에 "DART 미사용"으로 넓게 옮겨 적힌 �
 | 날짜 | 변경 |
 |---|---|
 | 2026-10-30 | 신규(to-do) — DART 사용 결정 |
-| 2026-11-13 | **범위 복귀**(사용자 결정 · `requirements/specs/in-progress/F017-v4-one-panel-global-plan.md`) — FR-11 회사 사정용 필드 · FR-12 장중 반영 · FR-13 규칙 먼저 · 서술형만 LLM |
+| 2026-11-13 | **범위 복귀**(`requirements/specs/in-progress/F017-v4-one-panel-global-plan.md`) — FR-11 회사 사정용 필드 · FR-12 장중 반영 · FR-13 규칙 먼저 · 서술형만 LLM |
 | 2026-11-14 | **F017 v4 2b — AI 경로 몫 서버 수집**(`feat/f017-v4-s2-disclosure-body`): FR-1 · 12 done · FR-3 · 11 일부 · FR-13 정정(LLM + 원문 대조 먼저). 첫 실측 목록 208 · 유니버스 15 · 원문 15 → 사실 34. 온톨로지 몫(FR-2 · 4~10)은 예측 to-do |
 | 2026-11-14 | FR-2 일부(서버) — 고유번호 매핑을 서버가 하루 한 번(유니버스 1년 백필용). 예측 온톨로지 매핑은 여전히 to-do |
 | 2026-11-17 | **FR-7 done**(F008 슬라이스 24 2단계, `feat/f008-slice24-s2-earnings-window`) — 실적 공시 · 일정은 서버 표 `dart_earnings_filing` → 뷰 `v_dart_earnings_export`. 같은 브랜치에서 서버 공시 원문 디코딩 결함(UTF-8 을 EUC-KR 로 — 본문 634건 한글 깨짐) 고침 · 다시 받기(`SRV-REQ-058` FR-9) — 이 REQ 의 FR-11 · 13 사실 칸이 깨진 본문에서 나왔다 |

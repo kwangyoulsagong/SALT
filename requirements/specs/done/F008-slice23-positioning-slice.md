@@ -20,7 +20,7 @@ created: 2026-09-27
 | BFF | `bff/requirements/specs/done/BFF-REQ-037-F008-FORECAST.md` | FR-9 — 중계 · 막기만 하는 뷰모델 |
 | 프론트 | `salt-microFe/requirements/specs/done/FE-REQ-038-F008-FORECAST.md` | FR-14 — 쏠림 신호 카드 · `ReactionDetail` 분리 |
 
-## 사용자 결정 (2026-09-27)
+## 결정 (2026-09-27)
 
 - F009 슬라이스 0~7 이 끝나 로드맵 P2(F008 후속)로 넘어갔다. 넷 중 **과열 배지 + 김프**를 먼저(서버 포함)
 

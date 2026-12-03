@@ -9,7 +9,7 @@ status: done
 
 ## Summary
 
-사용자 "새브랜치 파고 다음 파이프라인 진행" — 마스터 인덱스 §4-1 3a 다음 칸 **서버 S2c**(notification, `SRV-REQ-048` FR-5).
+ — 마스터 인덱스 §4-1 3a 다음 칸 **서버 S2c**(notification, `SRV-REQ-048` FR-5).
 첫 **기존 컨텍스트 이전**이다(저축 · 가계부 · content 는 Kotlin 에서 새로 태어났다). 한 줄 — "알림은 내가 켠 도메인에서만 오고,
 기본은 전부 꺼져 있다. 투자 · 저축 · 가계부 셋이 같은 길(이벤트 → notification)로 알림을 만든다".
 

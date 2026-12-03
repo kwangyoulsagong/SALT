@@ -5,7 +5,7 @@ priority: high
 labels: [ops, local, logs, OPS-006]
 created: 2026-12-02
 status: done (2026-12-02 — FR-1~4, 뉴스 · 서버 재기동 실측)
-source: OPS-006 딥리서치(수집기 전수 조사)에서 발견 → 사용자 "네"(로그 회전 결함부터 고치기, 2026-12-02)
+source: "OPS-006 딥리서치(수집기 전수 조사)에서 발견(2026-12-02)"
 ---
 
 ## Summary

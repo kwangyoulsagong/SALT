@@ -9,7 +9,7 @@ status: done
 
 ## Summary
 
-사용자 "새브랜치 파고 다음 파이프라인 진행" — F016 전 영역 계획(`requirements/specs/in-progress/F016-why-moved-global-plan.md`) 단계 A.
+ — F016 전 영역 계획(`requirements/specs/in-progress/F016-why-moved-global-plan.md`) 단계 A.
 2026-11-06 코스피 서킷브레이커 날 우리 화면은 정지를 몰라 "10분 전 시세"로 보였다. 한 줄 — **값이 멈춰 있으면 왜 멈췄는지와 마지막 체결 시각이 숫자 옆에 보인다.**
 
 > **done 2026-11-06** — 커밋 `a4dee640`(DB) · `a277268e`(서버) · `336b8de4`(BFF) · `2bf229c5`(FE). 영역 REQ 넷 in-progress(남은 FR 은 단계 B~D).

@@ -12,7 +12,7 @@ source: pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md 기�
 ## Summary
 
 리서치 §10 슬라이스 7 의 "재학습 트리거"는 대상이 없다 — 채택된 확률 모델이 없다(`FC-REQ-011`). 대신 **라이브 등록이 빈 날 없이
-쌓이는지**를 매시 본다(사용자 결정 2026-10-07). 라이브 등록(`rule-ic@1` · `target-weight@2` · `news-sentiment@1` …)은 빈 날을
+쌓이는지**를 매시 본다. 라이브 등록(`rule-ic@1` · `target-weight@2` · `news-sentiment@1` …)은 빈 날을
 나중에 채울 수 없어서, 멈춘 것을 그날 알아야 한다.
 
 - 막지 않는다 — `forecast.ops_check` 에 기록 + WARN 로그. 점검 버그가 배치를 멈추게 두지 않는다

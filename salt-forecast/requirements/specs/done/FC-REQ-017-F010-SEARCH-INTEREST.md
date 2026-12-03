@@ -38,7 +38,7 @@ source: pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md 기�
 - 수준 값(오늘 지수)을 신호로 — 요청 배율에 미래가 섞인다
 - 여러 키워드를 한 요청에 — 작은 종목이 0 근처로 눌린다
 - 결과 뒤 창 · 지평 · 임계 바꿔 재실행
-- 상장폐지 종목 수집(사용자 결정 2026-09-29) — 생존 편향은 리포트에
+- 상장폐지 종목 수집 — 생존 편향은 리포트에
 
 ## Changelog
 

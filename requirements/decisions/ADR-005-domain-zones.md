@@ -1,12 +1,10 @@
 # ADR-005 — 프론트 zone 을 도메인으로 자른다 (셸 + 투자 · 저축 · 가계부 · 금융 팁)
 
-- 상태: **채택 (사용자 결정)**
+- 상태: **채택 (결정)**
 - 날짜: 2026-10-30
 - 대체: `ADR-001` §3-4 의 zone 판정(세 조건 · "탭으로 자르지 않는다") · `ADR-002` §5 에 열어 둔 `web-tax` 처리
 - 관련: `FEATURE-012`~`015` · 설계 `salt-microFe/docs/architecture/2026-10-30-domain-zones.html` · `FE-REQ-052`~`058` · ~~`RN-REQ-032`~~ · 개정 `ADR-012`(표면 zone 하나)
 
-> 사용자 결정(2026-10-30): *"투자도 zone으로 빼야한다니까"*, *"web-investment이렇게 빠져야하지않냐"*,
-> *"도메인으로 zone을 분리해야하고 rules해야돼 그게 마이크로프론트엔드지"*
 
 ## 1. 결정
 
@@ -32,7 +30,7 @@ SALT 는 투자 앱이 아니라 **돈 관리 앱**이다(`FEATURE-015`). 마이
 3. `domain-*` 끼리 import 금지. 도메인 사이는 URL 링크와 BFF 응답(서버 계산 값)으로만
 4. zone 앱은 얇다 — `app/` 라우트 · 레이아웃 · `next.config.js` 만
 5. zone 간 링크는 `CrossZoneLink`. `next/link` 는 같은 zone 안에서만(lint)
-6. 하단 탭 · 헤더는 `@repo/ui` ~~`AppChrome`~~ **`AppNavigation`**(이름 정정 2026-11-03 — 사용자 결정, "chrome" 은 브라우저 이름과 겹친다) 하나. 공용 패키지 변경은 영향 zone 동시 배포
+6. 하단 탭 · 헤더는 `@repo/ui` ~~`AppChrome`~~ **`AppNavigation`**(이름 정정 2026-11-03 — 결정, "chrome" 은 브라우저 이름과 겹친다) 하나. 공용 패키지 변경은 영향 zone 동시 배포
 7. ~~경로 prefix · assetPrefix 는 zone 간 유일.~~ 경로 prefix 는 zone 간 유일. **정적 파일(assetPrefix)은 dev 만 zone 간 유일 · 운영 빌드는 공용 `/_next`**(개정 2026-11-03 — 같은 해시 청크를 zone 끼리 캐시로 나눈다. 배포는 zone 정적 파일을 한 저장소에 합치고, 같은 이름 · 다른 내용이면 실패). 셸 rewrites 는 레지스트리에서 생성
 
 강제는 문서가 아니라 코드다: `layer-rules.cjs`(도메인 축) · `eslint-plugin-zone`(레지스트리 전체) · `registry.ts`.

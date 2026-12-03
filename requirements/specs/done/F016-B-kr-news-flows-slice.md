@@ -9,7 +9,7 @@ status: done
 
 ## Summary
 
-사용자 "새 브랜치 다음 파이프라인 진행" — F016 전 영역 계획(`requirements/specs/in-progress/F016-why-moved-global-plan.md`) 단계 B.
+ — F016 전 영역 계획(`requirements/specs/in-progress/F016-why-moved-global-plan.md`) 단계 B.
 국내 종목엔 코인과 달리 소식 · 장중 수급이 없었다(리서치 §국내 ↔ 코인 표 — "수집이 코인 키워드 · 영문 정규식"). 한 줄 —
 **국내 상세에 오늘 걸린 시황 · 공시 제목과 오늘 프로그램 순매수가 보이고, 단계 C 분해의 재료(업종 지수)가 쌓인다.**
 

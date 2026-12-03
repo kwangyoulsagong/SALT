@@ -9,10 +9,10 @@ status: done
 
 ## Summary
 
-사용자 "새브랜치 파고 다음 파이프라인 진행" — 마스터 인덱스 §4-1 3a 다음 칸 **서버 S2**(`DB-REQ-039` · `SRV-REQ-047` · notification).
+ — 마스터 인덱스 §4-1 3a 다음 칸 **서버 S2**(`DB-REQ-039` · `SRV-REQ-047` · notification).
 S2 는 서비스 둘(content · notification)이라 나눈다(`msa-services.md` §1 ① — 서비스 이름 하나). 이번 **S2a = content** 한 줄 —
 "공적 제도 글이 유효기한 · 법적 선 검사를 지나야 나가고, 저축 이벤트에 맞춰 한 줄이 뜬다". 짝 BFF-049 · FE-058(F5a)을 같이(새 도메인 첫 판 관례 — S1a · 가계부 S1a 와 같다).
-**공개는 꺼진 채** — 법무 확인 기록 전(사용자 결정 2026-10-30).
+**공개는 꺼진 채** — 법무 확인 기록 전.
 
 > **done 2026-11-05** — 커밋 `38e2d16d`(서버 content) · `dd7f536a`(법적 선 꼬리) · `36d1f7b9`(BFF) · `5cc3b415`(@repo/ui 카드) · `6f9cab4b`(lint) · `9e6973ae`(팁 zone) · `5915638f`(때맞춘 팁 칸). 4 REQ in-progress(남은 FR 은 S2b). 검증 `requirements/reports/checklists/MONEY-S2a-tips-content.md`.
 > 수용 기준: `DB-REQ-039` 2/2 · `SRV-REQ-047` 3/3 · `BFF-REQ-049` 2/2 · `FE-REQ-058` 3/4(LCP 미측정).
@@ -39,7 +39,7 @@ S2 는 서비스 둘(content · notification)이라 나눈다(`msa-services.md` 
 
 | 항목 | 사유 | 언제 닫히나 |
 |---|---|---|
-| 공개 · 법무 확인 | 사용자 결정 — 확인 기록 전 공개 금지 | 확인 기록 시 `CONTENT_PUBLIC=true` |
+| 공개 · 법무 확인 | 결정 — 확인 기록 전 공개 금지 | 확인 기록 시 `CONTENT_PUBLIC=true` |
 | notification 서비스 이전 | S2 의 다른 서비스(`SRV-REQ-048`) | 서버 S2c |
 | 내 숫자로 · 퀴즈 · 줄 diff · 홈 카드 · 나머지 트리거 | 첫 판 위에 얹는 기능 | ~~금융 팁 S2b~~ **정정 2026-11-05(S2b)** 퀴즈 · 줄 diff 닫힘(`MONEY-S2b-tips-quiz-diff`) · 내 숫자 · 나머지 트리거 S2d · 홈 카드 S3 **정정 2026-11-05(S2d)** 내 숫자 · 고정비 증가(주거) 닫힘(`MONEY-S2d-tips-my-numbers`) — 나머지 트리거는 원천 · 글이 생길 때 |
 | LCP 2.5s | 운영 빌드 휴대폰 폭 측정 전 | 공개 직전 |

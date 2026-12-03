@@ -8,7 +8,7 @@ created: 2026-10-27
 
 ## Summary
 
-2026-10-26 기획서 상태 정리(`docs/feature-status-sync`)에서 찾은 잔재 셋을 닫는다 — 사용자 "ADR-002 잔재 정리".
+2026-10-26 기획서 상태 정리(`docs/feature-status-sync`)에서 찾은 잔재 셋을 닫는다.
 
 1. **서버 동면 경로가 살아 있었다.** BFF 는 2026-09-22 부터 410 인데 서버 `app.ts` 가 `/api/missions` · `/api/feed` ·
    `/api/dashboard` 를 아직 등록했다(`FEATURE-000` FR-10 · 12 · 13 · 14 "부분")

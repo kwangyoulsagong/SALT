@@ -9,7 +9,7 @@ status: in-progress
 
 ## Summary
 
-사용자 "F003 범위 = BTC + 국내 지수(코스피)". 기획서 `FEATURE-003` v2 절 · 전 영역 계획 `F003-v2-band-accumulation-global-plan.md`. 코드 변경 0 — 기획 · 원천 판정만.
+. 기획서 `FEATURE-003` v2 절 · 전 영역 계획 `F003-v2-band-accumulation-global-plan.md`. 코드 변경 0 — 기획 · 원천 판정만.
 
 ## 판단
 

@@ -11,7 +11,7 @@ source: pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md 기�
 
 ## Summary
 
-슬라이스 6 다음 묶음 중 **온체인 · 도미넌스**만 한다(사용자 결정 2026-10-06). 데이터랩 · 뉴스 구조화 · LLM 가드는 뒤에 한다.
+슬라이스 6 다음 묶음 중 **온체인 · 도미넌스**만 한다. 데이터랩 · 뉴스 구조화 · LLM 가드는 뒤에 한다.
 
 1. **Coin Metrics Community(BTC)**: 리서치 분류는 MVRV = "국면 · 상한(설명), 예측 변수 아님 · 사이클 n≈4"다. 그래서 방향 IC 를 재지 않고
    **목표 비중(core)에 과열 상한을 씌우면 덜 빠지면서 덜 벌지 않나**를 사전등록 `onchain-regime@1`(`9b13d91`, 결과 전)로 쟀다.

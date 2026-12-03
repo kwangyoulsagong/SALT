@@ -19,7 +19,7 @@ created: 2026-09-27
 | BFF | `bff/requirements/specs/done/BFF-REQ-038-F009-TRADE-RISK.md` | FR-10(복기) · FR-11(Brier · 체크리스트 · 시나리오 · 상한) · FR-12(프리모템 · 체크리스트 기록) |
 | 프론트 | `salt-microFe/requirements/specs/done/FE-REQ-039-F009-TRADE-RISK.md` | FR-21~24 |
 
-## 사용자 결정 (2026-09-27)
+## 결정 (2026-09-27)
 
 - 서버 포함 · 다섯 가지(월간 복기 · 시나리오 · IPS 3문항 · Brier · 진입 전 체크리스트)를 한 슬라이스로, 커밋만 나눈다
 - IPS 3문항은 코치 대화 화면이 웹에 없어 **리포트 게이지 패널을 넓혀** 받는다

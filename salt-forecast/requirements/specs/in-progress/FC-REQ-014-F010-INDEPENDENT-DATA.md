@@ -11,7 +11,7 @@ source: pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md 기�
 
 ## Summary
 
-리서치 §10 슬라이스 6(독립 데이터) 중 **공개 API 2종**만 먼저 한다(사용자 결정 2026-09-30). 업비트 공지 JSON 은
+리서치 §10 슬라이스 6(독립 데이터) 중 **공개 API 2종**만 먼저 한다. 업비트 공지 JSON 은
 2026-09-23 결정대로 쓰지 않는다(`security-sources.md` §1). Coin Metrics · 도미넌스 · 데이터랩 · 뉴스 구조화는 뒤 슬라이스.
 
 1. **DVOL** — 리서치 분류는 "방향 0 · 사이징"이다. 그래서 방향이 아니라 **목표 비중 σ 를 더 잘 맞히나**를 사전등록

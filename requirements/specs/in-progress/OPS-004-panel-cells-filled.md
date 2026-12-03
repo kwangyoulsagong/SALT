@@ -5,7 +5,7 @@ priority: high
 labels: [ops, local, server, F017]
 created: 2026-11-13
 status: in-progress (FR-1~6 done — FR-6 2026-11-14)
-source: 사용자 "항상 데이터가 있어야 한다 · 모든 종목에" (2026-11-13) · 전 영역 계획 `requirements/specs/in-progress/F017-v4-one-panel-global-plan.md` 수용 기준
+source: "(2026-11-13) · 전 영역 계획 `requirements/specs/in-progress/F017-v4-one-panel-global-plan.md` 수용 기준"
 ---
 
 ## Summary

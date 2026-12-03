@@ -11,7 +11,7 @@ source: requirements/specs/in-progress/OPS-006-collect-monitor-app.md
 
 ## Summary
 
-수집 모니터(`OPS-006`)의 첫 알림 — 예측 F1(작업) · F2(원천) · F3(점검) — 을 따라간 결함 셋. 사용자 결정 "베스트케이스로"(2026-12-02).
+수집 모니터(`OPS-006`)의 첫 알림 — 예측 F1(작업) · F2(원천) · F3(점검) — 을 따라간 결함 셋.(2026-12-02).
 
 1. **라이브 원장이 매일 멈춤** — `target_weight_live` 가 12-01 08:34 실행부터 `LedgerMismatch`. 맥 수면으로 일봉 수집 사슬이 40시간 걸려
    업비트 1d KRW-BTC · ETH 의 11-30 09:00 KST 봉이 12-02 08:43 에야 들어왔다. 그 사이 `outcome_rows` 가 t+7 봉이 "아직 안 온" 주를
@@ -32,7 +32,7 @@ source: requirements/specs/in-progress/OPS-006-collect-monitor-app.md
 | FR-4 | `mark_source` — 성공이면 `last_error` = 이번 회차 메모(깨끗하면 NULL — 지난 실패 문구가 남아 지금도 실패처럼 읽히지 않게). `last_failure_at` 은 마지막 전체 실패 시각 그대로. DDL 변경 0 | done |
 | FR-5 | `ingest/binance.spot_bases` — 현물 `exchangeInfo?symbolStatus=TRADING`(18MB → 2.6MB) 의 USDT · 거래 중 · 현물 허용만. 현물 일봉 대상 = 업비트 ∩ 선물 ∩ 현물. 녹화 픽스처(필요한 칸만) | done |
 | FR-6 | 문서 — `security-sources.md` 데이터랩 "키 대기" → "키 있음 · 수집 꺼짐(`FC-REQ-017` FR-6)" · 바이낸스 현물 행 · `data-pipeline.md` §3 source_status 규칙 | done |
-| FR-7 | 운영 정리(사용자 손 — 이 REQ 는 DB 를 쓰지 않는다) — 잘못 박힌 원장 5행 삭제 · `kis_hourly` 죽은 행. SQL 은 체크리스트 | 대기(사용자) |
+| FR-7 | 운영 정리(사용자 손 — 이 REQ 는 DB 를 쓰지 않는다) — 잘못 박힌 원장 5행 삭제 · `kis_hourly` 죽은 행. SQL 은 체크리스트 | 대기 |
 
 ## Acceptance Criteria
 

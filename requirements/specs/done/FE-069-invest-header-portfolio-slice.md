@@ -9,7 +9,7 @@ status: done
 
 ## Summary
 
-사용자 2026-11-10: "헤더바 좌측은 유지 · 헤더에는 투자 관련 메뉴들만" · "검색은 투자에서만" · "주식 · 코인은 탭이 다른 게 맞고" · "증권사는 대부분 포트폴리오는 따로" · "딥리서치".
+.
 리서치 `salt-microFe/requirements/reports/research/2026-11-10-invest-header-portfolio.md`(참고 증권 웹 둘 실측 · 공개 자료). FE 만 — BFF · 서버 무변경.
 
 > **done 2026-11-10** — `FE-REQ-069`. `FE-REQ-067` D1 되돌림 · `FE-REQ-066` FR-1 정정 · `FE-REQ-054` FR-1 복원.

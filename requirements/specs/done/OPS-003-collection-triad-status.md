@@ -4,7 +4,7 @@ title: "상태 점검이 수집 구멍 · 지표 공백 · 3종 빠진 판단을
 priority: high
 labels: [ops, local, server, forecast, F017]
 created: 2026-11-10
-source: 사용자 "수집도 제대로 되는지 확인하고" · "3종은 다 있어야 … 하나라도 없으면 안 되잖아" (2026-11-10) · FEATURE-017 v2 FR-8
+source: "(2026-11-10) · FEATURE-017 v2 FR-8"
 ---
 
 ## Summary

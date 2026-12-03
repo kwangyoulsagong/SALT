@@ -11,7 +11,7 @@ source: pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md 기�
 
 ## Summary
 
-슬라이스 6 다음 묶음 셋(LLM 가드 · 뉴스 구조화 · 데이터랩)을 전부 한다(사용자 결정 2026-10-06). 이 REQ 는 **뉴스 구조화**다.
+슬라이스 6 다음 묶음 셋(LLM 가드 · 뉴스 구조화 · 데이터랩)을 전부 한다. 이 REQ 는 **뉴스 구조화**다.
 
 서버 키워드 감성(`newsSentiment.ts`)은 부정문 · 부분 문자열 · 중복 · 이중 계산 문제가 있고 채점된 적이 없는데 점수 엔진에
 ±15 로 들어가 있다(리서치 §2-3). 이걸 고치기 전에 **채점할 수 있는 신호를 쌓는다.**
@@ -64,7 +64,7 @@ source: pm/requirements/specs/in-progress/FEATURE-010-judgment-engine-v2.md 기�
 | 2026-11-12 | F016 단계 D(짝 — 이 REQ 가 머리 주인인 파일): `ops/daily.sh`(머리 주인)에 주간 단계 하나 — `move_explanation_report`(6.5일마다, `due`) |
 | 2026-11-16 | F017 v4 순서 3a 짝(루트 `requirements/specs/in-progress/F017-v4-stage3-intraday-slice.md`) — `ops/daily.sh`(머리 주인)에 장중 기저율 통계(`base_rate_intraday stats` · 국내 5분봉 400일 옮기기) — 뉴스 원장 · 감성 무변경 |
 | 2026-11-16 | F017 v4 순서 4 짝(루트 `requirements/specs/in-progress/F017-v4-stage4-experiment-slice.md`) — `ops/daily.sh`(머리 주인)에 `move_news` · `vol_range`(event_window 뒤) — 뉴스 원장 · 감성 무변경 |
-| 2026-11-16 | 잠든 동안 빈 날 메우기 — 맥이 평일 업무 시간에만 켜져(사용자 결정, 포폴용 한계 수용) RSS 최근 30건 밖 기사가 영영 빠졌다. 마지막 성공이 2시간 넘으면 Google 뉴스 검색 10개를 날짜 범위(`after:` · `before:`, 앞뒤 하루 겹침 · 최대 14일)로 하루씩 다시 받는다(하루 최대 100건). `fetched_at` = 지금(늦게 안 것) — 누수 없음. 영어 매체 RSS 3개는 날짜 검색이 없어 못 메운다 |
+| 2026-11-16 | 잠든 동안 빈 날 메우기 — 맥이 평일 업무 시간에만 켜져(포폴용 한계 수용) RSS 최근 30건 밖 기사가 영영 빠졌다. 마지막 성공이 2시간 넘으면 Google 뉴스 검색 10개를 날짜 범위(`after:` · `before:`, 앞뒤 하루 겹침 · 최대 14일)로 하루씩 다시 받는다(하루 최대 100건). `fetched_at` = 지금(늦게 안 것) — 누수 없음. 영어 매체 RSS 3개는 날짜 검색이 없어 못 메운다 |
 | 2026-11-16 | 네이버 뉴스 검색(HUB) 보조 원천 — 매시 검색어 10개 첫 쪽 100건 · 잠든 뒤엔 마지막 성공 전 기사까지 쪽 넘김(최대 1,100건). **원천 구분 규칙**: 등록 `news-sentiment@1` 의 원천은 매시 RSS 13개(`rss:google:<검색어>` · `rss:coindesk` · `rss:cointelegraph` · `rss:cryptoslate`)뿐이다. 날짜 검색으로 메운 `rss:google-gap:*` · 네이버 `naver:*` 는 첫 집계(2027-02-08)에서 **source 로 먼저 거른 뒤** title_key 중복 제거를 한다 — 집계 코드는 아직 없다(엿보기 금지) |
 | 2026-11-16 | F017 v4 순서 5 짝(루트 `requirements/specs/in-progress/F017-v4-stage5-ontology-slice.md`) — `ops/daily.sh`(머리 주인) 단계에 `ontology_build` · `cause_explain`(vol_range 뒤 · 합 약 1초) — 뉴스 수집 무변경 |
 | 2026-11-16 | F017 v4 순서 5b-3 짝 — `ops/daily.sh` 에 주 1회 `ontology_quality`(O2 재채점 · 이름 충돌) — 뉴스 수집 무변경 |

@@ -7,6 +7,6 @@
 | BFF · 프론트 · DB | — | 무변경 |
 
 왜: 본문 덮임(켜진 매체)이 18%로 보였는데 80%가 그 매체 RSS 에 영영 없는 자동 속보였다. 빼면 국내 93% · 전체 90%.
-사용자 결정 "베스트케이스로 · 고쳐야지"(2026-12-02 — 서버 변경 허락).
+(2026-12-02 — 서버 변경 허락).
 
 검증 `requirements/reports/checklists/F017-infostock-aggregate-source.md` · 회고 `requirements/reports/retrospects/F017-infostock-aggregate-source.md`.

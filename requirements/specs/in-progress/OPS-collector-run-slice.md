@@ -7,6 +7,6 @@
 | BFF · 프론트 | — | 무변경 |
 
 왜: 수집이 도는지를 로그로만 알았고 로그가 재기동 때 지워졌다(11-20 ~ 12-02). 전체 수집 모니터(`OPS-006`)가 이 표를 바닥으로 읽는다.
-사용자 결정 "베스트케이스로"(2026-12-02 — 서버 변경 허락).
+(2026-12-02 — 서버 변경 허락).
 
 검증 `requirements/reports/checklists/OPS-collector-run.md` · 회고 `requirements/reports/retrospects/OPS-collector-run.md`.

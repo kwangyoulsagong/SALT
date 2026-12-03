@@ -10,8 +10,8 @@
 
 ## TL;DR
 
-> **개정 2026-09-08 — 방향 전환.** 사용자 결정에 따라 이 스펙은 **"기능 제거"에서 "지금 화면 편집"으로 바뀌었다.**
-> 근거 진술: *"지금 화면에서 뺄 건 빼고 하자"*, *"사실 지금 있는 거 다 필요해 보이긴 해"*, *"현재 홈 화면은 이뻐서 그건 냅두고 싶어, 의미도 있고"*.
+> **개정 2026-09-08 — 방향 전환.** 결정에 따라 이 스펙은 **"기능 제거"에서 "지금 화면 편집"으로 바뀌었다.**
+> 근거 진술.
 
 - **새로 짜지 않는다.** 현재 `/` 홈과 `/investments` 투자 페이지의 레이아웃·컬럼·필터·색 규칙을 그대로 유지한다.
 - 판정 축을 5개로 재정의한다: **유지 13 · 수리 9 · 추가 5 · 빼기 5 · 보류 4** (총 36건).
@@ -28,9 +28,9 @@
 
 - `pm/features/current-feature-map.md`(2026-05-25 감사) 기준 24개 기능 중 `Implemented` 3개, `Partial` 6개, 나머지 15개가 화면 없는 `Backend Only`다.
 - 초기 판단은 "다 만들어놓고 안 쓰니 절반을 지우자"였다. **사용자가 이를 되돌렸다.**
-  - *"지금 화면에서 뺄 건 빼고 하자"* → 전면 재설계가 아니라 **부분 편집**.
-  - *"사실 지금 있는 거 다 필요해 보이긴 해"* → 기능 제거 목록을 최소화.
-  - *"현재 홈 화면은 이뻐서 그건 냅두고 싶어, 의미도 있고"* → 홈 시각 구성은 **변경 금지**.
+  - → 전면 재설계가 아니라 **부분 편집**.
+  - → 기능 제거 목록을 최소화.
+  - → 홈 시각 구성은 **변경 금지**.
 - 실제 코드를 읽어보니 이 판단이 타당하다.
   - `/investments`는 실시간 가격·5분봉·심리 온도계·스마트 머니가 **실제로 동작**하고, 변동률 blink 2초 같은 디테일까지 들어가 있다. 지울 이유가 없다.
   - 홈의 `AnalysisGraph`는 카테고리별 막대에 진입 애니메이션까지 구현되어 있다.
@@ -186,7 +186,7 @@
 |---|---|---|---|
 | shell | `pages/home/index.tsx` | 추가 | 최상단에 `WeeklyPlanRow` + `TaxDeadlineRow` 2줄. **기존 4블록 순서 유지** |
 | shell | `components/Home/Header/**` | 유지 | 손대지 않음 |
-| shell | `components/TipsApp/**` | 유지 | 손대지 않음 (사용자 결정) |
+| shell | `components/TipsApp/**` | 유지 | 손대지 않음 |
 | shell | `components/Home/WeeklyPlanRow` · `TaxDeadlineRow` | 신규 | FEATURE-003 / FEATURE-002 요약 |
 | shell | `components/Home/TabBar` | 신규 | 모바일 하단 탭바 5개 (FR-36) |
 | web | `pages/onboarding` + `widgets/onboarding-flow` + `features/accept-invite` | **완료** | ~~초대 코드 + 계좌 연결 + 적립액 3스텝. 뒤 두 단계는 **안내만** 한다 — 연결 화면은 F001, 적립 설정은 F003~~ **정정 2026-11-06(서버 S3a)** 옛 3스텝 온보딩 은퇴 — 도메인 선택(`SRV-REQ-048` FR-1 · `BFF-REQ-046` FR-6 · `FE-REQ-055` FR-4) |
@@ -204,7 +204,7 @@
 | investments | `MarketPreviewChart.tsx` | 수리 | `period` 오타 정정 |
 | investments | `component/Coach/*` · `Invoice/*` · `Tax/*` · `Position/*` | 신규 | 신규 탭 본문 (FEATURE-001~004) |
 | investments | `component/InvestmentsApp/MyInvestments.tsx` | 수리 | 오타 + "주식" 섹션에 보유 요약 |
-| investments | `component/InvestmentsApp/AnalysisGraph/**` | 유지 | 손대지 않음 (사용자 결정) |
+| investments | `component/InvestmentsApp/AnalysisGraph/**` | 유지 | 손대지 않음 |
 
 > **개정 2026-09-21.** 위 표의 `WeeklyPlanRow` · `TaxDeadlineRow` · `TabBar` 5개 · `investmentTabs.ts` 4항목 · `Coach/Invoice/Tax/Position` 탭 본문 · `MarketPreview` AI 카드 · 게이지 적중률 한 줄 행은 **이 스펙에서 만들지 않는다**(FR-30~33 · 36 대체/이관). 온보딩 2단계 "계좌 연결"은 **"첫 보유 기록 입력"**(기본안 — 감사 문서 B12, F006 소유)으로 바뀐다. 아래가 추가분이다(웹 경로는 FSD — `salt-microFe/apps/web`).
 
@@ -398,17 +398,17 @@ flowchart TB
 |---|---|
 | 2026-09-08 | 초안 작성 |
 | 2026-09-08 | 서약/쿨다운 알림 참조 제거, 초대 코드 인증으로 전환, `AssetType` 3자산군 확장 |
-| 2026-09-08 | **전면 개정 — "제거"에서 "편집"으로.** 사용자 결정(*"지금 화면에서 뺄 건 빼고 하자"*, *"지금 있는 거 다 필요해 보이긴 해"*, *"현재 홈 화면은 이뻐서 냅두고 싶어"*)에 따라 판정 축을 유지/수리/추가/빼기/보류 5개로 재정의. 실제 삭제는 화면 밖 죽은 코드 5건으로 한정, 화면 없는 백엔드는 보류(동면). 홈 시각 구성과 투자 페이지 레이아웃을 변경 금지 목록(E절)으로 명시. 신규 기능은 홈 상단 2줄 + `/investments` 탭 4개로 편입 |
+| 2026-09-08 | **전면 개정 — "제거"에서 "편집"으로.** 결정에 따라 판정 축을 유지/수리/추가/빼기/보류 5개로 재정의. 실제 삭제는 화면 밖 죽은 코드 5건으로 한정, 화면 없는 백엔드는 보류(동면). 홈 시각 구성과 투자 페이지 레이아웃을 변경 금지 목록(E절)으로 명시. 신규 기능은 홈 상단 2줄 + `/investments` 탭 4개로 편입 |
 | 2026-09-18 | **관심 종목 탭 + 수리 9건 구현**(PR #41). C절 FR-20~27·29 를 `Done` 으로. 근거: `requirements/reports/checklists/F000-watchlist-tab.md` |
 | 2026-09-18 | **초대 코드 · 온보딩 3스텝 구현.** FR-28 을 `Done` 으로 — 서버 `auth`·`onboarding` 컨텍스트 신설, BFF 온보딩 3계약, 프론트 온보딩 화면. `POST /api/auth/register` · `PATCH /api/users/password` · `DELETE /api/users/account` 가 404 다. 근거: `requirements/reports/checklists/F000-invite-onboarding.md`. **온보딩 2·3 단계는 판정만 하고 화면은 F001·F003 이 만든다** |
-| 2026-09-21 | **실시간 시세 신뢰성 슬라이스.** 사용자 결정(*"Investment 쪽부터 계속"*)으로 동면 410·알림 2종보다 먼저 했다. 기능 요구사항 번호를 새로 닫지는 않는다 — FR-21(WebSocket 기준 시각)이 **멈춘 시세에도 기준 시각을 보여주던 것**을 고쳤고, 투자 화면 시세가 조용히 멈추는 경로 넷(BFF)과 기동 시 거래소 429(서버)를 닫았다. 변경 금지 목록(E절) 항목은 건드리지 않았다. 근거: `requirements/reports/checklists/F000-realtime-reliability.md` |
+| 2026-09-21 | **실시간 시세 신뢰성 슬라이스.** 사용자 결정으로 동면 410·알림 2종보다 먼저 했다. 기능 요구사항 번호를 새로 닫지는 않는다 — FR-21(WebSocket 기준 시각)이 **멈춘 시세에도 기준 시각을 보여주던 것**을 고쳤고, 투자 화면 시세가 조용히 멈추는 경로 넷(BFF)과 기동 시 거래소 429(서버)를 닫았다. 변경 금지 목록(E절) 항목은 건드리지 않았다. 근거: `requirements/reports/checklists/F000-realtime-reliability.md` |
 | 2026-09-21 | **시세 표 필터 · 기간 변동률 · 레이아웃.** 변경 금지 목록(E절)의 "정렬 5 / 순서 2 / 기간 7"이 **동작하지 않고 있었다** — 기간 7개가 같은 목록, 오름차순이 내림차순과 같았다. 목록 · 컬럼 · 색은 그대로 두고 동작만 살렸다. 1280px 가로 스크롤 · 프리뷰 넘침도 닫았다. 근거: `requirements/reports/checklists/F000-market-table.md` |
 | 2026-09-21 | **스토리보드 갭 감사 반영 + ADR-002.** D절 FR-30 · 31 · 36 을 **대체됨**(D6 · D7 · F006 3탭), FR-32 · 33 을 **F004 로 이관**, FR-34 · 35 를 **열린 질문 Q2** 로. FR-11 알림 2종 → 1종. 신규 D-2절 FR-40~46: 종목 검색 · 추적 자산 10(D8) · 뉴스 감정 배지 · 종목 연결(B11) · 북마크(D5, 목록 위치는 이 문서 기본안) · 목표 수량(B5) · 투자 화면 UX 상태(B22) · 신호 컬럼 없음(D4). UX 상태 "최대 5개" → 10개. Open Questions 절 신설. 근거: `pm/requirements/reports/feature-audits/2026-09-21-storyboard-gap.md` · `requirements/decisions/ADR-002-drop-ledger-invoice-tax.md` |
 | 2026-09-22 | **BFF 부채 정리 슬라이스.** FR-14 를 BFF 쪽에서 구현 — `/api/app/feed` · `/api/missions*` · `/api/users/points/*` · `/api/users/achievements` · `/api/dashboard*` · `/api/users/dashboard`(미션 · 포인트 요약, 스펙 목록 밖) 가 `410 ENDPOINT_DORMANT`(프론트 호출 0건). 같은 PR 에서 BFF 가 서버 4xx 를 500 으로 뭉개던 5경로를 고쳐 **토큰 만료가 401 로 보인다.** 서버 동면(`SRV-REQ-009` FR-7·8)은 남음. 근거: `requirements/reports/checklists/F000-bff-cleanup.md` |
 | 2026-09-23 | 구현 진행 기록 — **세션 슬라이스 (FE)**: 로그인이 목이었다. `POST /api/v1/auth/login` MSW 목이 `mock-jwt-token` 을 주고 화면이 그것을 세션으로 저장해, 초대제 계정(FR-20~23)으로 들어와도 `/api/app/*` 가 전부 401 이었다 — 사용자에게는 "로그인은 됐는데 코치 · 관심 목록 · 자산이 비어 있는" 상태로 보였다. 실제 계약(`POST /api/auth/login`, BFF 프록시)에 붙이고 목을 지웠으며, 액세스 토큰 15분에 맞춰 갱신을 넣었다(`FE-REQ-011` FR-62). 로그인 화면에 초대 안내를 넣어 **계정이 없는 사람의 경로가 화면에서 이어진다**(FR-63). 남은 것: 비공개 경로 가드(FR-61)와 토큰 쿠키 이관은 `FE-REQ-013`. 근거 `requirements/reports/checklists/F000-web-session.md` |
 | 2026-09-23 | 구현 진행 — **목(가짜 데이터) 전부 제거**: 홈 목표는 실제 서버 데이터로 보인다(D-Day · 달성률은 서버에 없어 "—"). 홈의 "지난주 대비 N% 덜 썼어요"는 지어낸 숫자라 지웠다 — 소비 데이터를 모으는 기능이 없다. 홈 보유 목록에 종목 로고. **PM 확인**: 소비 분석을 다시 넣으려면 소비 데이터 출처부터 정해야 한다. 근거 `salt-microFe/requirements/reports/checklists/FE-REQ-012.md` |
-| 2026-10-26 | **상태 칸 정리** — 사용자 "정리". 기능 표 상태 칸이 "Draft" 로 남아 실제 진행과 어긋났다. REQ 상태 표 · 체크리스트 · 커밋 · 코드로 확인한 것만 바꿨다: 완료 13 · 부분 5(서버 동면 경로 `/api/missions` · `/api/feed` · `/api/dashboard` 가 아직 등록됨 등) · Draft 9 · 대체/이관 7(국내 주식 자리는 F011 이 대신). 요구 문장은 그대로 |
-| 2026-10-27 | **동면 410 · ADR-002 잔재 슬라이스** — 사용자 "ADR-002 잔재 정리". FR-10 · 12 · 13 완료, FR-14 부분(1주 로그). 서버 동면 8경로 410 · BFF 홈 조립 동면 소스 제거(같은 PR — 서버만 바꾸면 홈이 깨진다). 되살리기 테스트에서 동면 셋(`dashboard` · `feed` · `insight-ranking`)이 동면 전부터 언제나 500 인 결함 발견 — 되살리는 PR 에서. 루트 `F000-dormant-410` |
+| 2026-10-26 | **상태 칸 정리**. 기능 표 상태 칸이 "Draft" 로 남아 실제 진행과 어긋났다. REQ 상태 표 · 체크리스트 · 커밋 · 코드로 확인한 것만 바꿨다: 완료 13 · 부분 5(서버 동면 경로 `/api/missions` · `/api/feed` · `/api/dashboard` 가 아직 등록됨 등) · Draft 9 · 대체/이관 7(국내 주식 자리는 F011 이 대신). 요구 문장은 그대로 |
+| 2026-10-27 | **동면 410 · ADR-002 잔재 슬라이스**. FR-10 · 12 · 13 완료, FR-14 부분(1주 로그). 서버 동면 8경로 410 · BFF 홈 조립 동면 소스 제거(같은 PR — 서버만 바꾸면 홈이 깨진다). 되살리기 테스트에서 동면 셋(`dashboard` · `feed` · `insight-ranking`)이 동면 전부터 언제나 500 인 결함 발견 — 되살리는 PR 에서. 루트 `F000-dormant-410` |
 | 2026-10-28 | **웹 API 에러 정규화 슬라이스(FE).** FR-27 의 짝 — 차트 `period` 를 enum 으로(`FE-REQ-012` FR-2). 실패 모양 `ApiError { status, code, retriable }` 하나 · 전역 기본값이 4xx 를 두 번 더 부르던 것 수정(상세 차트 실패 표시 4.2 → 1.0초). 제품 문구 변경 없음. 후속(같은 날): 모르는 코인 차트 500 → 404 · BFF 거부에도 `code` — 계약은 추가만. 루트 `F000-api-error-normalize` |
 | 2026-10-28 | **FR-11 완료 — 알림 1종 슬라이스.** 코치 판단 변화가 `signal_update` + `coach.decision_changed` 로 바뀌었다(문장은 프론트). 목록 · 안 읽은 수 · 읽음이 1종만 — F006 FR 일부를 앞당김. 루트 `F000-notification-kind-gate` |
 | 2026-10-29 | 전수 조사 — Q2 닫힘(2026-10-07, F011) 반영 머리 블록 |

@@ -22,10 +22,10 @@
 
 | 항목 | 사유 | 언제 닫히나 |
 |---|---|---|
-| **원장 5행 삭제(사용자 손)** | 이 REQ 는 DB 를 쓰지 않는다(사용자 결정). 지우기 전엔 `target_weight_live` 가 계속 `LedgerMismatch` | 사용자가 아래 SQL 실행 → 다음 매일 배치 |
+| **원장 5행 삭제(사용자 손)** | 이 REQ 는 DB 를 쓰지 않는다. 지우기 전엔 `target_weight_live` 가 계속 `LedgerMismatch` | 사용자가 아래 SQL 실행 → 다음 매일 배치 |
 | **`kis_hourly` 죽은 행(사용자 손)** | 11-16 커밋 안 된 시제품이 남긴 `source_status` 행 — 쓰는 코드 0, 수집 모니터 F2 에 "26시간 넘음"으로 잡힘 | 사용자가 아래 SQL 실행 |
 | 머지 뒤 실회차 | 예측 배치는 `~/.salt-run`(main) 에서 돈다(`OPS-005`) — 이 브랜치 코드는 머지 전엔 안 돈다 | 머지 + 다음 매일 배치: `target_weight_live` ok · `binance` `last_success_at` 찍힘 · `last_error` NULL |
-| `naver_datalab` 행 `last_success_at` NULL | 수집이 꺼져 있다(`FC-REQ-017` FR-6) — 판정 규칙을 고쳐도 돌지 않으니 그대로. 모니터 F2 "성공 기록 없음"에 계속 나온다 | 수집을 다시 켜거나 행을 지울 때(사용자 결정 — 아래 SQL 선택) |
+| `naver_datalab` 행 `last_success_at` NULL | 수집이 꺼져 있다(`FC-REQ-017` FR-6) — 판정 규칙을 고쳐도 돌지 않으니 그대로. 모니터 F2 "성공 기록 없음"에 계속 나온다 | 수집을 다시 켜거나 행을 지울 때(아래 SQL 선택) |
 | `test_neighbors_on_hub_assets_stay_fast` 실패 | 실 DB 성능 시험 — `f_agent_neighbors(asset:crypto:BTC, 2홉)` 290ms > 200ms. 이 브랜치가 건드린 코드 0(SQL 함수 · 에이전트 도구 무변경) — 언급 간선이 늘어난 데이터 성장 | `FC-REQ-023` 후속(별도 브랜치) |
 | 진짜 구멍이 나중에 메워지는 경우 | 뒤 봉이 있는 상태에서 `missing_bar` 를 쓴 뒤 그 봉이 백필되면 여전히 대조가 갈린다. 업비트 증분은 종목마다 마지막 봉부터 이어 받아 가운데 구멍이 생기지 않는다(`ingest_prices.resume_start`) — 실제로 난 적 0 | 생기면 그때 |
 
@@ -48,10 +48,10 @@ DELETE FROM forecast.source_status WHERE source = 'kis_hourly';
 -- DELETE FROM forecast.source_status WHERE source = 'naver_datalab';
 ```
 
-## 2026-12-02 사용자 승인 뒤 DB 정리 · 실회차
+## 2026-12-02 뒤 DB 정리 · 실회차
 
 | 항목 | 결과 | 근거 |
 |---|---|---|
 | 지우기 전 백업 | 6행 | `salt-forecast/reports/ledger-fix-2026-12-02-target-weight-outcome.csv`(5) · `…-source-status-kis-hourly.csv`(1) |
-| 삭제 | 충족 | 사용자 "다해줘" — outcome 11-23 `missing_bar` 5행 · `source_status` kis_hourly 1행. 뒤 조회 0 · 0 |
+| 삭제 | 충족 | — outcome 11-23 `missing_bar` 5행 · `source_status` kis_hourly 1행. 뒤 조회 0 · 0 |
 | `target_weight_live` 실회차(실행 트리 · 옛 코드) | 통과 | rows 15 — 11-23 결과 5행 `late`(0.1 → −0.00661 … 0.5 → −0.03347, 읽기 전용 재계산과 같음) · 11-30 비중 5행. 이 브랜치의 가드는 같은 일이 다시 박히지 않게 하는 몫 |
