@@ -3,36 +3,48 @@ id: BFF-REQ-058
 feature: F000
 area: bff
 kind: worker
-title: "시세 null 가드 — 거래 전 신규 상장 티커가 캐시 · 화면 · 서버 묶음에 들어가지 않는다"
+title: "투자 > 시세 > 빈 값 거르기 기능 정의"
 priority: high
 created: 2026-12-02
+revised: 2026-12-03
 status: in-progress
 source: "수집 모니터(OPS-006) W1 — 2026-12-02 15:06 부터 BFF 시세 워커가 5초마다 서버 `/investment/internal/update-prices` 500. 서버 짝 `SRV-REQ-067`"
 ---
 
-## 목적
+## Summary
 
-업비트는 거래 시작 전 신규 상장 종목(12-02 RITUAL)의 티커 가격 칸을 비워 보낸다. BFF 가 그 값을 거르지 않고 캐시에 넣어
-① 5초마다 서버 묶음 갱신 전체가 `Decimal(null)` 로 500 ② 화면 `price_update` · 봉 빌더에 null 가격이 흘렀다.
-불변식: **가격 · 등락률이 유한한 수이고 가격 > 0 인 티커만 시세가 된다.** 금액은 계산하지 않는다(거래소 값을 옮기기만).
+거래 전인 신규 상장 종목처럼 가격이 빈 시세를 거르는 동작을 정의한다.
 
-## FR
+가격과 등락률이 유한한 숫자이고 가격이 0보다 클 때만 시세로 쓴다.
 
-| FR | 내용 |
+## Feature Description
+
+### 받을 때 (FR-1)
+
+| 상황 | 결과 |
 |---|---|
-| FR-1 | `src/services/upbit-ticker.ts` `toCryptoPrice`(순수) — 위 불변식을 어기면 null. `handlePriceUpdate` 는 null 이면 캐시 · 송신 · 봉 갱신을 모두 건너뛴다 |
-| FR-2 | 시세 워커는 보내기 전에 한 번 더 거른다(`isSendablePrice`) — 캐시에 이미 들어간 값 · 다른 경로. 보낼 것이 0 이면 호출하지 않는다 |
-| FR-3 | 등락 금액이 비면 `null` 로 둔다(0 으로 접지 않는다). 응답 · 페이로드 모양은 그대로 |
+| 조건에 맞음 | 저장하고 화면에 보내고 봉을 갱신한다 |
+| 조건에 안 맞음 | 셋 다 건너뛴다 |
 
-## 수용 기준
+### 서버로 보낼 때 (FR-2)
 
-- [x] 경계 표 시험 12(null · undefined · NaN · Infinity · 문자열 · 0 · 음수 · 등락률 null · 시각 없음 / 정상 · 등락 금액 없음 · 등락률 0) · 값 그대로 · 보내기 전 거름
-- [x] 변이 4/4 잡음
-- [x] `npm run build` · `npm test` 통과
-- [ ] 재기동 뒤 워커 로그에 `update-prices 500` 0 (서버 짝 `SRV-REQ-067` 와 함께)
+- 시세 작업(워커)이 보내기 전에 한 번 더 거른다.
+- 보낼 것이 없으면 서버를 부르지 않는다.
+
+### 등락 금액 (FR-3)
+
+- 비어 있으면 `null`이다. 0으로 채우지 않는다.
+- 응답 모양은 바뀌지 않는다.
+
+### 남은 확인
+
+- 다시 켠 뒤 작업 로그에 `update-prices` 500이 없는지 확인한다.
 
 ## Changelog
 
-| 날짜 | 변경 |
-|---|---|
-| 2026-12-02 | 신규(`fix/bff-req-058-price-null-guard`) — 순수 가드 · 워커 거름 · 시험 3(경계 12). 근거: 수집 모니터 W1 · 조사(서버 스택 `PrismaWatchlistRepository.ts:142`). 루트 `F000-new-listing-null-price-slice.md` |
+- 관련 문서: `SRV-REQ-067` · `OPS-006` W1 · 루트 `F000-new-listing-null-price-slice.md`
+- 구현: `services/upbit-ticker.ts` `toCryptoPrice` · `isSendablePrice` · `handlePriceUpdate`
+  - 사유: 2026-12-02 거래 전 상장 종목의 빈 가격 때문에 서버 묶음 갱신이 5초마다 500
+  - 시험 3개(경계 12), 변이 4/4
+- **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
+- **2026-12-02**: 신규(`fix/bff-req-058-price-null-guard`) — 순수 가드 · 워커 거름 · 시험 3(경계 12). 근거: 수집 모니터 W1 · 조사(서버 스택 `PrismaWatchlistRepository.ts:142`). 루트 `F000-new-listing-null-price-slice.md`
