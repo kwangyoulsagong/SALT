@@ -1,33 +1,35 @@
 ---
 id: SLICE-FORECAST-DROP-EXTRA-SYMBOLS
-title: "예측 — 읽는 곳 없는 설정 FORECAST_EXTRA_SYMBOLS 삭제"
+title: "예측 > 설정 > 추가 종목 설정 삭제 슬라이스"
 priority: low
-labels: [forecast, chore, slice]
+labels: [슬라이스, 예측]
 created: 2026-11-18
 status: done
+revised: 2026-12-03
 ---
 
 ## Summary
 
-사용자가 `.env` 의 `FORECAST_EXTRA_SYMBOLS` 용도를 물었다 — 코드가 읽는 곳이 0(정의 · 도우미 함수만)이라 값을 넣어도 효과가 없었다.
-(2026-11-18). 처음엔 따로 브랜치였다가 — `feat/fc-req-024-personal-projection-scoring` 에 같이.
+읽는 곳이 없는 설정을 지우는 슬라이스를 정의한다.
+
+예측 설정 `FORECAST_EXTRA_SYMBOLS` 를 없앤다. 예측 대상은 업비트 원화 마켓 전체 그대로다.
+
+---
 
 ## 범위
 
-| REQ | 이번 몫 |
+### 동작
+
+| 항목 | 동작 |
 |---|---|
-| `FC-REQ-007` | `config.py` `extra_symbols` · `extra_symbol_list` 삭제 · `.env.example` 줄 삭제 |
+| 삭제 | 설정 항목과 예시 환경 파일의 줄 |
+| 유지 | `FORECAST_KR_EVENT_SYMBOLS` |
+| 동작 변경 | 없음 |
 
-## 판단
-
-1. 동작 변경 0 — 예측 대상은 업비트 원화 마켓 전체 그대로. `FORECAST_KR_EVENT_SYMBOLS` 는 쓰이는 덮어쓰기라 남긴다
-
-## 범위 밖
-
-없음
+---
 
 ## Changelog
 
-| 날짜 | 변경 |
-|---|---|
-| 2026-11-18 | 신규 · done |
+- **2026-12-03**: 대상별로 나눠 다시 씀
+  - FR: FC-REQ-007 이 파일
+- **2026-11-18**: 신규 · done (FC-REQ-024 브랜치에서 함께)

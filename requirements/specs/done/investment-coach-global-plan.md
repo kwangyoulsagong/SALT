@@ -1,37 +1,53 @@
-# Investment Coach Global Plan
+---
+id: SLICE-INVESTMENT-COACH-PLAN
+title: "투자 > AI 코치 > 전 영역 계획 슬라이스"
+labels: [슬라이스, 투자]
+revised: 2026-12-03
+---
 
-## Scope
+## Summary
 
-SALT 수익 목표형 투자 코치 기능을 PM, 프론트엔드, BFF, 서버가 같은 요구사항 흐름으로 진행하기 위한 글로벌 계획이다.
+투자 코치 기능의 전 영역 계획을 정의한다.
 
-## Source Specs
+PM, 서버, BFF, 프론트가 같은 요구사항 흐름으로 AI 코치 판단, 외부 주문 전 체크, 행동 코치, 익절 · 손절 계획, 신호 성과를 만든다.
 
-| Area | Document | Purpose |
+---
+
+## 범위
+
+### 영역별 스펙
+
+| 기능 | 서버 | BFF |
 |---|---|---|
-| PM | `pm/requirements/specs/done/investment-new-feature-plan.md` | 제품 목표, UX 흐름, 정책, 수용 기준 |
-| Frontend | `salt-microFe/requirements/specs/done/` | 화면/상태/API 연동 요구사항 |
-| BFF | `bff/requirements/specs/done/BFF-REQ-001.md` | AI Coach 화면 계약 |
-| BFF | `bff/requirements/specs/done/BFF-REQ-002.md` | 외부 주문 전 체크 화면 계약 |
-| BFF | `bff/requirements/specs/done/BFF-REQ-003.md` | 행동 코치 화면 계약 |
-| BFF | `bff/requirements/specs/done/BFF-REQ-004.md` | 익절/손절 플랜 화면 계약 |
-| BFF | `bff/requirements/specs/done/BFF-REQ-005.md` | 신호 성과 화면 계약 |
-| Backend | `salt-server/requirements/specs/done/SRV-REQ-001.md` | AI Coach 점수 기반 판단 |
-| Backend | `salt-server/requirements/specs/done/SRV-REQ-002.md` | 외부 주문 전 체크 |
-| Backend | `salt-server/requirements/specs/done/SRV-REQ-003.md` | 행동 코치 |
-| Backend | `salt-server/requirements/specs/done/SRV-REQ-004.md` | 익절/손절 플랜 |
-| Backend | `salt-server/requirements/specs/done/SRV-REQ-005.md` | 신호 성과 추적 |
+| AI 코치 점수 판단 | SRV-REQ-001 | BFF-REQ-001 |
+| 외부 주문 전 체크 | SRV-REQ-002 | BFF-REQ-002 |
+| 행동 코치 | SRV-REQ-003 | BFF-REQ-003 |
+| 익절 · 손절 계획 | SRV-REQ-004 | BFF-REQ-004 |
+| 신호 성과 추적 | SRV-REQ-005 | BFF-REQ-005 |
 
-## Execution Order
+- 제품 목표와 정책은 PM 기획(investment-new-feature-plan), 화면 요구는 프론트 스펙에 둔다.
 
-1. PM spec에서 사용자 흐름과 정책을 확정한다.
-2. 서버 spec에서 raw API 계약과 데이터 계산 책임을 확정한다.
-3. BFF spec에서 프론트 화면 view model 계약을 확정한다.
-4. 프론트 spec에서 화면 상태, API 호출, 빈/로딩/에러 상태를 확정한다.
-5. 루트 checklist에서 전체 계약 정합성을 검증한다.
+### 순서
 
-## Global Acceptance
+1. PM 이 사용자 흐름과 정책을 정한다.
+2. 서버가 원본 API 와 계산 책임을 정한다.
+3. BFF 가 화면 뷰모델 계약을 정한다.
+4. 프론트가 화면 상태, 호출, 빈 · 로딩 · 에러 상태를 정한다.
+5. 루트 체크리스트에서 계약이 맞는지 확인한다.
 
-- PM, BFF, 서버 문서가 같은 feature scope를 설명한다.
-- BFF response contract는 서버 API로 구성 가능해야 한다.
-- 프론트 요구사항은 BFF response contract와 충돌하지 않아야 한다.
-- 주문 실행, 자동매매, 국내 주식 실시간 API는 별도 PoC 전까지 범위 밖으로 유지한다.
+### 수용 기준
+
+- PM, BFF, 서버 문서가 같은 범위를 말한다.
+- BFF 응답은 서버 API 로 만들 수 있고 프론트 요구와 어긋나지 않는다.
+
+### 범위 밖
+
+- 주문 실행, 자동매매
+
+---
+
+## Changelog
+
+- **2026-12-03**: 대상별로 나눠 다시 씀
+  - FR: 전 영역 계획 이 파일
+- **2026-10-08**: 국내 주식 시세는 F011 에서 다룬다
