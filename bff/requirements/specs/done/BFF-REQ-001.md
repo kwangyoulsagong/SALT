@@ -1,72 +1,115 @@
 ---
 id: BFF-REQ-001
-title: Investment Coach BFF > AI Coach 화면 API 정의 · 연동
+title: AI 코치 > 미리보기 API 정의 · 연동
 priority: high
-labels: [API 정의, API 연동, 계약 정의, 기능 정의]
+labels: [API 정의, API 연동, 투자]
 created: 2026-05-25
 revised: 2026-12-03
 ---
 
 ## Summary
 
-AI 코치 화면이 쓰는 미리보기, 상세, 설정, 피드백 API를 정의한다.
+AI 코치 미리보기 API의 정의와 연동을 정의한다.
 
-서버가 계산한 판단 점수(`score`)는 그대로 화면에 전달한다. 주문, 거래소로 바로 가는 링크, 자동매매 같은 값은 없다. 상세와 해설은 `BFF-REQ-023`, `BFF-REQ-024`가 지금 기준이다.
+투자 화면 옆 미리보기에 종목의 머리말, 배지, 단타 · 장기 판단과 서버가 계산한 점수(`score`)를 내려준다. 주문, 거래소로 가는 링크, 자동매매 값은 없다.
+
+---
 
 ## API Specs
 
-### 미리보기
+### GET /api/app/ai-coach/preview
 
-```
-GET /api/app/ai-coach/preview?symbol=
+- 한 종목의 판단 미리보기를 돌려준다. 로그인이 필요하다.
+
+#### Query Parameter
+
+| 이름 | 타입 | 필수 | 설명 |
+|---|---|---|---|
+| `symbol` | string | 아니오 | 없으면 `BTC`. 대문자로 바꿔 쓴다 |
+
+#### Response — 200
+
+```json
+{
+  "success": true,
+  "data": {
+    "symbol": "BTC",
+    "headline": "BTC 단타 관점은 관망입니다. 손절 기준이 없는 진입은 손실 폭을 미리 정하지 못합니다.",
+    "badge": "관망",
+    "decisions": {
+      "scalp": {
+        "mode": "scalp",
+        "label": "관망",
+        "action": "wait",
+        "riskLevel": "medium",
+        "timeframe": "24h",
+        "headline": "BTC 단타 관점은 관망입니다. 손절 기준이 없는 진입은 손실 폭을 미리 정하지 못합니다.",
+        "reasons": [],
+        "risks": ["기술 지표가 과열권에 가깝습니다."],
+        "score": 50
+      },
+      "longTerm": null
+    },
+    "reasons": [],
+    "risks": ["기술 지표가 과열권에 가깝습니다."],
+    "missingData": [],
+    "dataFreshness": { "priceUpdatedAt": "2026-12-03T01:00:00.000Z" }
+  }
+}
 ```
 
-| 필드 | 설명 |
+| 필드 | 타입 | 설명 |
+|---|---|---|
+| `symbol` | string | 종목 |
+| `headline` | string \| null | 투자유의 종목이면 `null` |
+| `badge` | string \| null | 고른 모드의 판단 이름. 판단이 없으면 `null` |
+| `decisions.scalp` · `decisions.longTerm` | object \| null | 모드별 판단 |
+| `decisions.*.label` | string | `단타 기회 후보` · `장기 모아가기 후보` · `관망` · `지금은 피하기` |
+| `decisions.*.action` | string | `review_short_opportunity` · `review_accumulation` · `wait` · `avoid` |
+| `decisions.*.riskLevel` | string | `medium` · `high` |
+| `decisions.*.timeframe` | string | `24h` · `30d` |
+| `decisions.*.score` | number | 0~100. 서버 값 그대로 |
+| `reasons` · `risks` | string[] | 고른 모드의 근거와 위험 |
+| `missingData` | string[] | 빠진 재료 |
+| `dataFreshness` | object | 서버의 기준 시각 값 그대로 |
+
+#### Error
+
+| 코드 | 경우 |
 |---|---|
-| `symbol` · `headline` · `badge` | 판단이 없으면 `null` |
-| `decisions.scalp` · `decisions.longTerm` | `mode` · `label` · `action` · `riskLevel` · `timeframe` · `headline` · `reasons` · `risks` · `score` |
-| `reasons` · `risks` · `missingData` · `dataFreshness` | 서버 값 |
+| 401 | 토큰이 없다 |
+| 4xx | 서버가 거절하면 상태와 코드를 그대로 전달한다 |
+| 504 `UPSTREAM_TIMEOUT` | 서버 응답 시간 초과 |
 
-### 상세
-
-```
-GET /api/app/ai-coach/detail?symbol=&mode=
-```
-
-- 응답은 `SymbolCoachViewModel`(`modes`). `symbol` 기본 `BTC`, `mode`가 없으면 서버가 정한다.
-
-### 프로필 · 피드백
-
-| 경로 | 응답 |
-|---|---|
-| `GET /api/app/ai-coach/profile` · `PATCH` | `riskTolerance` · `maxSingleAssetWeight` · `rebalanceBand` · `panicSellWindowHours` · `defaultMode` · `notificationLevel` · `hidePurchasePrice` · `supportedModes`(GET) |
-| `POST /api/app/ai-coach/feedback` | `{ id, symbol, recordedAt, status: "recorded" }` |
+---
 
 ## API Integration
 
 ### 1. 요청 조건
 
-- 모두 로그인해야 하고, 받은 토큰을 서버에 그대로 전달한다.
+- 받은 토큰으로 서버 `GET /ai-coach?symbol=&preview=true`를 부른다.
+- 조회라서 실패하면 한 번 다시 시도한다.
 
-### 2. 서버 호출
+### 2. 응답 → 화면 매핑
 
-| BFF | 서버 |
+| 서버 | 화면 |
 |---|---|
-| preview | `/ai-coach?symbol=&preview=true` |
-| detail | `/ai-coach?symbol=&mode=` + `/market-intelligence/:symbol/news?limit=3` 병렬 |
+| `modeDecision.label` | `badge` |
+| `modeDecision.reasons` · `risks` | `reasons` · `risks` |
+| `dualDecision.scalp` · `longTerm` | `decisions.scalp` · `decisions.longTerm` |
 
 ### 3. Empty / Error
 
 | 상태 | 결과 |
 |---|---|
-| 투자유의 | preview 판단 · headline을 비운다 |
-| 뉴스 실패 | 판단은 응답, `degradedFields: ['news']` |
-| 판단 실패 | 마지막 성공값 + `staleSince`, 없으면 오류 |
-| 계약 위반 | 502 `coach_unavailable` |
+| 판단 없음 | `badge`와 해당 모드가 `null`. `관망`을 만들어 넣지 않는다 |
+| 투자유의 | `headline`, `badge`, 두 모드가 `null`, `reasons`와 `risks`는 빈 배열 |
+
+---
 
 ## Changelog
 
-- **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
-  - 이전: decision card 에 `confidence` 포함(D3 로 제거), `POST /api/app/ai-coach/explain` public prototype(auth · rate-limit TODO), detail 은 `decisionCards[]`
-  - 이전 구현 위치: `bff/src/rest/routes/ai-coach.routes.ts`, `bff/src/rest/controllers/ai-coach.controller.ts`, `bff/src/services/app-ai-coach.service.ts`
-- **2026-10-29**: 전수 조사 — `BFF-REQ-023` · `024` 로 대체. explain 은 인증 뒤
+- **2026-12-03**: 대상별로 나눠 다시 씀
+  - FR: 미리보기 이 파일 · 상세 BFF-REQ-001-02 · 설정 BFF-REQ-001-03 · 피드백 BFF-REQ-001-04
+- **2026-10-29**: `BFF-REQ-023` · `024`로 상세 계약을 바꾸고 `confidence`를 제거, 해설 경로에 로그인 필수
+- **2026-05-25**: 최초 작성

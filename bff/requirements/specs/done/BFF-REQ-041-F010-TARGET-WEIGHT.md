@@ -5,6 +5,7 @@ area: bff
 kind: API
 title: "투자 > 판정 > 목표 비중 API 정의 · 연동"
 priority: high
+labels: [API 정의, API 연동, 투자]
 created: 2026-09-29
 revised: 2026-12-03
 source: requirements/reports/research/2026-09-27-ai-judgment-upgrade.md §4-3 6 · §9-4 · §10 슬라이스 5
@@ -14,62 +15,77 @@ source: requirements/reports/research/2026-09-27-ai-judgment-upgrade.md §4-3 6 
 
 목표 비중 안내 API를 정의한다.
 
-비중과 금액은 서버 값 그대로다. BFF는 과거 성적, 근거, 실패 사례가 모두 붙었을 때만 비중을 내보낸다.
+보유 종목과 BTC · ETH의 목표 비중, 지금과의 차이, 과거 성적과 실패 사례를 내려준다. 비중과 금액은 서버 값 그대로이고, 근거 · 과거 성적 · 실패 사례가 모두 있을 때만 비중을 내보낸다.
+
+---
 
 ## API Specs
 
-### 목표 비중 (FR-1 · FR-2)
+### GET /api/app/coach/target-weights
 
-```
-GET /api/app/coach/target-weights
+- 목표 비중 안내를 돌려준다. 로그인이 필요하다.
+
+#### Response — 200
+
+```json
+{ "success": true, "data": { "status": "blocked", "reason": "disclosure_missing" } }
 ```
 
-| 필드 | 설명 |
+| `status` | 모양 |
 |---|---|
-| 행 | `status`(부족 · 초과 · 맞음 · `no_room`), `gapCapped`, `currentValueKrw` |
-| 합계 | `outsideRuleWeight` · `fundableKrw` |
-| `excluded.reason` | `no_record` 등 |
-| 과거 성적 | 규칙의 CAGR · 변동성 · 낙폭 · 상승 포착 · 평균 노출, 비트코인 보유의 CAGR · 낙폭, `claims`, 실패 사례, 기간, 등록 키, 수수료 |
-| `altShare` | 알트 비중 검증 기록. 알트 비중 자체는 어디에도 없다 (FR-5) |
-| `live` · `recordSource` | 실제 운영 기록 (FR-6) |
+| `ok` · `no_capital` | 아래 필드 |
+| `blocked` | `reason`: `no_volatility` · `stale_inputs` · `disclosure_missing` |
+| `unavailable` | 필드 없음 |
 
-### 투자금 (FR-3)
+| 필드 (`ok` · `no_capital`) | 설명 |
+|---|---|
+| `basis` · `capitalKrw` · `capitalBelowHoldings` | 계산 기준(`investable_capital` · `crypto_value`) |
+| `rows[]` | `symbol` · `held` · `core` · `sigma` · `btcBeta` · `priceKrw` · `targetWeight` · `currentWeight` · `gapWeight` · `gapCapped` · `targetValueKrw` · `currentValueKrw` · `gapValueKrw` · `gapQuantity` · `status`(`under` · `over` · `at` · `no_room`) · `stopPriceKrw` · `lossAtStopKrw` · `sigmaBand` |
+| `excluded[]` | `symbol` · `held` · `reason`(`volatility_unavailable` · `price_unavailable` · `no_record`) · `currentValueKrw` |
+| `totals` | `targetExposure` · `currentExposure` · `cashTargetWeight` · `targetBetaSum` · `betaCoveredWeight` · `lossAtStopTotalKrw` · `lossAtStopMonthlyBudgetRate` · `outsideRuleWeight` · `fundableKrw` |
+| `record` | `target` · `strategy{cagr, vol, mdd, upside, exposureMean}` · `holdBtc{cagr, mdd}` · `claims{lessDrawdown, timing, targetHit}` · `missedUpside[]` · `worstMonths[]` · `window` · `preregKey` · `feeRatePerSide` |
+| `altShare` | `preregKey` · `adopted` · `primaryTarget` · `candidates[]` · `survivorshipBias`. 알트의 목표 비중은 없다 |
+| `live` · `recordSource` | 실제 운영 기록, `backtest` · `live` |
+| 그 밖 | `targetVolatility` · `targetVolatilityIsDefault` · `maxSingleAssetWeight` · `expiresAt` · `volatilityAsOf` · `claim` · `asOf` |
 
-- `PUT /api/app/coach/risk-budget`이 `investableCapital`을 받는다. 응답 `settings.investableCapitalKrw`는 0 이하면 `null`이다.
+#### Error
+
+| 코드 | 경우 |
+|---|---|
+| 4xx | 서버의 거절 그대로 |
+
+---
 
 ## API Integration
 
 ### 1. 요청 조건
 
-- 1.5초까지 기다리고 한 번 다시 시도한다.
+- 서버 `GET /coach/target-weights`를 1.5초까지 기다리고 한 번 다시 시도한다.
+- 화면이 떠나면 요청을 끊는다.
 
-### 2. 응답 → 화면 매핑 (FR-2 · FR-4~7)
+### 2. 응답 → 화면 매핑
 
-| 상황 | 결과 |
+| 상태 | 결과 |
 |---|---|
-| 과거 성적이나 실패 사례(놓친 상승, 잃은 달 각 1건)가 없음 | `blocked: disclosure_missing` |
-| 변동성이 없는 행 | 뺀다. 남는 행이 없으면 `blocked: no_volatility` |
-| 서버 사유 `stale_inputs` | 그대로. 모르는 사유는 `no_volatility` |
-| 모르는 상태나 0~1 밖 비중 | 그 행을 뺀다 |
-| `claims`가 `true`가 아님 | 거짓 |
+| 과거 성적이 빠졌거나 놓친 상승, 잃은 달 사례가 각 1건 미만 | `blocked`, `disclosure_missing` |
+| 변동성이 없는 행, 모르는 상태, 0~1 밖 목표 비중 | 그 행을 뺀다. 남는 행이 없으면 `no_volatility` |
+| 서버가 보여줄 수 없다고 함 | `stale_inputs`는 그대로, 그 밖은 `no_volatility` |
+| `claims` 값이 `true`가 아님 | `false` |
 | 등록 키나 후보가 없음 | `altShare: null` |
-| 운영 기록이 30주 미만이거나 빠진 값이 있음 | `live`로 표시하지 않는다 |
+| 운영 기록이 30주 미만이거나 값이 빠짐 | `recordSource: "backtest"` |
 
 ### 3. Empty / Error
 
-| 상황 | 결과 |
+| 상태 | 결과 |
 |---|---|
-| 주문 기능이 없다는 표시(`orderExecution: false`)가 없음, 5xx | 200 `unavailable` |
-| 4xx | 그대로 |
+| 5xx, 시간 초과, `orderExecution: false` 표시가 없음 | 200 `unavailable` |
+
+---
 
 ## Changelog
 
-- 관련 문서: `SRV-REQ-024` FR-182~186 · FR-196 · `BFF-REQ-040`
-- 구현: `services/target-weight.viewmodel.ts` · `app-target-weight.service.ts`
-  - `BFF-REQ-040` 은 F011 몫이라 이 REQ 는 041 이다(첫 커밋 `d04bbd2` 메시지에는 040, `11e7a65` 에서 주석 정정)
-  - 출처: `requirements/reports/research/2026-09-27-ai-judgment-upgrade.md` §4-3
-- **2026-12-03**: 새 스펙 형식으로 다시 씀. 현재 코드 기준
-- **2026-10-29**: 변경 없음. 프론트 `entities/coach/api/endpoints.ts` 의 다른 줄(리스크 예산 경로 주석 "게이지 3" → "게이지 · 측정")만 바뀌었다 — 이 REQ 를 가리키는 경로 상수 · 주석 무변경(F009 슬라이스 9)
-- **2026-10-07**: FR-7 — 재료 정지 `stale_inputs`(F010 슬라이스 7, `1efb44d`)
-- **2026-09-29**: 초판 · FR-1~3 완료(`d04bbd2` · 번호 정정 `11e7a65`)
-- **2026-09-29**: FR-4~6 — target-weight@2 알트 규칙 밖 · 라이브 원장(`ae69599`)
+- **2026-12-03**: 대상별로 나눠 다시 씀
+  - FR: FR-1 · 2 · 4~7 이 파일 · FR-3 BFF-REQ-041-02
+  - 첫 커밋 `d04bbd2` 메시지의 040은 `11e7a65`에서 041로 정정 (`BFF-REQ-040`은 F011)
+- **2026-10-07**: 재료 정지 사유 `stale_inputs` 추가 (`1efb44d`)
+- **2026-09-29**: 초판. 알트 규칙 밖과 운영 기록 추가 (`ae69599`)
