@@ -23,6 +23,7 @@ import {
   FeelingMirror,
   HOUSEHOLD_SUMMARY_MESSAGES,
   InstallmentBand,
+  LandingBox,
   RevolvingBand,
   SpendCalendar,
   formatWon,
@@ -54,7 +55,7 @@ const readView = (raw: string | null): ListView => (raw === "calendar" ? "calend
 
 /**
  * 한 달 화면 본문(`FE-REQ-060` FR-2 · FR-4 · FR-13) — 요약 띠 → 확인할 것(반복 · 다음 날 기분 · 고정비) → 쓴 내역(날짜 묶음) | 달력 + 고른 날 →
- * 이 달 더 보기(할부 · 리볼빙 · 돌아보기 · 기분별 만족). 봉투 · 분류 · 착지 · 바로 적기는 오른쪽 사이드.
+ * 이 달 더 보기(할부 · 리볼빙 · 돌아보기 · 기분별 만족). 요약 띠 아래 이번 달 끝 상자(지난달 적중 — FE-REQ-429). 봉투 · 바로 적기는 오른쪽 사이드.
  * 숫자 · 보여 줄 단계(반복 `stage` · 닫을 수 있나 `closable` · 누를 수 있는 날 `markable`)는 전부 서버 값.
  * 휴대폰 배치는 여기 없다 — `/m/household`(`mobile/household`, `FE-REQ-072`)
  */
@@ -127,6 +128,8 @@ export const HouseholdBoard = ({ ym, initial }: { ym: string; initial: Household
             </Link>
           ))}
         </div>
+        {/* 이번 달 끝 상자(FE-REQ-429) — 구간 숫자는 요약 띠에 있어 숨기고, 지난달 같은 날 적중 · 맞은 기록 · 구간을 못 낸 이유를 말한다. 1024 미만 도구 줄 아래 — 도구 줄을 밀어내지 않는다 */}
+        <LandingBox month={m} hideRange className={s.section} />
         {/* 때맞춘 팁 0~1장 — 무엇을 띄울지는 서버(FE-REQ-058 FR-6) */}
         <TimelyTip context={TimelyTipContext.Household} />
         {m.current ? (

@@ -23,12 +23,11 @@ argument-hint: <요구사항 파일명 또는 자유 텍스트>
 - shared package 변경 시 app 의존성을 넣지 않는다.
 - browser-only 코드는 SSR-safe하게 격리한다.
 
-## Phase 3: Validate
+## Phase 3: Validate — 구현 직후 자동, 결함 0 까지
 
-- 변경 범위에 맞는 lint/build/type check를 실행한다.
-- app 간 직접 import, SSR 위험, MFE 계약 변경을 점검한다.
-- zone 경로 중복, cross-zone `<Link>`, zone 간 직접 import, `transpilePackages` 누락을 점검한다.
-- 요구사항 체크리스트를 작성한다.
+- 사용자에게 묻지 않고 `validate` 스킬 1 → 2 → 3(기계 검사 → 실화면 검증 → 버그 검증)을 돈다. 절차는 그 파일 한 곳에 있다
+- 결함이 나오면 Phase 2 로 돌아가 고치고 Phase 3 을 처음부터 다시 — 결함 0 인 회차가 나와야 Phase 4 로 간다
+- 요구사항 체크리스트에 상태 · 폭 · 회차별 결함과 고친 것, 범위 밖에서 찾은 것을 적는다
 
 ## Phase 4: Deliver
 
@@ -47,7 +46,8 @@ argument-hint: <요구사항 파일명 또는 자유 텍스트>
 ## Pipeline Result
 - Plan:
 - Implementation:
-- Validation:
+- Validation: (기계 검사 · 실화면 상태 n/n · 폭)
+- 버그 검증: (회차 · 찾은 결함 · 고친 것 · 범위 밖)
 - Delivery:
 - Retrospective:
 - 남은 리스크:
