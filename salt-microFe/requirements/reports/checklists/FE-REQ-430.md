@@ -31,7 +31,7 @@
 | 저장 성공 | 충족 | `기준을 저장했어요` · 보낸 본문 `{"monthlyLossBudget":…,"maxSingleAssetWeight":0.4}` — `investableCapital` 없음 |
 | 저장된 투자금 유지 | 충족 | 저장 뒤 `investableCapitalKrw` 5000000 |
 | 1440 · 1280 · 1024 · 900 · 768 | 충족 | 가로 넘침 0. 상한 → 목표 변동성 → 안내 1 → 안내 2 → 저장이 40 · 35 · 26 · 26px 간격으로 붙어 빈 자리 없음(1440: 901 · 941 · 976 · 1002 · 1028) |
-| `/m/coach/report` 390(iPhone UA) · 360(Android UA) | 충족 | 칸 넷 · 안내 둘 · 가로 넘침 0 · `pageerror` 0 |
+| `/m/coach/report` 390(iPhone UA) · 360(Android UA) | 충족 | 칸 넷 · 안내 둘 · 가로 넘침 0 · `pageerror` 0(기준을 저장한 뒤라 머리 문구 상태는 데스크톱에서만 봤다 — 같은 컴포넌트) |
 | 페이지 오류 | 충족 | 콘솔 오류는 일부러 끊은 저장 요청 두 줄뿐 |
 
 ## 2. 기계 검사
@@ -40,6 +40,7 @@
 |---|---|
 | `pnpm check-types` · `pnpm lint` · `pnpm test` | 통과 |
 | Bash 로 고친 파일 넷 레이어 훅 사후 실행 | 통과 |
+| `pnpm test:layer-check` | 통과(차단 22 · 통과 15) — 첫 회차에 빠뜨려 PR 뒤에 돌림 |
 | `pnpm --filter web-investment build` · `web-mobile build` | 통과 — main 을 별도 worktree 로 같이 빌드: `/coach/report` 170 kB → 170 kB(페이지 조각 172 → 175 B), `/m/coach/report` 156 → 156 kB |
 | `node scripts/check-done.mjs` | 통과 |
 
