@@ -1,9 +1,16 @@
 import { Router } from "express";
 
 import { authMiddleware } from "../../shared/presentation/authMiddleware";
+import { rateLimit } from "../../shared/presentation/rateLimit";
 import type { CoachUseCases } from "../application/api";
 import { CoachRiskController } from "./coachRisk.controller";
 import { CoachToolsController } from "./coachTools.controller";
+
+/**
+ * 해설 스트림 호출 제한(`SRV-REQ-247`) — 로그인한 사람마다 1분에 30번. 화면에서 종목을 연달아 넘겨 보는 속도는 막지 않고,
+ * 저장본이 없어 스트림이 생성으로 이어지는 호출이 무한정 쌓이지는 않게 한다. 생성은 종목 · 모드 · 지문마다 하나라 그대로다
+ */
+export const EXPLAIN_STREAM_RATE_LIMIT = { windowMs: 60_000, max: 30, retryAfter: true } as const;
 
 /**
  * 코치 리포트 경로 — `/api/coach/*` (`SRV-REQ-025` 신규 표).
@@ -387,8 +394,14 @@ export const createCoachReportRouter = (useCases: CoachUseCases): Router => {
    *         description: 심볼 · 모드 형식 오류
    *       401:
    *         description: 인증 실패
+   *       429:
+   *         description: 호출 제한 — 사람마다 1분에 30번. 스트림을 열기 전에 거절한다(`SRV-REQ-247`)
+   *         headers:
+   *           Retry-After:
+   *             description: 다시 부를 수 있기까지 남은 초
+   *             schema: { type: integer, example: 42 }
    */
-  router.get("/explain/stream", controller.streamExplanation);
+  router.get("/explain/stream", rateLimit(EXPLAIN_STREAM_RATE_LIMIT), controller.streamExplanation);
 
   /**
    * @swagger

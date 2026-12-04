@@ -25,6 +25,12 @@ export interface RateLimitOptions {
   windowMs: number;
   /** 창 하나에서 한 클라이언트가 보낼 수 있는 요청 수. */
   max: number;
+  /**
+   * 막을 때 `Retry-After`(창이 열리기까지 남은 초)를 적는다. 기본은 적지 않는다 — 인증 없이 열린 경로는
+   * 창이 열리는 시각을 알려 주면 그때 맞춰 다시 때리기 쉽다(`TooManyRequestsError`).
+   * **로그인한 사람마다 세는 경로에서만 켠다** — 그 사람의 화면이 언제 다시 불러도 되는지 아는 편이 낫다(`SRV-REQ-247`).
+   */
+  retryAfter?: boolean;
 }
 
 interface Window {
@@ -35,10 +41,10 @@ interface Window {
 const clientKeyOf = (req: Request): string =>
   req.user?.userId ?? req.ip ?? "unknown";
 
-export const rateLimit = ({ windowMs, max }: RateLimitOptions) => {
+export const rateLimit = ({ windowMs, max, retryAfter = false }: RateLimitOptions) => {
   const windows = new Map<string, Window>();
 
-  return (req: Request, _res: Response, next: NextFunction) => {
+  return (req: Request, res: Response, next: NextFunction) => {
     const key = clientKeyOf(req);
     const now = Date.now();
     const current = windows.get(key);
@@ -53,6 +59,7 @@ export const rateLimit = ({ windowMs, max }: RateLimitOptions) => {
     }
 
     if (current.count >= max) {
+      if (retryAfter) res.set("Retry-After", String(Math.max(1, Math.ceil((current.resetAt - now) / 1000))));
       return next(new TooManyRequestsError());
     }
 
