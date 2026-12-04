@@ -24,7 +24,7 @@ created: 2026-12-03
 | 항목 | 동작 |
 |---|---|
 | 단위 | 로그인한 사람마다 |
-| 넘었을 때 | `429`, 다시 부를 수 있는 시간 |
+| 넘었을 때 | `429`, 다시 부를 수 있기까지 남은 초를 `Retry-After` 머리에 |
 | 응답 시점 | 스트림을 열기 전에 거절한다 |
 | 저장된 해설 | 제한 안이면 지금처럼 바로 보낸다 |
 
@@ -36,6 +36,9 @@ created: 2026-12-03
 
 ## Changelog
 
+- **2026-12-04**: 구현 · done. 인증 없이 열린 경로는 지금처럼 다시 부를 시각을 알리지 않고, 로그인한 사람마다 세는 이 경로만 알린다. BFF 는 이미 `429` 와 `Retry-After` 를 그대로 옮기고 화면은 스트림 실패 때 패널이 받은 해설을 보여 줘 둘 다 바꾸지 않았다. 검증 `salt-server/requirements/reports/checklists/SRV-REQ-247.md`
+- 구현: 서버 `salt-server/src/shared/presentation/rateLimit.ts`(`retryAfter` 선택) · `salt-server/src/coach/presentation/coachReport.routes.ts`, 테스트 `salt-server/src/shared/presentation/__tests__/rateLimit.test.ts` · `salt-server/src/coach/presentation/__tests__/explainStreamRateLimit.test.ts`
+  - 관련 문서: `BFF-REQ-052` · `FE-REQ-064` · 루트 `requirements/specs/done/F017-explain-stream-rate-limit-slice.md`
 - **2026-12-03**: 번호를 바꿈. 처음 매긴 `SRV-REQ-246`은 이미 다른 스펙이 쓰고 있었다
 - **2026-12-03**: 새로 씀. 스펙 재작성 중 코드와 대조해 확인한 빈 곳
   - 관련 문서: `SRV-REQ-025` · `BFF-REQ-052` · `FE-REQ-064`
