@@ -252,6 +252,7 @@ const market = createMarketApplication({
   judgment: {
     cryptoUniverse: { topN: env.CRYPTO_JUDGMENT_UNIVERSE_TOP_N, minDailyBars: env.CRYPTO_JUDGMENT_MIN_DAILY_BARS, exclude: env.CRYPTO_JUDGMENT_EXCLUDE },
     sentimentMaxAgeMs: env.SENTIMENT_MAX_AGE_MINUTES * 60_000,
+    whaleMaxAgeMs: env.WHALE_MAX_AGE_HOURS * 3_600_000, // 대형 체결 신선도(SRV-REQ-251)
     sentimentPinned: [LEDGER_REGIME_SYMBOL],
   },
   // 소식 측정 태그(F017 단계 6) — 예측 뷰 셋
