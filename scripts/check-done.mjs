@@ -14,6 +14,8 @@
  *  5. `.claude/rules/**` 200줄 상한
  *  6. 참고한 외부 서비스 이름 — 더한 줄 · 커밋 메시지. 이름 목록은 레포에 두지 않는다
  *     (`.git/info/reference-brands` 한 줄에 하나, 또는 `SALT_REFERENCE_BRANDS` 쉼표 구분)
+ *  7. done 으로 옮긴 프론트 REQ — 체크리스트에 `validate` 스킬 행(로딩 · 실패 · 로그아웃 · 폭 다섯 · 390 · 360 · main 대조 · 범위 밖)이
+ *     결과나 사유와 함께 있는가(`scripts/validate-rows.mjs`, 2026-12-04)
  *
  * 실행: `node scripts/check-done.mjs` · 기준 바꾸기 `--base <ref>`(기본 main). 실패가 있으면 exit 1.
  * 이 검사가 통과해도 사람이 볼 것(리뷰 체크리스트 "사람" 칸)은 남는다.
@@ -21,6 +23,8 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
+
+import { missingValidateRows } from "./validate-rows.mjs";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim();
 const root = git("rev-parse", "--show-toplevel");
@@ -98,10 +102,13 @@ const findSpec = (area, id) => {
  * 여러 REQ 의 파일을 한 번에 기계적으로 고친 브랜치(린트 정리 · 이름 바꾸기)는 머리 REQ 마다 문서를 고치게 하면
  * 같은 한 줄이 수십 곳에 쌓인다(2026-12-03 `BFF-REQ-150` — 16 REQ · 48곳). 이 브랜치에서 고친 스펙의 Changelog
  * `구현:` 줄이 파일 경로를 백틱으로 적었으면 그 스펙의 REQ 가 주인이다 — 그 REQ 는 스펙 · 체크리스트 · 회고를 똑같이 요구받는다.
+ * 루트 슬라이스(`requirements/specs/<단계>/<이름>-slice.md`)도 맡을 수 있다 — 주인은 `slice:<이름>`, 문서는 루트
+ * `requirements/reports/{checklists,retrospects}/<이름>.md`. 레포 도구(`scripts/**`)는 영역 REQ 가 없고 슬라이스가 문서다(2026-12-04).
  */
 const claims = new Map(); // 파일 -> 맡은 REQ
 for (const spec of live.filter((p) => /requirements\/specs\/.+\.md$/.test(p) && existsSync(path.join(root, p)))) {
-  const id = path.basename(spec).match(/^((?:FE|BFF|SRV|DB|FC|RN)-REQ-\d{3})/)?.[1];
+  const rootSlice = spec.match(/^requirements\/specs\/(?:to-do|in-progress|done)\/([^/]+)-slice\.md$/)?.[1];
+  const id = rootSlice ? `slice:${rootSlice}` : path.basename(spec).match(/^((?:FE|BFF|SRV|DB|FC|RN)-REQ-\d{3})/)?.[1];
   if (!id) continue;
   const text = readFileSync(path.join(root, spec), "utf8");
   const changelog = text.slice(text.indexOf("## Changelog"));
@@ -116,11 +123,14 @@ for (const [p, first] of heads) {
   if (!owners.has(owner)) owners.set(owner, claims.has(p) ? `${p} — ${owner} 스펙 구현: 줄` : `${p} 머리`);
 }
 
+const findRootSlice = (name) =>
+  ["to-do", "in-progress", "done"].map((st) => `requirements/specs/${st}/${name}-slice.md`).find((f) => existsSync(path.join(root, f))) ?? null;
 for (const [id, why] of [...owners].sort()) {
-  const area = AREA[id.split("-")[0]];
-  const spec = findSpec(area, id);
-  const checklist = under(area, `requirements/reports/checklists/${id}.md`);
-  const retro = under(area, `requirements/reports/retrospects/${id}.md`);
+  const slice = id.startsWith("slice:") ? id.slice(6) : null;
+  const area = slice ? "" : AREA[id.split("-")[0]];
+  const spec = slice ? findRootSlice(slice) : findSpec(area, id);
+  const checklist = under(area, `requirements/reports/checklists/${slice ?? id}.md`);
+  const retro = under(area, `requirements/reports/retrospects/${slice ?? id}.md`);
   const missing = [];
   if (!spec) missing.push("스펙 없음");
   else if (!touched(spec)) missing.push("스펙 Changelog 안 고침");
@@ -142,6 +152,12 @@ for (const p of areaSpecs.filter((p) => p.includes("/specs/done/") && changes.ge
   const area = p.split("/")[0];
   for (const kind of ["checklists", "retrospects"]) {
     if (!existsSync(path.join(root, area, "requirements/reports", kind, `${id}.md`))) fail(`done 으로 옮긴 ${id} — ${kind} 없음`);
+  }
+  // ── 7. 프론트 REQ 체크리스트의 validate 행 ──
+  const checklist = path.join(root, area, "requirements/reports/checklists", `${id}.md`);
+  if (area === "salt-microFe" && existsSync(checklist)) {
+    const missing = missingValidateRows(readFileSync(checklist, "utf8"));
+    if (missing.length) fail(`done 으로 옮긴 ${id} — 체크리스트에 validate 행 없음: ${missing.join(" · ")}(해당 없으면 그 행에 "해당 없음 — 사유")`);
   }
 }
 

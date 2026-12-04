@@ -42,6 +42,7 @@
 | 속성 없는 전환(`vars.transitions` — 브라우저가 `all` 로 읽음, 180곳) · `width` · `height` 전환 · SVG 안 변형 드러남이 매 프레임 레이아웃(2026-11-26 `FE-REQ-062`) | `@repo/ui` `motionBudget.test.ts`(바뀌는 속성만 · 레이아웃 속성 0) · 움직임은 트레이스 레이아웃 횟수를 전환 끈 상태와 나란히 | `pnpm test` |
 | 공용 크롬(머리 · 탭 · 벨)의 zone 을 넘는 링크가 일반 `ZoneLink` — 대기 문구가 벨 칸에 붙어 머리가 깨지고 미리 그리기 없이 새로 뜸(2026-11-26 투자 → 알림) | `@repo/web-shared` `chromeLink.test.ts` — 크롬은 `ChromeLink` 한 벌 | `pnpm test` |
 | BFF 컨트롤러 · 라우터가 서버를 직접 부름 · 금액 기본값 `?? 0`(규칙 문서에만 있다가 3파일 · 8곳, 2026-12-03 `BFF-REQ-150`) | `bff` `npm run lint` | `npm run lint` |
+| 프론트 validate 스킬 행을 대조하지 않고 done — 로딩 · 실패 · 로그아웃 · 휴대폰 위치가 빠짐(스킬로 넣은 다음 REQ 에서 바로, 2026-12-04) | `check-done.mjs` 7번 — done 으로 옮긴 프론트 REQ 체크리스트에 로딩 · 실패 · 로그아웃 · 폭 다섯 · 390 · 360 · main 대조 행 + 범위 밖(`scripts/validate-rows.test.mjs`) | done 전 |
 | FSD 레이어 · 도메인 경계 · zone 을 넘는 `<Link>` · `axios` · `motion` import | 레이어 훅 · lint(기존) | 쓰기 시점 |
 
 CI 는 두지 않는다(사용자 2026-11-04) — 영역 deliver 단계가 이 명령들을 부른다.
