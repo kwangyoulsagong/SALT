@@ -33,7 +33,7 @@ features/{slice}/
 | 슬라이스 | 하는 일 | 기능 |
 |---|---|---|
 | `ask-coach` | 코치 대화 전송 · SSE 구독 · 스트리밍 표시 | F006 |
-| `rate-recommendation` | 추천 피드백 (도움 됐음/안 됨 + 사유) | F004 |
+| `rate-recommendation` | 종목 판단 피드백 — 도움됐어요 · 아니에요 + 이유 칩. 이유 목록 · 문구는 서버(`FE-REQ-431`) | F004 (2026-12-04) |
 | `run-preflight` | 주문 전 계산 (게이트 없음) | F004 |
 | `complete-weekly-plan` | 이번 주 적립 완료 체크 | F003 |
 | `edit-plan-settings` | 월 적립액 편집 (밴드 임계값은 읽기 전용 — 감사 문서 D9) | F003 |

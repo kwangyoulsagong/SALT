@@ -3,13 +3,18 @@ import {
   type CoachInsightStore,
   type CoachMode,
   FEEDBACK_KEY_PREFIX,
+  type JudgmentFeedbackReasonCode,
+  type JudgmentFeedbackVerdict,
 } from "../domain";
 
 export interface RecordCoachFeedbackCommand {
   insightId?: string;
   symbol: string;
   mode: CoachMode;
-  action: "followed" | "ignored" | "saved" | "dismissed";
+  action?: "followed" | "ignored" | "saved" | "dismissed";
+  /** 판단이 도움됐는지(`SRV-REQ-250`) — `action` 과 둘 중 하나는 있다(DTO 가 막는다) */
+  verdict?: JudgmentFeedbackVerdict;
+  reason?: JudgmentFeedbackReasonCode;
   outcome: "unknown" | "profit" | "loss" | "breakeven";
   note?: string;
 }
@@ -38,7 +43,7 @@ export class RecordCoachFeedback {
       userId,
       symbol,
       title: "AI 코치 피드백",
-      summary: `사용자가 ${symbol} ${command.mode} 코치 판단을 ${command.action} 처리했습니다.`,
+      summary: `사용자가 ${symbol} ${command.mode} 코치 판단을 ${command.verdict ?? command.action} 처리했습니다.`,
       severity: 0,
       confidence: null,
       dedupeKey: `${FEEDBACK_KEY_PREFIX}${Date.now()}:${Math.random().toString(36).slice(2, 8)}`,
@@ -47,7 +52,9 @@ export class RecordCoachFeedback {
         insightId: command.insightId ?? null,
         symbol,
         mode: command.mode,
-        action: command.action,
+        action: command.action ?? null,
+        verdict: command.verdict ?? null,
+        reason: command.reason ?? null,
         outcome: command.outcome,
         note: command.note ?? null,
         recordedAt: new Date().toISOString(),

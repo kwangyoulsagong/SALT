@@ -1,6 +1,12 @@
 import { z } from "zod";
 
-import { EXPLANATION_HISTORY_DEFAULT, EXPLANATION_HISTORY_MAX, PreflightMode } from "../../domain";
+import {
+  EXPLANATION_HISTORY_DEFAULT,
+  EXPLANATION_HISTORY_MAX,
+  JUDGMENT_FEEDBACK_REASON_CODES,
+  JUDGMENT_FEEDBACK_VERDICTS,
+  PreflightMode,
+} from "../../domain";
 
 /**
  * `coach` 의 요청 스키마.
@@ -37,17 +43,32 @@ export const updateCoachProfileSchema = z.object({
   hidePurchasePrice: z.boolean().optional(),
 });
 
-export const coachFeedbackSchema = z.object({
-  insightId: z.string().min(1).optional(),
-  symbol: z.string().trim().min(1).max(20),
-  mode: coachModeSchema,
-  action: z.enum(["followed", "ignored", "saved", "dismissed"]),
-  outcome: z
-    .enum(["unknown", "profit", "loss", "breakeven"])
-    .optional()
-    .default("unknown"),
-  note: z.string().max(500).optional(),
-});
+/**
+ * 코치 피드백 — 따랐는지(`action`) 또는 판단이 도움됐는지(`verdict`, `SRV-REQ-250`) 둘 중 하나는 있어야 한다.
+ * 이유(`reason`)는 "아니에요"에만 붙고 서버가 정한 코드만 받는다(`JUDGMENT_FEEDBACK_REASONS`)
+ */
+export const coachFeedbackSchema = z
+  .object({
+    insightId: z.string().min(1).optional(),
+    symbol: z.string().trim().min(1).max(20),
+    mode: coachModeSchema,
+    action: z.enum(["followed", "ignored", "saved", "dismissed"]).optional(),
+    verdict: z.enum(JUDGMENT_FEEDBACK_VERDICTS).optional(),
+    reason: z.enum(JUDGMENT_FEEDBACK_REASON_CODES).optional(),
+    outcome: z
+      .enum(["unknown", "profit", "loss", "breakeven"])
+      .optional()
+      .default("unknown"),
+    note: z.string().max(500).optional(),
+  })
+  .refine((body) => body.action !== undefined || body.verdict !== undefined, {
+    message: "action 이나 verdict 중 하나는 있어야 합니다",
+    path: ["verdict"],
+  })
+  .refine((body) => body.reason === undefined || body.verdict === "not_helpful", {
+    message: "reason 은 verdict 가 not_helpful 일 때만 받습니다",
+    path: ["reason"],
+  });
 
 /**
  * 해설 읽기 — **종목과 관점뿐이다**(C01). 사실은 서버가 조립하고, 문장은 배치가 미리 만들어 둔 것이다(F017 v2 단계 3)

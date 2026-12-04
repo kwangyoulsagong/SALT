@@ -1,4 +1,5 @@
 import type { PanelModeView } from "@repo/core/coach";
+import type { ReactNode } from "react";
 import { Badge } from "@repo/ui/badge";
 
 import { caveatSentence } from "../../lib";
@@ -15,6 +16,8 @@ interface JudgmentRowProps {
   /** 판단 근거 · 주의할 점(종목 판단 응답 — 같은 화면이 이미 부른 캐시). 아직 없으면 접힌 목록을 그리지 않는다 */
   detail?: { reasons: readonly string[]; risks: readonly string[] } | null;
   staleSince?: string | null;
+  /** 판단 줄 맨 아래 자리 — 판단 피드백(`FE-REQ-431`)을 놓는 쪽이 채운다. 판단이 깨졌으면 그리지 않는다 */
+  footer?: ReactNode;
 }
 
 /**
@@ -24,7 +27,7 @@ interface JudgmentRowProps {
  * 판단 근거는 접어서. 빼는 것: 점수 n/100(확률로 오해) · 모드 · 유효 기간 메타 줄 · 숫자 네 칸 성적표(아래 성적 줄이 비교 막대로 말한다).
  * 판단 · 등급 · 문장은 전부 서버 값이다
  */
-export const JudgmentRow = ({ judgment, detail, staleSince = null }: JudgmentRowProps) => {
+export const JudgmentRow = ({ judgment, detail, staleSince = null, footer = null }: JudgmentRowProps) => {
   if (!judgment) {
     return (
       <PanelRow kind="judgment">
@@ -77,6 +80,7 @@ export const JudgmentRow = ({ judgment, detail, staleSince = null }: JudgmentRow
           )}
         </details>
       )}
+      {footer}
     </PanelRow>
   );
 };

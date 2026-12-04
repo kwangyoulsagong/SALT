@@ -2,7 +2,7 @@ import { NextFunction, Request, Response } from "express";
 
 import { ResponseUtil } from "../../shared/presentation/ResponseUtil";
 import type { CoachUseCases } from "../application/api";
-import { MoveCardNotFoundError } from "../domain";
+import { JUDGMENT_FEEDBACK_REASONS, MoveCardNotFoundError } from "../domain";
 import {
   coachFeedbackSchema,
   explanationHistoryQuerySchema,
@@ -97,6 +97,9 @@ export class AICoachController {
       next(error);
     }
   };
+
+  /** 판단 피드백 "아니에요" 이유 목록(`SRV-REQ-250`) — 서버가 정한 상수, 사람마다 같다 */
+  feedbackReasons = (_req: Request, res: Response) => ResponseUtil.success(res, { reasons: JUDGMENT_FEEDBACK_REASONS });
 
   feedback = async (req: Request, res: Response, next: NextFunction) => {
     try {

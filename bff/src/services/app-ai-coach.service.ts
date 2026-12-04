@@ -12,6 +12,7 @@ import {
 } from "./symbol-coach.viewmodel";
 import { TradeCheckContractError, toTradeCheckViewModel } from "./trade-check.viewmodel";
 import { CoachPanelContractError, toCoachPanelViewModel } from "./coach-panel.viewmodel";
+import { toFeedbackReasons } from "./coach-feedback.viewmodel";
 import {
   ExplanationContractError,
   toExplanationHistoryViewModel,
@@ -339,6 +340,12 @@ export class AppAICoachService {
       // `unsupportedPersistedFields` 는 뺐다 — 서버가 두 필드를 저장하게 돼(SRV-REQ-025 FR-13)
       // 늘 빈 배열이었다. 소비처 0건(2026-09-23 grep)
     };
+  }
+
+  /** 판단 피드백 이유 목록(`BFF-REQ-152`) — 서버 `/ai-coach/feedback/reasons` */
+  async feedbackReasons(token: string) {
+    const response = await retryOnceOnGet(() => backendApi.proxyAuthRequest("GET", "/ai-coach/feedback/reasons", token));
+    return toFeedbackReasons((response.data as BackendEnvelope<unknown>).data);
   }
 
   async feedback(token: string, body: any) {

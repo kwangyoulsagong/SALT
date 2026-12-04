@@ -310,7 +310,9 @@ export const createAICoachRouter = (useCases: CoachUseCases): Router => {
    *         application/json:
    *           schema:
    *             type: object
-   *             required: [symbol, mode, action]
+   *             required: [symbol, mode]
+   *             description: |
+   *               `action` 이나 `verdict` 중 하나는 있어야 한다. `reason` 은 `verdict` 가 `not_helpful` 일 때만 받는다(`SRV-REQ-250`)
    *             properties:
    *               insightId:
    *                 type: string
@@ -323,6 +325,14 @@ export const createAICoachRouter = (useCases: CoachUseCases): Router => {
    *               action:
    *                 type: string
    *                 enum: [followed, ignored, saved, dismissed]
+   *               verdict:
+   *                 type: string
+   *                 description: 종목 판단이 도움됐는지
+   *                 enum: [helpful, not_helpful]
+   *               reason:
+   *                 type: string
+   *                 description: 아니라고 한 이유 — `GET /api/ai-coach/feedback/reasons` 의 코드
+   *                 enum: [wrong_direction, weak_basis, hard_to_understand, outdated]
    *               outcome:
    *                 type: string
    *                 enum: [unknown, profit, loss, breakeven]
@@ -338,6 +348,49 @@ export const createAICoachRouter = (useCases: CoachUseCases): Router => {
    *         description: 인증 실패
    */
   router.post("/feedback", controller.feedback);
+
+  /**
+   * @swagger
+   * /api/ai-coach/feedback/reasons:
+   *   get:
+   *     summary: 판단 피드백 이유 목록
+   *     description: |
+   *       종목 판단에 "아니에요"를 고른 뒤 보여 줄 이유(`SRV-REQ-250`). 서버가 정한 순서 그대로 그린다.
+   *       `POST /api/ai-coach/feedback` 의 `reason` 은 이 코드만 받는다.
+   *     tags: [AI Coach]
+   *     security:
+   *       - bearerAuth: []
+   *     responses:
+   *       200:
+   *         description: 이유 목록
+   *         content:
+   *           application/json:
+   *             schema:
+   *               type: object
+   *               properties:
+   *                 success:
+   *                   type: boolean
+   *                   example: true
+   *                 message:
+   *                   type: string
+   *                 data:
+   *                   type: object
+   *                   properties:
+   *                     reasons:
+   *                       type: array
+   *                       items:
+   *                         type: object
+   *                         properties:
+   *                           code:
+   *                             type: string
+   *                             example: wrong_direction
+   *                           label:
+   *                             type: string
+   *                             example: 예상과 반대로 움직였어요
+   *       401:
+   *         description: 인증 실패
+   */
+  router.get("/feedback/reasons", controller.feedbackReasons);
 
   /**
    * @swagger
