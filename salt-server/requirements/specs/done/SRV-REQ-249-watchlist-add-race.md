@@ -34,6 +34,9 @@ created: 2026-12-03
 
 ## Changelog
 
+- **2026-12-04**: 구현 · done. 저장소가 확인과 넣기를 한 문장으로 하고, 이미 있으면 넣지 않은 채 비어 있는 결과를 준다. 유스케이스는 그 결과를 이미 있던 종목과 같은 `409` 로 옮긴다. 앞의 "이미 있나" 확인은 상한보다 중복을 먼저 알리려고 남겼다. BFF 는 서버의 `409` 를 그대로 옮기고 화면은 응답 뒤 목록을 다시 읽어 둘 다 바꾸지 않았다. 검증 `salt-server/requirements/reports/checklists/SRV-REQ-249.md`
+- 구현: 서버 `salt-server/src/market/infrastructure/PrismaWatchlistRepository.ts`(`createManyAndReturn` + `skipDuplicates`) · `salt-server/src/market/application/ManageWatchlist.ts`(`addOrConflict`) · `salt-server/src/market/domain/ports.ts`, 테스트 `salt-server/src/market/application/__tests__/watchlistAddRace.test.ts`
+  - 관련 문서: 루트 `requirements/specs/done/F000-watchlist-add-race-slice.md`
 - **2026-12-03**: 새로 씀. 뉴스 북마크 동시 저장 500(`BFF-REQ-148`)을 고치며 같은 모양을 찾았다. 확인과 넣기를 한 문장으로 하는 북마크 저장소가 본보기다
   - 관련 문서: `BFF-REQ-148` · `SRV-REQ-008`
   - 구현 대상: `salt-server/src/market/application/ManageWatchlist.ts` · `salt-server/src/market/infrastructure/PrismaWatchlistRepository.ts`

@@ -109,7 +109,7 @@ export class AddToWatchlist {
       }
     }
 
-    return this.watchlist.add({
+    return this.addOrConflict({
       userId: command.userId,
       assetType: command.assetType,
       symbol,
@@ -131,7 +131,7 @@ export class AddToWatchlist {
     if (await this.watchlist.exists(command.userId, "kr_stock", code)) throw new WatchlistDuplicateError();
     await this.assertCanTrack(command.userId, "kr_stock", code);
     const quote = await this.kr.store.quote(code);
-    return this.watchlist.add({
+    return this.addOrConflict({
       userId: command.userId,
       assetType: "kr_stock",
       symbol: code,
@@ -139,6 +139,16 @@ export class AddToWatchlist {
       currentPrice: quote?.price ?? null,
       priceChange24h: quote?.changeRate ?? null,
     });
+  }
+
+  /**
+   * 앞의 `exists` 는 상한보다 중복을 먼저 알리려는 것이고 막는 것은 여기다 — 확인과 추가 사이에 같은 종목이 먼저 들어가면
+   * 저장소가 `null` 을 주고 이미 있던 것과 같은 409 가 된다(`SRV-REQ-249`)
+   */
+  private async addOrConflict(input: Parameters<WatchlistRepository["add"]>[0]) {
+    const added = await this.watchlist.add(input);
+    if (!added) throw new WatchlistDuplicateError();
+    return added;
   }
 
   /**

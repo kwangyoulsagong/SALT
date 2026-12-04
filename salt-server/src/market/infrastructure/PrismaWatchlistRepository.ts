@@ -48,19 +48,24 @@ export class PrismaWatchlistRepository implements WatchlistRepository {
     name: string;
     currentPrice: number | null;
     priceChange24h: number | null;
-  }): Promise<WatchlistItem> {
-    const row = await prisma.investmentWatchlist.create({
-      data: {
-        userId: input.userId,
-        assetType: input.assetType,
-        symbol: input.symbol,
-        name: input.name,
-        currentPrice: input.currentPrice,
-        priceChange24h: input.priceChange24h,
-        lastUpdated: new Date(),
-      },
+  }): Promise<WatchlistItem | null> {
+    // ON CONFLICT DO NOTHING RETURNING — 같은 종목 동시 추가에서 늦은 쪽은 행 0개를 받는다. 전에는 `create` 라
+    // 유니크 위반이 500 이었다(`SRV-REQ-249`, `prisma-database.md` 경합 규칙 · 본보기 `PrismaBookmarkRepository.add`)
+    const [row] = await prisma.investmentWatchlist.createManyAndReturn({
+      data: [
+        {
+          userId: input.userId,
+          assetType: input.assetType,
+          symbol: input.symbol,
+          name: input.name,
+          currentPrice: input.currentPrice,
+          priceChange24h: input.priceChange24h,
+          lastUpdated: new Date(),
+        },
+      ],
+      skipDuplicates: true,
     });
-    return toItem(row);
+    return row ? toItem(row) : null;
   }
 
   async findPage(
