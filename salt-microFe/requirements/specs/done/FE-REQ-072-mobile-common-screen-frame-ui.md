@@ -94,6 +94,7 @@ source: "ADR-012"
 
 ## Changelog
 
+- **2026-12-04**: 휴대폰 이동표 `/investments` 행에 예외 `/investments/bookmarks`(저장한 뉴스, `FE-REQ-428`) — `/m` 에 그 화면이 없다
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-2 · FR-3 은 이 파일과 FE-REQ-254~06 · FR-5 이 파일 · FR-1 · FR-4 FE-REQ-259
 - **2026-11-26**: 근거 상세 분포 막대가 차오르는 움직임 추가 (FE-REQ-062)

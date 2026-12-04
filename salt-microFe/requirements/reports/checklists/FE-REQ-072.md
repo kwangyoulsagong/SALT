@@ -95,3 +95,7 @@ main(별도 `git worktree` 운영 빌드 — 셸 3200 · 투자 3212 · 저축 3
 
 - 파일만 걸침 — 홈 미리보기 컴포넌트 파일 머리(휴대폰 홈 무변경). 검증은 루트 체크리스트
 - 미검증: 없음(이 몫 안)
+
+## 2026-12-04 `FE-REQ-428` 걸침
+
+- [x] 휴대폰 이동표 `/investments` 행에 예외 `/investments/bookmarks` — `/m` 에 저장한 뉴스 화면이 없어 `/m/investments/bookmarks`(종목 "bookmarks" 상세)로 보내지 않는다. `redirect.test.ts` 의 "`/m` 화면이 없는 것" 목록에 한 줄, `@repo/core` 시험 415 통과
