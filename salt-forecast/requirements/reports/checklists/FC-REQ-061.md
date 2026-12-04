@@ -13,10 +13,10 @@
 | 누수 | 충족 | `tests/leakage/test_rule_live_leakage.py` 2 — as_of 뒤 원장 열흘 · 봉을 더해도 IC · 창 · 빈 날 · 규칙 버전 수 같음 · as_of 뒤 결정 줄은 무시. 라벨 경계 시험(결정 + 1일 − 1초면 없음 · 정각이면 있음). `pytest tests/leakage` 55 통과 |
 | 변이(사본에서 되돌림) | 충족 | 라벨 as_of 경계를 하루 늦춤 · 원장 버전으로 매김 · RSI 봉 길이 거르기 뺌 · 묵은 봉 거르기 뺌 · 사전등록 min_dates 대신 기본값 — 각각 시험 실패. as_of 뒤 원장 줄 거르기를 뺀 변이는 처음엔 살아남음(시험이 IC 만 비교) → 창 · 빈 날까지 비교하게 고쳐 실패 확인 |
 | main 대조 | 충족 | main worktree 와 같은 `--as-of 2026-12-02T00:00Z` 로 `rule_ic --dry-run` → 리포트의 백테스트 부분(실행 커밋 줄 뺌)이 바이트 동일 — 점수표를 공용 함수로 뺀 리팩터가 결과를 안 바꿈. 커밋된 12-02 리포트는 사본으로 되돌림(diff 0) |
-| 성능 | 충족 | 라이브 절 1.4초(원장 1쿼리 + 1시간봉 1쿼리, 원장 종목만). 전체 작업 main 38초 → 이 브랜치 39초대 |
+| 성능 | 충족 | 라이브 절 1.4초(원장 1쿼리 + 1시간봉 1쿼리, 원장 종목만). 전체 작업 `--dry-run --no-report --as-of 2026-12-02` main · 이 브랜치 번갈아 두 번: main 37.4 · 17.5초, 브랜치 16.8 · 16.8초(첫 main 은 캐시 전). 처음 적은 "39초대"는 재지 않은 숫자라 고쳤다 |
 | 버그 검증 1회차 | 결함 0 | 바꾼 함수 소비처: `contributions` 를 쓰는 국내 규칙 IC(`@2`)는 특성화 시험 그대로 통과 · `render_report` 새 인자는 선택 · `forecast.rule_ic` 를 읽는 곳은 `latest_backtest`(meta_model) 하나 — `source = 'backtest'` 만 읽어 라이브 행이 안 섞인다 · 서버 · BFF · 프론트에 `rule_ic` 0(grep). 갈래: 첫 확인일 전(계산 안 함 문구) · 원장 없음 · 종목 모자란 날 · 기여 상수인 날 · h일 안 지남 · 봉이 묵음 — 각각 시험 또는 실데이터 |
 | 실패 · 로그아웃 · 화면 | 해당 없음 | 배치 작업이라 토큰 · 화면이 없다. `forecast.rule_ic` 를 읽는 화면 · 서버 경로 0 |
-| 검증 명령 | 통과 | `ruff check` · `ruff format --check`(686) · `pyright` 0 · `lint-imports` 3 kept · `pytest` 810 통과 / 1 실패(아래 범위 밖) · 새 시험 15(domain 8 · 누수 2 · 저장 1 · 리포트 3 · 기존 rule_items 7 그대로) |
+| 검증 명령 | 통과 | `ruff check` · `ruff format --check`(686) · `pyright` 0 · `lint-imports` 3 kept · `pytest` 810 통과 / 1 실패(아래 범위 밖) · 새 시험 13(domain 7 · 누수 2 · 저장 1 · 리포트 3) · 기존 rule_items 7 그대로 |
 | 머지 뒤 실회차 | 남음 | 예측 배치는 `~/.salt-run`(main)에서 돈다(`OPS-005`). 머지 뒤 매주 `rule_ic` 회차(156시간마다)가 리포트에 라이브 절을 붙이고 `source = live` 15행을 쓴다 |
 
 ## 범위 밖
