@@ -12,7 +12,7 @@ argument-hint: <요구사항 파일명 또는 자유 텍스트>
    DB 계약(`forecast` 테이블 · 뷰)이 바뀌면 `DB-REQ` · `SRV-REQ` 짝을 같은 계획에 넣는다.
 2. **orchestrate** — 층 순서(domain → store → ingest/ontology → features → models → scoring → jobs)로 구현.
    소스 추가 시 `security-sources.md` 표가 먼저.
-3. **validate** — `python-style.md` §7 전부. 누수 테스트 결과 · `--dry-run` 출력 · (모델 변경 시) 워크포워드 리포트의
+3. **validate** — **묻지 않고** 루트 `.claude/rules/validate-procedure.md` 1 → 2 → 3(기계 검사 → 실 DB · 뷰를 읽는 서버 → 버그 검증)을 결함 0 인 회차까지. 체크리스트 행은 그 문서 §4(done 검사 7번이 센다). 기계 검사는 `python-style.md` §7 전부. 누수 테스트 결과 · `--dry-run` 출력 · (모델 변경 시) 워크포워드 리포트의
    기준 대비 표를 체크리스트에 붙인다. **안 돌린 것은 체크하지 않는다.**
 4. **deliver** — 영역 REQ 체크리스트 `salt-forecast/requirements/reports/checklists/<REQ-ID>.md`,
    REQ 이동(to-do → in-progress → done), 루트 슬라이스 3종 · 마스터 인덱스 상태표 · 슬라이스 단락 · 변경 이력,

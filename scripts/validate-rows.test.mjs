@@ -48,3 +48,68 @@ test("main 만 있고 대조 표지가 없으면 빠진다", () => {
 test("범위 밖 절이 없으면 빠진다", () => {
   assert.deepEqual(missingValidateRows(FULL.replace("## 범위 밖", "## 기타")), ["범위 밖"]);
 });
+
+// ── 전 영역(2026-12-04 — 서버 REQ 가 서버 검증 스킬만 돌고 화면 · 버그 검증이 빠졌다) ──
+const SERVER_FULL = `
+| 행 | 결과 | 근거 |
+|---|---|---|
+| 한도 · 응답 | 충족 | 새 코드 서버 4020 · 실토큰 31번째 429 |
+| 실패 | 충족 | 라우트 주입 429 · 연결 끊김 |
+| 로그아웃 | 충족 | 토큰 없음 401 |
+| 화면 · 폭 | 충족 | 받는 화면 SOL 상세 1440 |
+| main 대조 | 충족 | 떠 있는 main 서버 31번째 200 |
+| 버그 검증 1회차 | 결함 0 | 소비처 3곳 |
+
+## 범위 밖
+없음
+`;
+
+test("서버 — 다 적으면 빠진 것 0 · BFF 도 같은 표", () => {
+  assert.deepEqual(missingValidateRows(SERVER_FULL, "salt-server"), []);
+  assert.deepEqual(missingValidateRows(SERVER_FULL, "bff"), []);
+});
+
+test("서버 — 화면 · 버그 검증 행이 없으면 빠진다(해설 스트림 호출 제한 처음 판 모양)", () => {
+  const text = SERVER_FULL.replace(/\| 화면.*\n/, "").replace(/\| 버그 검증.*\n/, "");
+  assert.deepEqual(missingValidateRows(text, "salt-server"), ["화면", "버그 검증"]);
+});
+
+test("서버 — 화면이 없는 REQ 는 해당 없음 사유로 통과", () => {
+  const text = SERVER_FULL.replace(/\| 화면.*\n/, "| 화면 | 해당 없음 | 워커만 — 응답을 받는 화면 없음 |\n");
+  assert.deepEqual(missingValidateRows(text, "salt-server"), []);
+});
+
+test("서버 — 실데이터 표지가 없으면 빠진다", () => {
+  const text = SERVER_FULL.replace("실토큰", "토큰");
+  assert.deepEqual(missingValidateRows(text, "salt-server"), ["실데이터"]);
+});
+
+test("서버 표에는 폭 · 로딩 행을 요구하지 않는다", () => {
+  assert.ok(!missingValidateRows("| x | y |\n", "salt-server").includes("로딩"));
+});
+
+const FORECAST_FULL = `
+| 행 | 결과 | 근거 |
+|---|---|---|
+| 실데이터 | 충족 | 실 DB --dry-run 뒤 실행 한 번 |
+| 누수 | 통과 | test_leakage 12 |
+| main 대조 | 충족 | main 실행 트리 결과와 나란히 |
+| 버그 검증 1회차 | 결함 0 | 뷰 소비처 서버 2곳 |
+
+## 범위 밖
+없음
+`;
+
+test("예측 — 다 적으면 0 · 누수 행이 없으면 빠진다", () => {
+  assert.deepEqual(missingValidateRows(FORECAST_FULL, "salt-forecast"), []);
+  assert.deepEqual(missingValidateRows(FORECAST_FULL.replace(/\| 누수.*\n/, ""), "salt-forecast"), ["누수"]);
+});
+
+test("영역을 안 주면 프론트 표 — 예전 호출 그대로", () => {
+  assert.deepEqual(missingValidateRows(FULL), []);
+});
+
+test("보는 영역 — 프론트 · BFF · 서버 · 예측만", async () => {
+  const { checksValidateRows } = await import("./validate-rows.mjs");
+  assert.deepEqual(["salt-microFe", "bff", "salt-server", "salt-forecast", "pm", ""].map(checksValidateRows), [true, true, true, true, false, false]);
+});

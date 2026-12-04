@@ -10,7 +10,7 @@ argument-hint: <요구사항 파일명 또는 자유 텍스트>
 
 1. `plan`: 요구사항을 API/DB/worker 영향 중심으로 분해한다.
 2. `orchestrate`: 관련 rule을 읽고 구현한다.
-3. `validate`: `npm run prisma:generate`, `npm run build`와 정적 점검을 수행한다.
+3. `validate`: **묻지 않고** 루트 `.claude/rules/validate-procedure.md` 1 → 2 → 3(기계 검사 → 실데이터 · 그 응답을 받는 화면 → 버그 검증)을 결함 0 인 회차까지 돈다. 명령 · 정적 점검은 `validate` 스킬, 체크리스트 행은 그 문서 §4(done 검사 7번이 센다).
 4. `deliver`: 변경 요약, 검증 결과, 잔여 리스크를 정리한다.
 5. `retrospect`: 기술부채와 규칙 보완점을 남긴다.
 
