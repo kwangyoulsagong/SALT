@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Suspense, useCallback, useState } from "react";
 
 import { NEWS_MESSAGES, NewsModal, type NewsArticleView } from "@/entities/market";
+import { NewsBookmarkProvider } from "@/features/toggle-news-bookmark";
 import { AssetSearchDialog } from "@/widgets/asset-search";
 import { ROUTES } from "@repo/web-shared/config";
 
@@ -69,13 +70,16 @@ export const SearchLauncher = () => {
           onOpenNews={openNews}
         />
       </Suspense>
-      <NewsModal
-        article={news?.article ?? null}
-        more={news ? news.all.filter((view) => view.id !== news.article.id) : []}
-        moreTitle={NEWS_MESSAGES.moreSearch}
-        onSelect={(id) => setNews((current) => (current ? { ...current, article: current.all.find((v) => v.id === id) ?? current.article } : current))}
-        onClose={() => setNews(null)}
-      />
+      {/* 검색 결과 코인 뉴스 모달 머리 · 아래 목록에 북마크 버튼(`FE-REQ-428`) */}
+      <NewsBookmarkProvider>
+        <NewsModal
+          article={news?.article ?? null}
+          more={news ? news.all.filter((view) => view.id !== news.article.id) : []}
+          moreTitle={NEWS_MESSAGES.moreSearch}
+          onSelect={(id) => setNews((current) => (current ? { ...current, article: current.all.find((v) => v.id === id) ?? current.article } : current))}
+          onClose={() => setNews(null)}
+        />
+      </NewsBookmarkProvider>
     </>
   );
 };

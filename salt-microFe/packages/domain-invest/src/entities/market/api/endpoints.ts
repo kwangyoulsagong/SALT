@@ -60,6 +60,10 @@ export const MARKET_ENDPOINTS = {
   /** 종목 뉴스도 `/api/app/*` 뷰모델 경로다. 카드가 쓰는 필드만 온다 */
   symbolNews: (symbol: string, limit: number) =>
     `/api/app/news?symbol=${encodeURIComponent(symbol)}&limit=${limit}`,
+  /** 저장한 뉴스 목록 — 로그인 필요 · 최근 저장 순(`BFF-REQ-148`) */
+  newsBookmarks: (page: number, limit: number) => `/api/app/news/bookmarks?page=${page}&limit=${limit}`,
+  /** 기사 저장(POST) · 해제(DELETE) — 코인 기사 id(uuid)만(`BFF-REQ-148`) */
+  newsBookmark: (id: string) => `/api/app/news/${encodeURIComponent(id)}/bookmark`,
   /** 시장 요약 띠 — BFF 뷰모델(`BFF-REQ-035`). 공개 경로다 */
   summary: () => `/api/app/market/summary`,
   /**

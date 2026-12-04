@@ -203,6 +203,8 @@ const REGISTRY = {
     "portfolio-transactions",
     // 밴드 적립 `/plan` — 이번 주 금액 · 근거 · 성적 · 실패 사례(F003 v2 순서 3, 2026-11-19)
     "plan",
+    // 저장한 뉴스 `/investments/bookmarks` — 북마크한 코인 기사 목록(`FE-REQ-428`, 2026-12-04)
+    "news-bookmarks",
     "search",
     "settings",
     // 알림 `/alerts` — 셸, 도메인 셋을 한 목록에(F006 `FE-REQ-030` FR-110, 2026-11-18)

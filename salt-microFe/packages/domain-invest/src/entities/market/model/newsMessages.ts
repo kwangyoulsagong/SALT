@@ -57,3 +57,9 @@ export const NEWS_QUERY_PARAM = INVESTMENTS_NEWS_PARAM;
 export const NEWS_OF_QUERY_PARAM = "newsOf";
 /** 코인 뉴스 프리뷰가 받는 건수 — 프리뷰와 모달 호스트가 같은 쿼리 키를 쓰도록 한 곳에 */
 export const NEWS_PREVIEW_FETCH_LIMIT = 6;
+/** 저장한 뉴스 목록 한 쪽 크기(`FE-REQ-428`) — "더 보기"를 누를 때마다 이만큼 */
+export const NEWS_BOOKMARK_PAGE_SIZE = 20;
+/** 저장 여부를 알려고 id 를 모을 때 한 번에 받는 수 — BFF 상한(50, `BFF-REQ-148`) */
+export const NEWS_BOOKMARK_ID_PAGE_SIZE = 50;
+/** id 를 모을 때 받는 쪽 수 상한 — 1,000건을 넘는 저장은 그 뒤 기사의 버튼이 빈 아이콘으로 보인다(누르면 다시 저장 — 성공) */
+export const NEWS_BOOKMARK_ID_MAX_PAGES = 20;

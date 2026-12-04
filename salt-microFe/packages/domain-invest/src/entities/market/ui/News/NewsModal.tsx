@@ -10,6 +10,7 @@ import { ROUTES } from "@repo/web-shared/config";
 import { formatRelativeTime } from "@repo/web-shared/lib";
 
 import { useArticleBody } from "../../api/useArticleBody";
+import { useNewsAction } from "../../lib/newsAction";
 import type { NewsArticleView } from "../../lib/newsArticle";
 import { NEWS_MESSAGES as M } from "../../model/newsMessages";
 
@@ -66,6 +67,24 @@ const ArticleBodyBlock = ({ article }: { article: NewsArticleView }) => {
   );
 };
 
+/** 머리 줄 — 출처 · 시각 · 칩, 오른쪽 끝에 끼운 버튼(북마크 `FE-REQ-428`) */
+const ModalHead = ({ article }: { article: NewsArticleView }) => {
+  const action = useNewsAction(article, "modal");
+  return (
+    <div className={s.modalHead}>
+      <span className={s.meta}>
+        <span>{M.meta(article.source, formatRelativeTime(article.publishedAt))}</span>
+        {article.badge && article.badge.label !== article.source && (
+          <Badge size="sm" tone={article.badge.tone}>
+            {article.badge.label}
+          </Badge>
+        )}
+      </span>
+      {action}
+    </div>
+  );
+};
+
 /**
  * 뉴스 상세 모달(`FE-REQ-065`) — `@repo/ui` `Modal` `size="article"`(포커스 가둠 · Esc · 스크롤 잠금은 그 컴포넌트). 열고 닫기는 주소(`useNewsModal`).
  * 국내: 머리 · 칩 · 본문(찾으면 — `FE-REQ-068`, 못 찾으면 "본문은 제공처에서") · 이 종목 오늘 소식.
@@ -87,14 +106,7 @@ export const NewsModal = ({
   <Modal open={article !== null} onClose={onClose} size="article" title={article?.title} label={M.dialogLabel}>
     {article && (
       <div className={s.modalBody}>
-        <span className={s.meta}>
-          <span>{M.meta(article.source, formatRelativeTime(article.publishedAt))}</span>
-          {article.badge && article.badge.label !== article.source && (
-            <Badge size="sm" tone={article.badge.tone}>
-              {article.badge.label}
-            </Badge>
-          )}
-        </span>
+        <ModalHead article={article} />
         {article.related.length > 0 && (
           <nav className={s.chips} aria-label={M.relatedHeading}>
             {article.related.map((r) => (

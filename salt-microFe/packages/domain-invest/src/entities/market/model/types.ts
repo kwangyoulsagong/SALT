@@ -250,6 +250,14 @@ export interface NewsPreviewResponse {
   items: NewsPreviewItem[];
 }
 
+/**
+ * 저장한 뉴스 한 쪽(`BFF-REQ-148` `GET /api/app/news/bookmarks`) — 최근에 저장한 기사가 먼저. 항목은 뉴스 미리보기와 같은 모양
+ */
+export interface NewsBookmarksResponse {
+  items: NewsPreviewItem[];
+  pagination: { page: number; limit: number; total: number; totalPages: number };
+}
+
 
 /**
  * 시장 요약 태그 코드. **방향을 말하지 않는다**(`FEATURE-006` FR-66). 문구는 `MARKET_SUMMARY_MESSAGES`.

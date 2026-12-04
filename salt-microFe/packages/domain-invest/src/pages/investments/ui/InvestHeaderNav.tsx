@@ -5,6 +5,7 @@ import { activeInvestMenu, INVEST_ASSET_PARAM, INVEST_MENU, InvestMenuId } from 
 import { AppNavigationHeaderNav, type AppNavigationItem } from "@repo/ui/app-navigation";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
+import { useEffect, useRef } from "react";
 
 import { useKrMarketStatus } from "@/entities/market";
 
@@ -23,6 +24,12 @@ export const InvestHeaderNav = () => {
   const krViewer = useKrMarketStatus().data?.status === "ok";
   const active = activeInvestMenu(pathname, asset);
 
+  // 좁아 메뉴 줄이 밀리면(1024) 지금 메뉴가 보이게 그 칸까지 민다 — "주식"이 늦게 붙어 자리가 바뀌면 다시
+  const activeLink = useRef<HTMLAnchorElement | null>(null);
+  useEffect(() => {
+    activeLink.current?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [active, krViewer]);
+
   const items: AppNavigationItem[] = INVEST_MENU.filter((menu) => !menu.requiresKrViewer || krViewer).map((menu) => ({
     id: menu.id,
     label: menu.label,
@@ -37,7 +44,7 @@ export const InvestHeaderNav = () => {
       items={items}
       label={INVESTMENTS_PAGE_MESSAGES.headerNavLabel}
       renderLink={(item, { children, ...props }) => (
-        <Link key={item.id} {...props} prefetch={false}>
+        <Link key={item.id} {...props} prefetch={false} ref={item.active ? activeLink : undefined}>
           {children}
         </Link>
       )}

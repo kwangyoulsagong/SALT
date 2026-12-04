@@ -70,7 +70,7 @@ const MarketSummaryStrip = dynamic(
  * 시세 화면 뉴스 모달 하나(`FE-REQ-065`) — 엔티티 barrel 을 쓰므로 늦게 온다. 정적으로 부르면 모달 · 본문 조회가 첫 로드에 실려
  * `/investments` 가 153 → 165 kB 였다(2026-11-10 운영 빌드 대조, `87eb8083`). 주소에 `?news=` 가 있을 때만 그린다
  */
-const loadNewsModalHost = () => import("@/entities/market").then((mod) => mod.NewsModalHost);
+const loadNewsModalHost = () => import("./BookmarkableNewsModalHost").then((mod) => mod.BookmarkableNewsModalHost);
 
 /**
  * 뉴스를 눌러 주소가 바뀐 뒤 받는 잎 — 청크를 못 받으면 보드는 그대로 두고 한 줄만(`useLazyComponent`, 2026-11-19).

@@ -142,9 +142,26 @@ export const headerSpacer = style({ flex: 1 });
  */
 export const headerNav = style({
   display: "none",
-  // 메뉴 사이 8 · 로고와 24(2026-11-26 — 전 2 · 16 은 글자가 붙어 보였다)
-  "@media": { [FROM_TABLET]: { display: "flex", alignItems: "center", gap: vars.space.sm, marginLeft: vars.space.xl } },
+  // 메뉴 사이 8 · 로고와 24(2026-11-26 — 전 2 · 16 은 글자가 붙어 보였다).
+  // 자리가 모자라면(1024 — 투자 메뉴 8개) 메뉴 줄만 가로로 민다. 전에는 링크가 줄어들며 글자가 세로로 꺾이고 화면이 가로로 넘쳤다(2026-12-04 `FE-REQ-428`)
+  "@media": {
+    [FROM_TABLET]: {
+      display: "flex",
+      alignItems: "center",
+      gap: vars.space.sm,
+      // 밀리는 칸은 포커스 테두리(바깥 2)를 자른다 — 안쪽 4 를 두고 바깥 여백에서 같은 만큼 뺀다(보이는 간격은 그대로)
+      marginLeft: `calc(${vars.space.xl} - 4px)`,
+      padding: "4px",
+      minWidth: 0,
+      overflowX: "auto",
+      scrollbarWidth: "none",
+    },
+  },
 });
+
+// 좁을 때 줄어드는 것은 메뉴 줄 하나 — 로고 · 검색칸 · 계정 · 로그인 버튼이 줄면 글자가 꺾였다(2026-12-04 `FE-REQ-428`)
+globalStyle(`${header} > *`, { flexShrink: 0 });
+globalStyle(`${header} > ${headerNav}`, { flexShrink: 1 });
 
 /** 검색칸 자리 — 폭은 칸 컴포넌트가 정한다(실측 200 × 32) */
 export const headerSearch = style({ display: "flex", alignItems: "center", marginRight: vars.space.sm });
@@ -208,6 +225,9 @@ export const item = recipe({
         lineHeight: "20px",
         fontWeight: vars.fontWeights.semibold,
         color: HEADER_IDLE,
+        // 메뉴 이름은 한 줄 — 좁으면 메뉴 줄이 밀린다(`headerNav`)
+        flexShrink: 0,
+        whiteSpace: "nowrap",
         selectors: { "&:hover": { background: TILE_ACTIVE_BG } },
       },
       bottom: { flex: 1, minWidth: 0, height: BOTTOM_TAB_HEIGHT },

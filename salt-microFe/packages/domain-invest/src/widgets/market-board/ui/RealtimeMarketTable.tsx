@@ -46,6 +46,7 @@ import {
   useWatchlist,
   WatchlistAssetType,
 } from "@/entities/market";
+import { NewsBookmarkProvider } from "@/features/toggle-news-bookmark";
 import { WatchlistStarButton } from "@/features/toggle-watchlist";
 
 import { useDetailLink } from "../lib";
@@ -356,11 +357,14 @@ export const RealtimeMarketTable = ({
         </div>
 
         <div className={previewPane}>
-          {renderPreview ? (
-            renderPreview(previewSubject)
-          ) : (
-            <MarketPreview subject={previewSubject} />
-          )}
+          {/* 미리보기 뉴스 줄 · 모달에 북마크 버튼(`FE-REQ-428`) — 표 청크 안이라 시세 화면 첫 로드에 실리지 않는다 */}
+          <NewsBookmarkProvider>
+            {renderPreview ? (
+              renderPreview(previewSubject)
+            ) : (
+              <MarketPreview subject={previewSubject} />
+            )}
+          </NewsBookmarkProvider>
         </div>
       </FlexBox>
     </FlexBox>

@@ -12,6 +12,11 @@ export const marketQueryKeys = {
   watchlist: ["MarketWatchlist"] as const,
   symbolNews: ["MarketSymbolNews"] as const,
   /**
+   * 저장한 뉴스 — 목록 쪽들과 저장한 기사 id 모음이 이 뿌리 아래에 있다. 저장 · 해제 뒤 뿌리 하나를 무효화하면 둘이 같이 바뀐다(`FE-REQ-428`).
+   * 사용자별이라 로그아웃 때 `queryClient.clear()` 가 지운다
+   */
+  newsBookmarks: ["MarketNewsBookmarks"] as const,
+  /**
    * 종목 검색. 별을 누르면 관심 목록과 **함께** 무효화한다 — 결과의 `isTracked` 가 같이 바뀐다(`FE-REQ-011` FR-6).
    * 사용자별 판정이라 로그아웃 때 `queryClient.clear()` 가 지운다
    */
