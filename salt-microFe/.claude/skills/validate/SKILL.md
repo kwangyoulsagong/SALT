@@ -85,3 +85,6 @@ pnpm --filter @repo/ui check-types
 ## 체크리스트
 
 요구사항 파일이 있으면 `requirements/reports/checklists/REQ-{번호}.md`에 충족 여부를 저장한다.
+
+- 2 · 3절 표를 **행마다** 체크리스트 표에 옮겨 결과나 사유를 적는다 — 로딩 · 실패 · 로그아웃 · 폭 1440 · 1280 · 1024 · 900 · 768 · 휴대폰 390 · 360 · main 대조 · 범위 밖. 해당이 없으면 그 행에 "해당 없음 — 사유"
+- 빠지면 루트 `node scripts/check-done.mjs` 7번이 done 을 막는다(2026-12-04 — 스킬로 넣은 다음 REQ 에서 바로 행이 빠졌다)

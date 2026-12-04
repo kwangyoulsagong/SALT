@@ -53,6 +53,8 @@ revised: 2026-12-03
 
 ## Changelog
 
+- **2026-12-04**: done 전 검사 7번 — done 으로 옮긴 프론트 REQ 체크리스트에 validate 스킬 행(로딩 · 실패 · 로그아웃 · 폭 다섯 · 휴대폰 둘 · main 대조 · 범위 밖)이 결과나 사유와 함께 있어야 통과한다. 스킬로 넣은 바로 다음 REQ 에서 행을 대조하지 않고 끝내 넷이 빠졌다
+- 구현: `scripts/validate-rows.mjs` · `scripts/validate-rows.test.mjs` · `scripts/check-done.mjs`(7번 · 루트 슬라이스 `구현:` 줄도 파일을 맡음) · `.claude/rules/done-checklist.md` · `salt-microFe/.claude/skills/validate/SKILL.md` · `salt-microFe/.claude/skills/deliver/SKILL.md`
 - **2026-12-03**: 주인 REQ 검사 — 이 브랜치에서 고친 스펙의 Changelog `구현:` 줄이 파일을 적었으면 머리 REQ 대신 그 스펙의 REQ 가 주인. 브랜치에서 지운 줄과 같은 줄(옮긴 줄)은 더한 줄로 세지 않는다 (`BFF-REQ-150`)
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - 관련 번호: DEV-001 FR-1~6 이 파일
