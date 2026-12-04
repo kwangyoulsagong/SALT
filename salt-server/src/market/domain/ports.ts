@@ -302,6 +302,7 @@ export interface WatchlistRepository {
     assetType: MarketAssetType,
     symbol: string
   ): Promise<boolean>;
+  /** 이미 있으면(동시 추가로 먼저 들어간 행 포함) 넣지 않고 `null` — 확인과 넣기가 한 문장이다(`SRV-REQ-249`) */
   add(input: {
     userId: string;
     assetType: MarketAssetType;
@@ -309,7 +310,7 @@ export interface WatchlistRepository {
     name: string;
     currentPrice: number | null;
     priceChange24h: number | null;
-  }): Promise<WatchlistItem>;
+  }): Promise<WatchlistItem | null>;
   findPage(
     userId: string,
     assetType: MarketAssetType | undefined,
