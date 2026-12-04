@@ -6,6 +6,13 @@
  * 기준이고, 이 파일은 이미 걸러진 수를 받는다.
  */
 
+/**
+ * 대량 체결을 판단 재료로 쓸 수 있는 가장 오래된 체결 시각(`SRV-REQ-251`). 이보다 오래된 체결은 **없는 재료**다.
+ * 수집은 대량 체결이 난 종목만 쌓여 드문 종목은 "최근 20건"이 일주일 전까지 거슬러 갔다(2026-12-03 원장 — 최신 체결 11-26).
+ * 심리(`sentimentFreshSince`)와 같은 모양
+ */
+export const whaleFreshSince = (now: Date, maxAgeMs: number): Date => new Date(now.getTime() - maxAgeMs);
+
 export interface SmartMoneyInput {
   largeBuys: number;
   largeSells: number;

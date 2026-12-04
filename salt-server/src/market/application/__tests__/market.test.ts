@@ -96,7 +96,7 @@ const build = (deps: {
       heldCryptoSymbols: async () => [],
     },
     // 코인 판단 유니버스 끔(SRV-REQ-068) — 대형 체결 수집 시험이 상위 · 관심만 보게
-    judgment: { cryptoUniverse: { topN: 0, minDailyBars: 60 }, sentimentMaxAgeMs: 120 * 60_000, sentimentPinned: ["BTC"] },
+    judgment: { cryptoUniverse: { topN: 0, minDailyBars: 60 }, sentimentMaxAgeMs: 120 * 60_000, whaleMaxAgeMs: 24 * 3_600_000, sentimentPinned: ["BTC"] },
   } as unknown as Parameters<typeof createMarketApplication>[0]);
 
 describe("CalculateSentiment", () => {
@@ -516,5 +516,42 @@ describe("GetChartData", () => {
       await useCases.getChartData.execute({ symbol: "BTC", period, count: 200, unit: 15 });
     }
     assert.deepEqual(calls, ["week", "day", "minute:15"]);
+  });
+});
+
+describe("recentWhalesForSymbols — 신선한 체결만 (SRV-REQ-251)", () => {
+  const whalesCapturing = () => {
+    const calls: Array<{ symbols: string[]; limit: number; since: Date }> = [];
+    const repo = {
+      saveMany: async () => 0,
+      latestTradedAt: async () => new Map(),
+      findRecent: async () => [],
+      findRecentForSymbols: async (symbols: string[], limit: number, since: Date) => {
+        calls.push({ symbols, limit, since });
+        return [];
+      },
+    } as WhaleTransactionRepository;
+    return { calls, repo };
+  };
+
+  it("저장소에 지금 − WHALE_MAX_AGE_HOURS 를 넘긴다 — 그보다 오래된 체결은 재료가 아니다", async () => {
+    const { calls, repo } = whalesCapturing();
+    const { api } = build({ whales: repo });
+    const before = Date.now();
+    await api.recentWhalesForSymbols(["XRP"], 20);
+    const after = Date.now();
+
+    assert.equal(calls.length, 1);
+    assert.deepEqual(calls[0].symbols, ["XRP"]);
+    assert.equal(calls[0].limit, 20);
+    const day = 24 * 3_600_000;
+    assert.ok(calls[0].since.getTime() >= before - day && calls[0].since.getTime() <= after - day);
+  });
+
+  it("limit 을 안 주면 원문 그대로 100 — 기본값은 바꾸지 않았다", async () => {
+    const { calls, repo } = whalesCapturing();
+    const { api } = build({ whales: repo });
+    await api.recentWhalesForSymbols(["BTC", "ETH"]);
+    assert.equal(calls[0].limit, 100);
   });
 });
