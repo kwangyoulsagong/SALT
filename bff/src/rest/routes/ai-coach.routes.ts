@@ -10,6 +10,8 @@ router.use(authMiddleware);
 router.get("/profile", appAICoachController.getProfile);
 router.patch("/profile", appAICoachController.updateProfile);
 router.post("/feedback", appAICoachController.feedback);
+// 판단 피드백 "아니에요" 이유 목록 — 서버가 정한다(`BFF-REQ-152` · `SRV-REQ-250`)
+router.get("/feedback/reasons", appAICoachController.feedbackReasons);
 router.get("/preview", appAICoachController.preview);
 router.get("/detail", appAICoachController.detail);
 // 사기 전 · 팔기 전 점검(F017 v2 단계 2 · `BFF-REQ-052` FR-3) — 서버 `/api/coach/check`

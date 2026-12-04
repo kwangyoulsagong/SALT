@@ -141,6 +141,15 @@ export class AppAICoachController {
     }
   };
 
+  feedbackReasons = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+      const data = await appAICoachService.feedbackReasons(req.token!);
+      res.json({ success: true, data });
+    } catch (error) {
+      next(error);
+    }
+  };
+
   feedback = async (req: Request, res: Response, next: NextFunction) => {
     try {
       const data = await appAICoachService.feedback(req.token!, req.body);
