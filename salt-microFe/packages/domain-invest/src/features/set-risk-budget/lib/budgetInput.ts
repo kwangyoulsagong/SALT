@@ -60,17 +60,3 @@ export const toTargetVolRatio = (text: string): number | null | undefined => {
   if (value === null || value <= 0 || value > TARGET_VOL_MAX_PERCENT) return undefined;
   return value / PERCENT;
 };
-
-/** 투자금 한도 — 서버 zod 와 같다(1조 원) */
-export const INVESTABLE_CAPITAL_MAX_KRW = 1_000_000_000_000;
-
-/** 투자금 칸 → 보낼 값. 비었으면 `null`(지운다 — 코인 평가금 합을 전체로 본다), 0 이하 · 한도 밖이면 `undefined` */
-export const toInvestableCapital = (text: string): number | null | undefined => {
-  if (text.trim() === "") return null;
-  const value = parseAmountInput(text);
-  if (value === null || value <= 0 || value > INVESTABLE_CAPITAL_MAX_KRW) return undefined;
-  return value;
-};
-
-/** 저장된 투자금 → 칸 글자 — 입력과 같은 규칙(`numberToInputText` price)이라 소수 금액도 편집할 수 있다(리뷰 11차: 원 칸 규칙이 저장된 소수를 막았다) */
-export const capitalToInputText = (krw: number | null): string => (krw === null ? "" : numberToInputText(krw, "price"));
