@@ -1,7 +1,7 @@
 import { KrStockDisabledError, KrStockNotAvailableError, NEWS_KIND_OTHER, UnknownMarketSymbolError, classifyNewsKind, isKrStockCode, krStockLogoUrl } from "../../domain";
 import type { KrCompanyHomepageSource, KrHeldCodesSource, KrLogoImageProbe } from "../../domain";
 import type { KrArticleBodyPort, MarketScheduleReader, NewsTagReader, PriceFillMarkStore, UniverseSnapshotStore } from "../../domain";
-import { sentimentFreshSince, type CryptoJudgmentUniversePolicy } from "../../domain";
+import { sentimentFreshSince, whaleFreshSince, type CryptoJudgmentUniversePolicy } from "../../domain";
 import { GetKrMarketSchedule } from "../GetKrMarketSchedule";
 import { RefreshCryptoSentiments } from "../RefreshCryptoSentiments";
 import { ResolveCryptoJudgmentUniverse } from "../ResolveCryptoJudgmentUniverse";
@@ -181,7 +181,10 @@ export interface MarketApi {
    * 국내 주식 코드는 `kr_stock_quotes` 에서 같은 모양으로 온다(F011 슬라이스 4 — 코치 판단 재료). 꺼져 있으면 빠진다
    */
   assetQuotes(symbols: string[]): Promise<AssetQuote[]>;
-  /** `limit` 은 심볼별이 아니라 전체다 (원문의 `take: 100`). */
+  /**
+   * `limit` 은 심볼별이 아니라 전체다 (원문의 `take: 100`). **신선한 것만**(`SRV-REQ-251`): `WHALE_MAX_AGE_HOURS` 보다 오래된
+   * 체결은 빠진다 — 코치 판단 · 원장 재료 · 코치 맥락이 전부 이 길로 읽는다. 다 빠진 심볼은 그쪽에서 "없는 재료"다
+   */
   recentWhalesForSymbols(
     symbols: string[],
     limit?: number
@@ -361,6 +364,8 @@ export interface MarketDependencies {
     cryptoUniverse: CryptoJudgmentUniversePolicy;
     /** 저장 심리를 판단 재료로 쓰는 최대 나이(ms, `SENTIMENT_MAX_AGE_MINUTES`) — 넘으면 `latestSentiments` 가 주지 않는다 */
     sentimentMaxAgeMs: number;
+    /** 대량 체결을 판단 재료로 쓰는 최대 나이(ms, `WHALE_MAX_AGE_HOURS`) — 넘은 체결은 `recentWhalesForSymbols` 가 주지 않는다 */
+    whaleMaxAgeMs: number;
     /** 심리 정기 계산에 늘 넣는 종목 — 국면 기준(조립 지점이 coach 의 기준 심볼을 넣는다) */
     sentimentPinned: readonly string[];
   };
@@ -756,7 +761,7 @@ export const createMarketApplication = (deps: MarketDependencies) => {
       ];
     },
     recentWhalesForSymbols: (symbols, limit = 100) =>
-      deps.whales.findRecentForSymbols(symbols, limit),
+      deps.whales.findRecentForSymbols(symbols, limit, whaleFreshSince(new Date(), deps.judgment.whaleMaxAgeMs)),
     highestCloseSince: (symbols, since) =>
       deps.prices.highestCloseSince(symbols, since),
     closeAtOrAfter: (symbol, at, timeframe) => deps.prices.closeAtOrAfter(symbol, at, timeframe),
