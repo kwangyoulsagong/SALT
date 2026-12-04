@@ -15,4 +15,4 @@
 | 경계 표 테스트 변이 | 충족 | `reason` 조건을 지우면 실패 1 — 사본으로 되돌림 |
 | Swagger | 충족 | 새 경로 · 새 필드 JSDoc. `swagger.test.ts`(`failOnErrors`) 통과 |
 | 지우기 | 충족 | 임시 사용자 · 기록 · 초대 코드 지움, `user_id` 열 표 53개 남은 행 0 |
-| 미검증 | 떠 있는 서버(4000)는 머지 뒤 `ops/salt.sh restart server` 전까지 옛 코드 — 머지 뒤 재기동 · 이유 목록 200 확인 |
+| 머지 뒤 떠 있는 서버 · BFF | 충족 | 2026-12-04 #265 머지 → `ops/salt.sh restart server` · `restart bff-rest` → 4001 이유 목록 200(네 항목) · `not_helpful`+`outdated` 201 · `helpful`+이유 400 · DB `not_helpful|outdated`. 임시 계정 지움 · 남은 행 0 |

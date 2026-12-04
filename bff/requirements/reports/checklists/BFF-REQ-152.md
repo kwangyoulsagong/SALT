@@ -11,4 +11,4 @@
 | 뷰모델 거름 | 충족 | 깨진 항목 · 깨진 응답 → 빈 목록(테스트). 거름을 지운 변이 → 실패 1, 사본으로 되돌림 |
 | `npm run build` · `lint` · `npm test` | 통과 | 664 통과 · 린트 위반 0 |
 | 화면 | 충족 | `FE-REQ-431` 체크리스트 §1 — 같은 BFF 로 실화면 |
-| 미검증 | 떠 있는 BFF(4001)는 머지 뒤 `ops/salt.sh restart bff-rest` 전까지 옛 코드 — 머지 뒤 재기동 · 이유 목록 200 확인 |
+| 머지 뒤 떠 있는 서버 · BFF | 충족 | 2026-12-04 #265 머지 → `ops/salt.sh restart server` · `restart bff-rest` → 4001 이유 목록 200(네 항목) · `not_helpful`+`outdated` 201 · `helpful`+이유 400 · DB `not_helpful|outdated`. 임시 계정 지움 · 남은 행 0 |
