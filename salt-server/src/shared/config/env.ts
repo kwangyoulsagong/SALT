@@ -172,6 +172,11 @@ const envSchema = z.object({
    */
   SENTIMENT_MAX_AGE_MINUTES: z.coerce.number().int().min(10).max(1440).default(120),
   /**
+   * 대량 체결을 판단 재료로 쓰는 최대 나이(시간, `SRV-REQ-251`). 넘은 체결은 **없는 재료**(`missing: whale_flow`).
+   * 24 = 단타 관찰 기간(24시간)이자 규칙 IC 사전등록(`rule-ic@1`)이 대리로 잰 창(직전 1일)
+   */
+  WHALE_MAX_AGE_HOURS: z.coerce.number().int().min(1).max(168).default(24),
+  /**
    * 포트폴리오 리스크 레이더(F006 G절 FR-73 · `SRV-REQ-028` FR-82) — 축 정의 · 상한은 여기 한 곳(코드 상수 0).
    * 점수는 0~100. 집중도 · 뉴스는 % 그대로, 변동성 · 낙폭은 "만점 기준" 대비. 상한 = 그 점수 이상이면 넘음.
    * 첫 값: 집중도 60 은 스토리보드 그대로, 나머지는 판단값(2026-11-18) — 연율 변동성 80% · 낙폭 50% 를 100 점으로

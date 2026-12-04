@@ -71,11 +71,15 @@ export class PrismaWhaleTransactionRepository
    * `limit` 은 **심볼별이 아니라 전체**다 — 원문(`ai-coach-feature.extractor`)이
    * `take: 100` 하나로 전 심볼을 받아 합산했고 그 모양을 유지한다.
    */
-  async findRecentForSymbols(symbols: string[], limit: number) {
+  async findRecentForSymbols(symbols: string[], limit: number, since: Date) {
     if (symbols.length === 0) return [];
 
     const rows = await prisma.whaleTransaction.findMany({
-      where: { symbol: { in: symbols } },
+      // 정렬과 같은 시각 — 체결 시각, 없으면 감지 시각(SRV-REQ-251)
+      where: {
+        symbol: { in: symbols },
+        OR: [{ tradedAt: { gte: since } }, { tradedAt: null, detectedAt: { gte: since } }],
+      },
       orderBy: [...RECENT_ORDER],
       take: limit,
     });

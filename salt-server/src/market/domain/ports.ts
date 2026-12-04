@@ -425,10 +425,11 @@ export interface WhaleTransactionRepository {
   /** 심볼별 마지막 체결 시각(발생). 없는 심볼은 맵에 없다 — 수집 재시작 지점. */
   latestTradedAt(symbols: string[]): Promise<Map<string, Date>>;
   findRecent(symbol: string, limit: number): Promise<StoredWhaleTransaction[]>;
-  /** 여러 심볼의 최근 대량 체결. 합산은 부르는 쪽이 한다. */
+  /** 여러 심볼의 최근 대량 체결 — `since` 이후 체결(체결 시각이 없으면 감지 시각)만. 합산은 부르는 쪽이 한다. */
   findRecentForSymbols(
     symbols: string[],
-    limit: number
+    limit: number,
+    since: Date
   ): Promise<StoredWhaleTransaction[]>;
 }
 

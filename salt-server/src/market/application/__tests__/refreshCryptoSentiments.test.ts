@@ -154,7 +154,7 @@ describe("market 공개 API — 심리는 신선한 것만", () => {
       watchlist: {},
       prices: {},
       collection: { heldCryptoSymbols: async () => [] },
-      judgment: { cryptoUniverse: { topN: 0, minDailyBars: 60 }, sentimentMaxAgeMs: MAX_AGE, sentimentPinned: ["BTC"] },
+      judgment: { cryptoUniverse: { topN: 0, minDailyBars: 60 }, sentimentMaxAgeMs: MAX_AGE, whaleMaxAgeMs: 24 * 3_600_000, sentimentPinned: ["BTC"] },
     } as unknown as Parameters<typeof createMarketApplication>[0]);
     const before = Date.now();
     await app.api.latestSentiments(["BTC"]);
