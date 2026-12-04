@@ -80,7 +80,7 @@
     { "from": "/home", "to": "/m/home", "prefix": false, "by": "FE-REQ-072" },
     { "from": "/goals", "to": "/m/goals", "prefix": true, "except": ["/goals/new", "/goals/addgoals"], "by": "FE-REQ-072" },
     { "from": "/household", "to": "/m/household", "prefix": false, "by": "FE-REQ-072" },
-    { "from": "/investments", "to": "/m/investments", "prefix": true, "by": "FE-REQ-072" },
+    { "from": "/investments", "to": "/m/investments", "prefix": true, "except": ["/investments/bookmarks"], "by": "FE-REQ-072" },
     { "from": "/coach/report", "to": "/m/coach/report", "prefix": false, "by": "FE-REQ-072" }
   ]
 }

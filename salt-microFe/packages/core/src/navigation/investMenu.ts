@@ -14,7 +14,12 @@ export enum InvestMenuId {
   /** 코치 대화(F006 C절 · `FE-REQ-031`) */
   CoachChat = "coach-chat",
   CoachSettings = "coach-settings",
+  /** 저장한 뉴스(`FE-REQ-428`) */
+  NewsBookmarks = "news-bookmarks",
 }
+
+/** 저장한 뉴스 주소 — `/investments/<종목>` 보다 먼저 판정한다(종목 상세로 읽히지 않게) */
+export const NEWS_BOOKMARKS_PATH = "/investments/bookmarks";
 
 /** 투자 화면 자산군을 주소로 고르는 쿼리 — `?asset=kr_stock` 이면 주식, 없으면 코인 */
 export const INVEST_ASSET_PARAM = "asset";
@@ -36,17 +41,20 @@ export const INVEST_MENU: readonly InvestMenuItem[] = [
   { id: InvestMenuId.Report, label: "리포트", href: "/coach/report", requiresKrViewer: false },
   { id: InvestMenuId.CoachChat, label: "코치 대화", href: "/coach/chat", requiresKrViewer: false },
   { id: InvestMenuId.CoachSettings, label: "코치 설정", href: "/coach/settings", requiresKrViewer: false },
+  { id: InvestMenuId.NewsBookmarks, label: "저장한 뉴스", href: NEWS_BOOKMARKS_PATH, requiresKrViewer: false },
 ];
 
 /**
  * 지금 메뉴 — 없으면 `null`(검색 `/search` 처럼 어느 메뉴도 아닌 화면).
  * - `/investments` = 코인, `?asset=kr_stock` 이면 주식
  * - `/investments/<종목>` = 국내 코드(6자리 · 숫자 시작)면 주식, 아니면 코인 — 상세도 그 자산 메뉴 안이다
+ * - `/investments/bookmarks` = 저장한 뉴스(종목 판정보다 먼저)
  * - `/portfolio` = 포트폴리오 · `/plan` = 적립 · `/coach/report` · `/coach/signals/*` = 리포트(판정 근거는 리포트에서 들어간다) · `/coach/chat` = 코치 대화 · `/coach/settings` = 코치 설정
  */
 export const activeInvestMenu = (pathname: string, asset: string | null): InvestMenuId | null => {
   const path = pathname.replace(/\/+$/, "") || "/";
   if (path === "/investments") return asset === INVEST_STOCK_ASSET ? InvestMenuId.Stock : InvestMenuId.Crypto;
+  if (path === NEWS_BOOKMARKS_PATH) return InvestMenuId.NewsBookmarks;
   if (path.startsWith("/investments/")) {
     const symbol = decodeURIComponent(path.slice("/investments/".length).split("/")[0] ?? "");
     return isKrStockCode(symbol) ? InvestMenuId.Stock : InvestMenuId.Crypto;

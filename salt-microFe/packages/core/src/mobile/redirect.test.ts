@@ -115,7 +115,7 @@ describe("mobilePathOf · isPhone", () => {
     expect(mobilePathOf("/investments/KRW-BTC")).toBe("/m/investments/KRW-BTC");
     expect(mobilePathOf("/coach/report")).toBe("/m/coach/report");
     // `/m` 화면이 없는 것 — 768 미만 안내 그대로
-    for (const path of ["/goals/new", "/goals/addgoals", "/household/budget", "/coach/chat", "/coach/settings", "/portfolio", "/plan", "/settings", "/alerts", "/tips"]) {
+    for (const path of ["/goals/new", "/goals/addgoals", "/investments/bookmarks", "/household/budget", "/coach/chat", "/coach/settings", "/portfolio", "/plan", "/settings", "/alerts", "/tips"]) {
       expect(mobilePathOf(path), path).toBeNull();
     }
   });
