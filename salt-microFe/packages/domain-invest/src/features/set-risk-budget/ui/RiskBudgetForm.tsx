@@ -15,9 +15,7 @@ import {
   toBudgetInput,
   toBudgetSetting,
   toCapRatio,
-  toInvestableCapital,
   toTargetVolRatio,
-  capitalToInputText,
   type BudgetInput,
 } from "../lib";
 import { SET_RISK_BUDGET_MESSAGES as MSG } from "../model";
@@ -116,19 +114,19 @@ export const RiskBudgetForm = ({ view }: { view: RiskBudgetView }) => {
     settings.targetVolatility === null || settings.targetVolatilityIsDefault
       ? ""
       : ratioToPercentText(settings.targetVolatility);
-  const initialCapital = capitalToInputText(settings.investableCapitalKrw);
-  // 숫자 칸 다섯의 값과 안내를 한 덩어리로(`useNumberFields`) — 원 칸은 소수 금액(price), % 칸은 소수(decimal).
+  // 투자금 칸은 두지 않는다 — 투자금을 쓰는 목표 비중 패널이 화면에서 빠져, 적어도 아무 데도 반영되지 않는다(FE-REQ-430).
+  // 저장된 값은 보내지 않으니 서버에 그대로 남는다
+  // 숫자 칸 넷의 값과 안내를 한 덩어리로(`useNumberFields`) — 원 칸은 소수 금액(price), % 칸은 소수(decimal).
   // 단위를 바꾸면 그 칸을 비우고 안내도 지운다. 받을 수 없는 글자는 값을 두고 칸 아래 안내(전각 점 · 가운뎃점이 숫자를 이어 붙이던 결함, 2026-11-03)
   const kindOf = (unit: BudgetUnit) => (unit === "krw" ? "price" : "decimal");
   const nums = useNumberFields(
-    { monthly: kindOf(monthlyUnit), perTrade: kindOf(perTradeUnit), cap: "decimal", targetVol: "decimal", capital: "price" },
-    { monthly: initialMonthly.text, perTrade: initialPerTrade.text, cap: initialCap, targetVol: initialVol, capital: initialCapital },
+    { monthly: kindOf(monthlyUnit), perTrade: kindOf(perTradeUnit), cap: "decimal", targetVol: "decimal" },
+    { monthly: initialMonthly.text, perTrade: initialPerTrade.text, cap: initialCap, targetVol: initialVol },
   );
   const monthly: BudgetInput = { text: nums.value("monthly"), unit: monthlyUnit };
   const perTrade: BudgetInput = { text: nums.value("perTrade"), unit: perTradeUnit };
   const cap = nums.value("cap");
   const targetVol = nums.value("targetVol");
-  const capital = nums.value("capital");
   const budgetError = (key: "monthly" | "perTrade", input: BudgetInput, invalid: boolean) =>
     nums.message(key) ?? (invalid ? (input.unit === "krw" ? MSG.invalid : MSG.invalidPercent) : undefined);
   const save = useSetRiskBudget();
@@ -136,7 +134,6 @@ export const RiskBudgetForm = ({ view }: { view: RiskBudgetView }) => {
     monthly: useId(),
     perTrade: useId(),
     cap: useId(),
-    capital: useId(),
     targetVol: useId(),
     body: useId(),
   };
@@ -145,7 +142,6 @@ export const RiskBudgetForm = ({ view }: { view: RiskBudgetView }) => {
   const perTradeSetting = toBudgetSetting(perTrade);
   const capRatio = toCapRatio(cap);
   const volRatio = toTargetVolRatio(targetVol);
-  const capitalKrw = toInvestableCapital(capital);
 
   const onSubmit = (event: FormEvent) => {
     event.preventDefault();
@@ -153,8 +149,7 @@ export const RiskBudgetForm = ({ view }: { view: RiskBudgetView }) => {
       monthlySetting === undefined ||
       perTradeSetting === undefined ||
       capRatio === undefined ||
-      volRatio === undefined ||
-      capitalKrw === undefined
+      volRatio === undefined
     )
       return;
     save.mutate({
@@ -165,7 +160,6 @@ export const RiskBudgetForm = ({ view }: { view: RiskBudgetView }) => {
       // 고치지 않은 상한은 보내지 않는다 — 다른 칸만 저장했는데 상한이 기본값으로 돌아가지 않게
       ...(cap !== initialCap ? { maxSingleAssetWeight: capRatio } : {}),
       ...(targetVol !== initialVol ? { targetVolatility: volRatio } : {}),
-      ...(capital !== initialCapital ? { investableCapital: capitalKrw } : {}),
     });
   };
 
@@ -229,20 +223,6 @@ export const RiskBudgetForm = ({ view }: { view: RiskBudgetView }) => {
           trailing={<span className={unitStyle}>{MSG.unitPercent}</span>}
           error={nums.message("cap") ?? (capRatio === undefined ? MSG.invalidCap : undefined)}
         />
-        <label className={label} htmlFor={ids.capital}>
-          {MSG.capital}
-        </label>
-        <TextField
-          id={ids.capital}
-          variant="compact"
-          inputMode="numeric"
-          autoComplete="off"
-          placeholder={MSG.capitalPlaceholder}
-          value={capital}
-          onChange={(text) => nums.change("capital", text)}
-          trailing={<span className={unitStyle}>{MSG.unitKrw}</span>}
-          error={nums.message("capital") ?? (capitalKrw === undefined ? MSG.invalidCapital : undefined)}
-        />
         <label className={label} htmlFor={ids.targetVol}>
           {MSG.targetVolatility}
         </label>
@@ -263,7 +243,7 @@ export const RiskBudgetForm = ({ view }: { view: RiskBudgetView }) => {
         {settings.targetVolatility !== null &&
           ` · ${MSG.targetVol(formatRatio(settings.targetVolatility), settings.targetVolatilityIsDefault)}`}
       </p>
-      <p className={hint}>{MSG.capitalHint}</p>
+      <p className={hint}>{MSG.targetVolHint}</p>
       <div className={actions}>
         <button
           type="submit"
