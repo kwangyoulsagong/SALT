@@ -4,13 +4,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, select, text
 from sqlalchemy.dialects.postgresql import insert
 
 from salt_forecast.domain.ic import IcResult
+from salt_forecast.domain.rule_live import LedgerRow
 from salt_forecast.store.bulk import bulk_upsert
 from salt_forecast.store.tables import preregistration, rule_ic
 
@@ -127,3 +128,35 @@ def latest_backtest(engine: Engine, key: str, regime: str = "all") -> list[Store
         for r in rows
         if r[4] is not None and r[5] is not None and r[6] is not None
     ]
+
+
+# 서버 판단 원장(`public.judgment_ledger`) 읽기 — db-contract.md §1 의 public 읽기.
+# S5 에 `coach.v_judgment_ledger_export` 로 옮긴다(db-contract.md §2). 코인 라이브 행만(국내는 rule-ic-kr 몫).
+# as_of 뒤에 쓰인 행은 보지 않는다 — 원장은 불변이라 created_at 이 그 줄을 알 수 있게 된 시각이다
+_LEDGER_SQL = text(
+    "SELECT symbol, mode, as_of_date, decided_at, rule_version, "
+    "materials->'indicator'->>'rsi14', materials->'indicator'->>'timeframe', "
+    "materials->'sentiment'->>'score', materials->'whales'->>'buyKRW', materials->'whales'->>'sellKRW' "
+    "FROM public.judgment_ledger "
+    "WHERE asset_class = 'crypto' AND sample_origin = 'live' AND created_at <= :as_of AND decided_at <= :as_of "
+    "ORDER BY as_of_date, symbol, mode"
+)
+
+
+def _f(x: str | None) -> float:
+    return float(x) if x is not None else float("nan")
+
+
+def load_live_ledger(engine: Engine, as_of: datetime) -> list[LedgerRow]:
+    """코인 라이브 원장의 원재료 — 한 쿼리. 원장 시각 열은 timestamp(시간대 없음, UTC 로 쓴다)."""
+    naive = as_of.astimezone(UTC).replace(tzinfo=None)
+    with engine.connect() as conn:
+        rows = conn.execute(_LEDGER_SQL, {"as_of": naive}).all()
+    out: list[LedgerRow] = []
+    for sym, mode, day, decided, version, rsi, tf, sent, buy, sell in rows:
+        if mode not in ("scalp", "long_term"):
+            continue
+        dec = decided if decided.tzinfo else decided.replace(tzinfo=UTC)
+        t = int(dec.timestamp())
+        out.append(LedgerRow(f"KRW-{sym}", mode, day, t, str(version), _f(rsi), tf, _f(sent), _f(buy), _f(sell)))
+    return out

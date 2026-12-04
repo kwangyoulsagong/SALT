@@ -94,9 +94,7 @@ def contributions(
 ) -> Contributions:
     """`version` — 서버 `MODE_DECISION_RULE_VERSION` 과 같은 표. `@2` 는 `@1` 판정 반영: 단타 24시간 · 심리 부호 반전,
     장기 심리 · 대형 체결 0(값은 재료로 남지만 점수에 안 들어간다). 장기 24시간 · RSI 는 같다."""
-    if version not in RULE_VERSIONS:
-        raise ValueError(f"모르는 규칙 버전 {version}")
-    v2 = version == "mode-decision@2"
+    v2 = _check(version)
     chg = change_pct(p)
     change: dict[Mode, Mat] = {
         # > 3 · < −3 (경계 제외)
@@ -104,24 +102,46 @@ def contributions(
         "long_term": _gt_lt(chg, 3.0, -6.0, -3.0, 6.0),
     }
     sent = sentiment_score(p, fear_greed)
-    sentiment: dict[Mode, Mat] = {
-        "scalp": _step(sent, 70.0, -5.0 if v2 else 5.0, 35.0, 4.0 if v2 else -4.0, lo_inclusive=True),
-        "long_term": _step(sent, 70.0, -8.0, 35.0, 10.0, lo_inclusive=True) * (0.0 if v2 else 1.0),
-    }
+    sentiment: dict[Mode, Mat] = {m: sentiment_points(sent, m, version) for m in MODES}
     rsi = rsi_simple(p.close)
-    rsi_d1: dict[Mode, Mat] = {
-        # 단타의 라이브 재료는 1시간봉이다 — 여기 단타 값은 일봉 대리(탐색용)
-        "scalp": _step(rsi, 70.0, -6.0, 35.0, 4.0, lo_inclusive=True),
-        "long_term": _step(rsi, 70.0, -12.0, 35.0, 8.0, lo_inclusive=True),
-    }
+    # 단타의 라이브 재료는 1시간봉이다 — 여기 단타 값은 일봉 대리(탐색용)
+    rsi_d1: dict[Mode, Mat] = {m: rsi_points(rsi, m) for m in MODES}
     items: dict[str, dict[Mode, Mat]] = {"change24h": change, "sentiment": sentiment, "rsi_d1": rsi_d1}
     if whale_buy is not None and whale_sell is not None:
-        w = np.where(whale_buy > whale_sell * 1.2, 8.0, 0.0) + np.where(whale_sell > whale_buy * 1.2, -8.0, 0.0)
-        w[np.isnan(whale_buy) | np.isnan(whale_sell)] = np.nan
-        if v2:
-            w = w * 0.0  # 재료 결측(NaN)은 그대로 — 0 과 결측을 가른다
+        w = whale_points(whale_buy, whale_sell, version)
         items["whale_flow"] = {"scalp": w, "long_term": w}
     return Contributions(items)
+
+
+def _check(version: str) -> bool:
+    if version not in RULE_VERSIONS:
+        raise ValueError(f"모르는 규칙 버전 {version}")
+    return version == "mode-decision@2"
+
+
+def sentiment_points(score: Mat, mode: Mode, version: str = RULE_VERSION) -> Mat:
+    """심리 점수 → 기여. 백테스트(재현한 점수)와 라이브 원장(서버가 계산한 점수, FC-REQ-061)이 같은 표를 쓴다."""
+    v2 = _check(version)
+    if mode == "scalp":
+        return _step(score, 70.0, -5.0 if v2 else 5.0, 35.0, 4.0 if v2 else -4.0, lo_inclusive=True)
+    return _step(score, 70.0, -8.0, 35.0, 10.0, lo_inclusive=True) * (0.0 if v2 else 1.0)
+
+
+def rsi_points(rsi: Mat, mode: Mode) -> Mat:
+    """RSI → 기여(두 버전 같다). 단타 라이브 재료는 1시간봉 RSI, 장기는 일봉."""
+    if mode == "scalp":
+        return _step(rsi, 70.0, -6.0, 35.0, 4.0, lo_inclusive=True)
+    return _step(rsi, 70.0, -12.0, 35.0, 8.0, lo_inclusive=True)
+
+
+def whale_points(buy: Mat, sell: Mat, version: str = RULE_VERSION) -> Mat:
+    """대형 체결 매수 · 매도 합 → 기여(두 모드 같다). 1.2배 초과만 발동, 재료 결측은 NaN."""
+    v2 = _check(version)
+    w = np.where(buy > sell * 1.2, 8.0, 0.0) + np.where(sell > buy * 1.2, -8.0, 0.0)
+    w[np.isnan(buy) | np.isnan(sell)] = np.nan
+    if v2:
+        w = w * 0.0  # 재료 결측(NaN)은 그대로 — 0 과 결측을 가른다
+    return w
 
 
 def _gt_lt(x: Mat, hi: float, hi_pts: float, lo: float, lo_pts: float) -> Mat:
