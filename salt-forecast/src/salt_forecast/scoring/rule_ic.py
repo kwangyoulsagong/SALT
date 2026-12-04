@@ -16,6 +16,7 @@ from numpy.typing import NDArray
 from salt_forecast.domain.asof_series import VintagedSeries
 from salt_forecast.domain.flow import net_ratio
 from salt_forecast.domain.ic import (
+    MIN_CROSS_SECTION,
     IcResult,
     block_bootstrap_spearman,
     block_length,
@@ -36,6 +37,7 @@ from salt_forecast.domain.panel import (
     window_mean,
 )
 from salt_forecast.domain.rule_items import MODES, contributions
+from salt_forecast.domain.rule_live import BACKTEST_ITEM, LiveOutput
 from salt_forecast.domain.series import DAY, OhlcvSeries
 
 MIN_AGE_DAYS = 60
@@ -231,8 +233,8 @@ def _fmt(x: float, pct: bool = False) -> str:
     return f"{x:+.3f}" if not pct else f"{x * 100:.0f}%"
 
 
-def render_report(key: str, git_sha: str, as_of: datetime, out: RunOutput) -> str:
-    """리포트 — 1차 검정 판정표가 먼저, 탐색은 뒤. 선별 없이 전부 싣는다."""
+def render_report(key: str, git_sha: str, as_of: datetime, out: RunOutput, live: list[str] | None = None) -> str:
+    """리포트 — 1차 검정 판정표가 먼저, 탐색은 뒤. 선별 없이 전부 싣는다. 라이브 원장 절은 따로(FC-REQ-061)."""
     lines = [
         f"# 규칙 항목별 IC — {key} ({as_of.date().isoformat()})",
         "",
@@ -271,4 +273,47 @@ def render_report(key: str, git_sha: str, as_of: datetime, out: RunOutput) -> st
                 f" {_fmt(r.ic_mean)} | [{_fmt(r.ci_low)}, {_fmt(r.ci_high)}] | {_fmt(r.t_naive)} |"
                 f" {_VERDICT_KO[r.verdict]} |"
             )
+    if live is not None:
+        lines += ["", *live]
     return "\n".join(lines) + "\n"
+
+
+_MODE_KO = {"scalp": "단타", "long_term": "장기"}
+
+
+def render_live(first_look: date, as_of: datetime, live: LiveOutput | None, backtest: list[IcResult]) -> list[str]:
+    """라이브 원장 절 — 과거 검산과 같은 규칙 · 같은 판정. 첫 확인일 전이면 계산하지 않았다고만 적는다(엿보기 금지)."""
+    lines = ["## 라이브 원장 (사전등록 [live] · FC-REQ-061)", ""]
+    if live is None:
+        return [*lines, f"- 첫 확인일 {first_look} 전 — 계산하지 않음"]
+    c = live.coverage
+    versions = " · ".join(f"`{v}` {n}" for v, n in sorted(live.rule_versions.items())) or "없음"
+    span = f"{live.window[0]} ~ {live.window[1]}" if live.window else "원장 없음"
+    lines += [
+        f"- 표본: 서버 판단 원장(코인 · 라이브) {span} · 원장이 매긴 규칙 {versions}",
+        "- 기여는 원장의 원재료(1시간봉 RSI · 대형 체결 매수 · 매도 합 · 서버 심리 점수)에 과거 검산과 같은"
+        " `mode-decision@1` 표를 다시 적용했다. 원장의 점수 기여는 지금 규칙이라 쓰지 않는다",
+        "- 라벨: 결정 시각 1시간봉 종가 → 결정 + h일 1시간봉 종가 로그수익률. 아직 h일이 안 지난 줄은 빠진다",
+        f"- 빈 날: 창 {c.days}일 중 원장이 있는 날 {c.with_rows}일 · 단타 종목 {MIN_CROSS_SECTION}개 이상인 날"
+        f" {c.enough}일(그 아래는 종목 간 IC 를 내지 않는다) · 원장이 있는 날 단타 종목 평균"
+        f" {c.symbols_mean:.0f}"
+        if c.symbols_mean == c.symbols_mean
+        else f"- 빈 날: 창 {c.days}일 · 원장 없음",
+        "- 표본 선택: 서버가 판단을 낸 종목만(고정 유니버스 · 관심 · 보유) — 업비트 원화 마켓 전체가 아니다",
+        "- 그날 모든 종목의 기여가 같으면(심리가 전부 문턱 사이 · 대형 체결이 전부 매도 우세) 순위가 없어 빠진다",
+        "",
+        "| 항목 | 모드 | 지평 | 날짜 | 날짜당 종목 | IC | 95% CI | 판정 | 과거 검산 IC |",
+        "|---|---|---|---|---|---|---|---|---|",
+    ]
+    bt = {(r.item, r.mode, r.horizon_days): r for r in backtest if r.label_kind == "fixed"}
+    for r in sorted(live.results, key=lambda x: (not x.primary, x.item, x.mode, x.horizon_days)):
+        b = bt.get((BACKTEST_ITEM[r.item], r.mode, r.horizon_days))
+        ref = f"{_fmt(b.ic_mean)} ({BACKTEST_ITEM[r.item]})" if b else "—"
+        obs = f"{r.mean_obs:.0f}" if r.mean_obs == r.mean_obs else "—"
+        name = f"**{r.item}**" if r.primary else r.item
+        lines.append(
+            f"| {name} | {_MODE_KO[r.mode]} | {r.horizon_days}일 | {r.n_dates} | {obs} | {_fmt(r.ic_mean)} |"
+            f" [{_fmt(r.ci_low)}, {_fmt(r.ci_high)}] | {_VERDICT_KO[r.verdict]} | {ref} |"
+        )
+    lines += ["", "- 굵은 항목이 1차 검정(단타 1일 · 장기 30일). 판정 문턱은 과거 검산과 같은 유효 날짜 수다"]
+    return lines
