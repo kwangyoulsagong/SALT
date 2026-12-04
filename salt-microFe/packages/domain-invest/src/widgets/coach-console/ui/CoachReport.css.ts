@@ -129,14 +129,6 @@ export const panelFootnote = style({
   lineHeight: "18px",
 });
 
-/** 문장 안 페이지 내부 링크("투자금 적기") — neutral 900 · 밑줄(색만으로 링크를 알리지 않는다) */
-export const inlineLink = style({
-  color: vars.colors.neutral[900],
-  fontWeight: vars.fontWeights.semibold,
-  textDecoration: "underline",
-  textUnderlineOffset: "2px",
-});
-
 /* ── 펼침(F017 v4 순서 6 · `FE-REQ-064` FR-12 — 월간 돌아보기 · 위험 예산 자세히) ─────────────── */
 
 /** 펼침 머리 — 패널 제목 줄 자리. 네이티브 `<details>`(키보드 · 스크린리더가 상태를 안다) */
