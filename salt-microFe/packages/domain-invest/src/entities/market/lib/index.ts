@@ -11,3 +11,4 @@ export * from "./krScheduleDate";
 export * from "./krSummaryItem";
 export * from "./newsArticle";
 export * from "./useNewsModal";
+export * from "./newsAction";

@@ -28,6 +28,18 @@ export const row = style({
     "&:focus-visible": { outline: `2px solid ${vars.colors.border.focus}`, outlineOffset: "2px" },
   },
 });
+/** 끼운 버튼이 있는 줄(`FE-REQ-428`) — 호버 면은 감싼 쪽이 갖는다(버튼 위에 있어도 줄 전체가 밝다) */
+export const rowWrap = style({
+  display: "flex",
+  alignItems: "center",
+  width: "100%",
+  borderRadius: "10px",
+  minWidth: 0,
+  selectors: { "&:hover": { background: "rgba(7,25,76,.04)" } },
+});
+export const rowInWrap = style([row, { flex: 1, selectors: { "&:hover": { background: "transparent" } } }]);
+/** 줄 오른쪽 끝 버튼 — 누르는 영역 40(`IconButton` md) */
+export const rowAction = style({ flexShrink: 0, paddingRight: vars.space.sm });
 export const rowText = style({ display: "flex", flexDirection: "column", gap: "4px", flex: 1, minWidth: 0 });
 export const rowTitle = style({
   margin: 0,
@@ -64,6 +76,8 @@ export const meta = style({
 /** 썸네일 — 오른쪽 72×60 · 모서리 6 · cover(실측) */
 export const thumb = style({ flexShrink: 0, width: "72px", height: "60px", borderRadius: "6px", objectFit: "cover" });
 
+/** 모달 머리 줄 — 출처 · 시각 왼쪽, 끼운 버튼(북마크 `FE-REQ-428`) 오른쪽 */
+export const modalHead = style({ display: "flex", alignItems: "center", justifyContent: "space-between", gap: vars.space.md });
 /** 모달 본문 묶음 */
 export const modalBody = style({ display: "flex", flexDirection: "column", gap: vars.space.lg });
 /** 관련 종목 칩 줄 — 가로로 밀기(실측: 칩 28 · 모서리 999) */

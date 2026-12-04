@@ -8,6 +8,7 @@ import {
   MarketOverviewParams,
   MarketOverviewResponse,
   MarketSummaryResponse,
+  NewsBookmarksResponse,
   NewsPreviewResponse,
   WatchlistResponse,
   AssetSearchResponse,
@@ -82,6 +83,9 @@ export const marketApi = {
       signal,
     });
   },
+  /** 저장한 뉴스 한 쪽 — 로그인 필요(`BFF-REQ-148`). 개인 응답이라 BFF 가 캐시하지 않는다 */
+  newsBookmarks: async (page: number, limit: number, signal?: AbortSignal): Promise<NewsBookmarksResponse> =>
+    getJson("newsBookmarks", MARKET_ENDPOINTS.newsBookmarks(page, limit), { signal }),
   /** 시장 요약 띠. `{ data }` 로 싸여 온다(BFF 뷰모델 응답) */
   summary: async (signal?: AbortSignal): Promise<MarketSummaryResponse> => {
     const body = await getJson<{ data: MarketSummaryResponse }>(
