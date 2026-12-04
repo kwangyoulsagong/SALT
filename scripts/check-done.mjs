@@ -14,8 +14,8 @@
  *  5. `.claude/rules/**` 200줄 상한
  *  6. 참고한 외부 서비스 이름 — 더한 줄 · 커밋 메시지. 이름 목록은 레포에 두지 않는다
  *     (`.git/info/reference-brands` 한 줄에 하나, 또는 `SALT_REFERENCE_BRANDS` 쉼표 구분)
- *  7. done 으로 옮긴 프론트 REQ — 체크리스트에 `validate` 스킬 행(로딩 · 실패 · 로그아웃 · 폭 다섯 · 390 · 360 · main 대조 · 범위 밖)이
- *     결과나 사유와 함께 있는가(`scripts/validate-rows.mjs`, 2026-12-04)
+ *  7. done 으로 옮긴 영역 REQ(프론트 · BFF · 서버 · 예측) — 체크리스트에 구현 뒤 검증 행(`.claude/rules/validate-procedure.md` §4)이
+ *     결과나 사유와 함께 있는가(`scripts/validate-rows.mjs`, 프론트 2026-12-04 → 전 영역 같은 날)
  *
  * 실행: `node scripts/check-done.mjs` · 기준 바꾸기 `--base <ref>`(기본 main). 실패가 있으면 exit 1.
  * 이 검사가 통과해도 사람이 볼 것(리뷰 체크리스트 "사람" 칸)은 남는다.
@@ -24,7 +24,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
-import { missingValidateRows } from "./validate-rows.mjs";
+import { checksValidateRows, missingValidateRows } from "./validate-rows.mjs";
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 }).trim();
 const root = git("rev-parse", "--show-toplevel");
@@ -153,10 +153,10 @@ for (const p of areaSpecs.filter((p) => p.includes("/specs/done/") && changes.ge
   for (const kind of ["checklists", "retrospects"]) {
     if (!existsSync(path.join(root, area, "requirements/reports", kind, `${id}.md`))) fail(`done 으로 옮긴 ${id} — ${kind} 없음`);
   }
-  // ── 7. 프론트 REQ 체크리스트의 validate 행 ──
+  // ── 7. 영역 REQ 체크리스트의 구현 뒤 검증 행 ──
   const checklist = path.join(root, area, "requirements/reports/checklists", `${id}.md`);
-  if (area === "salt-microFe" && existsSync(checklist)) {
-    const missing = missingValidateRows(readFileSync(checklist, "utf8"));
+  if (checksValidateRows(area) && existsSync(checklist)) {
+    const missing = missingValidateRows(readFileSync(checklist, "utf8"), area);
     if (missing.length) fail(`done 으로 옮긴 ${id} — 체크리스트에 validate 행 없음: ${missing.join(" · ")}(해당 없으면 그 행에 "해당 없음 — 사유")`);
   }
 }

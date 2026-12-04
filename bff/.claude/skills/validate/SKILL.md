@@ -5,6 +5,9 @@ description: "Phase 3: SALT BFF 타입, 빌드, REST, WebSocket, worker, 연동 
 
 # 3단계: 검증
 
+> 이 스킬은 **1단계(기계 검사)** 의 BFF 몫이다. 구현 뒤 검증 전체(1 기계 → 2 실데이터 · 받는 화면 → 3 버그 검증, 결함 0 까지)는
+> 루트 `.claude/rules/validate-procedure.md` — 빌드만 돌고 끝내지 않는다.
+
 ## 기본 검증
 
 변경 범위에 따라 실행한다.
