@@ -51,6 +51,7 @@
 | Bash 로 쓴 파일 레이어 훅 사후 실행 | 1회차 `rate-judgment` 레지스트리 없음으로 차단 → 기존 `rate-recommendation` 으로 옮겨 통과 |
 | `pnpm test:layer-check` | 통과(차단 22 · 통과 15) |
 | `pnpm --filter web-investment build` · `web-mobile build` | 통과 |
+| 나머지 zone 빌드 `web` · `web-savings` · `web-household` · `web-tips` | 통과 — `@repo/core` 를 바꿔 다 빌드(2회차 — 1회차에 두 zone 만 돌림) |
 | main 대조(별도 worktree 빌드) | `/investments/[symbol]` 160 kB → 160 kB(페이지 조각 7.33 → 7.32 kB) · `/m/investments/[symbol]` 174 → 174 kB. 패널은 지연 로드 청크라 First Load 가 그대로 |
 | 서버 `npm run build` · `lint` · `npm test` | 통과(2181) · 새 경계 표 테스트 변이(이유 조건 지움) → 실패 1 확인 뒤 사본으로 되돌림 |
 | BFF `npm run build` · `lint` · `npm test` | 통과(664) · 뷰모델 거름 지운 변이 → 실패 1 확인 뒤 사본으로 되돌림 |
