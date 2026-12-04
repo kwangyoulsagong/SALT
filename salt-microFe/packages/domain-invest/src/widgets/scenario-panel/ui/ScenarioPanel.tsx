@@ -24,6 +24,7 @@ import {
 } from "@/entities/coach";
 import { MoveCauseFlow, useKrChart, useMarketChart, useMarketChartPreview } from "@/entities/market";
 import { ExplanationDays } from "@/features/browse-explanation-days";
+import { JudgmentFeedback } from "@/features/rate-recommendation";
 import { TradeCheckCard } from "@/features/check-trade-odds";
 import { StreamedExplanation } from "@/features/stream-explanation";
 import { usePanelHorizonParam } from "@/features/switch-coach-mode";
@@ -139,6 +140,8 @@ export const ScenarioPanel = ({ symbol, asset, className }: ScenarioPanelProps) 
           judgment={mode.judgment}
           detail={coachMode ? coachMode.judgment : null}
           staleSince={coach.data?.staleSince ?? null}
+          // 판단 피드백(`FE-REQ-431`) — 기간 탭이 모드를 바꾸면 새 판단이라 처음 상태로
+          footer={<JudgmentFeedback key={`${symbol}-${mode.mode}`} symbol={symbol} mode={mode.mode} />}
         />
         {view ? <InvalidationRow view={view} /> : null}
         <TrackRow track={mode.track} />
