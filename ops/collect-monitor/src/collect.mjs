@@ -3,6 +3,7 @@ import { join } from "node:path";
 import { applyCauses, hysteresis, ICON, judgeBackfill, judgeProcess, judgeRow, judgeSources, LABEL, rollup } from "./judge.mjs";
 import { kisSummary, triadSummary } from "./logtail.mjs";
 import { LABELS, LOGS, toMs } from "./sources.mjs";
+import { jobName, kstFull, opsCheckLine } from "./words.mjs";
 
 const MIN = 60_000;
 const HEAVY_EVERY = 10 * MIN;
@@ -96,7 +97,9 @@ export const createMonitor = ({ db, history, list, io, notify = null, clock = Da
           row.source = "launchd";
           if (launchd.error) Object.assign(row, { state: "unk", note: launchd.error });
           else Object.assign(row, judgeProcess(c, launchd[LABELS[s.process]] ?? null));
+          // 프로세스 줄은 판정 메모가 곧 설명 — 두 칸에 같은 글을 두지 않는다(CLI 가 둘 다 찍었다)
           row.detail = row.note;
+          row.note = undefined;
         } else if (s.runtree) {
           row.source = "git";
           const t = runTreeCache.value;
@@ -229,7 +232,7 @@ const signalOf = (c, s, sigs, runs, facts, common, now) => {
       value: top[0]?.[1] ?? 0,
       force: failed ? "warn" : null,
       forceNote: failed ? `실패 회차 ${failed}` : null,
-      detail: `1시간 중복 건너뜀 ${top.slice(0, 3).map(([j, n]) => `${j} ${n}`).join(" · ") || "0"} · 실패 ${failed} · 루프 막힘 ${loops.length}회${worstLoop ? `(최대 ${worstLoop}ms)` : ""}`,
+      detail: `1시간 중복 건너뜀 ${top.slice(0, 3).map(([j, n]) => `${jobName(j)} ${n}`).join(" · ") || "0"} · 실패 ${failed} · 루프 막힘 ${loops.length}회${worstLoop ? `(최대 ${worstLoop}ms)` : ""}`,
     };
   }
   if (s.opscheck) {
@@ -240,7 +243,7 @@ const signalOf = (c, s, sigs, runs, facts, common, now) => {
     return {
       lastAt: toMs(rows[0]?.as_of),
       value: bad.length,
-      detail: bad.length ? bad.map((r) => `${r.subject} ${r.status}${r.detail ? ` — ${r.detail}` : ""}`).join(" · ") : `${rows.length}개 모두 ok`,
+      detail: bad.length ? bad.map(opsCheckLine).join(" · ") : `${rows.length}개 모두 정상`,
     };
   }
   const q = s.sql ? sigs[s.sql] : null;
@@ -252,7 +255,7 @@ const signalOf = (c, s, sigs, runs, facts, common, now) => {
     value: r.value ?? null,
     total: r.total ?? null,
     lastDay: r.last_day ?? null,
-    detail: r.detail ?? d?.detail ?? (ledgerLast ? `마지막 회차 ${okRuns.at(-1).note ?? "ok"}` : undefined),
+    detail: r.detail ?? d?.detail ?? (ledgerLast ? `마지막 회차 ${okRuns.at(-1).note ?? "정상"}` : undefined),
   };
 };
 
@@ -280,7 +283,9 @@ const judgeBackfillRow = (row, c, s, sigs, runs, now, ctx, hist) => {
     target = goal ? Date.parse(`${goal}T00:00:00Z`) : now - 365 * 86_400_000;
     start = now;
     points = withPos.map((r) => ({ t: r.t, pos: Date.parse(r.cursor_after) }));
-    detail = lastRun ? `위치 ${lastRun.cursor_after.slice(0, 16).replace("T", " ")}(UTC) · 목표 ${goal ?? "1년 전"} · ${lastRun.note ?? ""}` : "원장에 위치 없음";
+    // 위치는 서울 시각 · 목표는 한 번만(회차 메모에도 `목표 …` 가 있어 두 번 찍혔다)
+    const memo = (lastRun?.note ?? "").replace(/\s*·?\s*목표 \d{4}-\d{2}-\d{2}/g, "").replace(/^\s*·\s*/, "").trim();
+    detail = lastRun ? [`위치 ${kstFull(lastRun.cursor_after)}`, `목표 ${goal ?? "1년 전"}`, memo || null].filter(Boolean).join(" · ") : "원장에 위치 없음";
   } else if (s.ledgerRemaining) {
     // 같은 유스케이스를 다른 시각에 부르는 작업은 한 묶음(마지막 보고가 그 묶음의 남은 양) — 묶음마다 더한다
     const groups = s.ledgerRemaining.map((g) => (Array.isArray(g) ? g : [g]));
@@ -293,7 +298,7 @@ const judgeBackfillRow = (row, c, s, sigs, runs, now, ctx, hist) => {
     const byT = new Map();
     for (const r of runs.filter((x) => x.remaining != null)) byT.set(r.t, r.remaining);
     points = known.length === groups.length ? [...byT].map(([t]) => ({ t, pos: groups.reduce((n, g) => n + (runs.filter((r) => g.includes(r.job) && r.remaining != null && r.t <= t).at(-1)?.remaining ?? 0), 0) })) : [];
-    detail = [known.map((r) => `${r.job} 남음 ${r.remaining}${r.note ? ` (${r.note})` : ""}`).join(" · "), missing.length ? `보고 전: ${missing.join(", ")}` : null, !known.length && runs.at(-1)?.note ? runs.at(-1).note : null].filter(Boolean).join(" · ") || "원장에 남은 양 없음";
+    detail = [known.map((r) => `${jobName(r.job)} 남음 ${r.remaining}${r.note ? ` (${r.note})` : ""}`).join(" · "), missing.length ? `보고 전: ${missing.map(jobName).join(", ")}` : null, !known.length && runs.at(-1)?.note ? runs.at(-1).note : null].filter(Boolean).join(" · ") || "원장에 남은 양 없음";
     if (missing.length && pos === 0) pos = null; // 보고한 묶음은 끝났지만 나머지를 모른다 → ?
   } else {
     const q = sigs[s.sql];

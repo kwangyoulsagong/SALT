@@ -344,7 +344,8 @@ function nextCell(x){
 }
 function issueHtml(x){
   const facts=[x.lastAt?`마지막 데이터 <b>${ago(x.lastAt)}</b>`:`마지막 데이터 <b>없음</b>`,x.next?(x.next<Date.now()?`기대 <b>${hm(x.next)}</b> 지남`:`다음 <b>${hm(x.next)}</b>`):""].filter(Boolean);
-  const why=[x.cause&&`원인: ${x.cause}`,x.detail||x.note].filter(Boolean).join(" · ");
+  // 이유(판정 메모)를 앞에 — 설명만 보이면 `마지막 회차 정상` 인데 중단인 줄이 됐다
+  const why=[x.cause&&`원인: ${x.cause}`,x.note,x.detail].filter((v,i,a)=>v&&a.indexOf(v)===i).join(" · ");
   return`<button class="issue ${KC[x.state]}" data-id="${x.id}"><span class="h">${pill(x)}<b>${esc(x.name)}</b><span class="id">${esc(x.id)}</span></span>
     <span class="facts">${facts.join("")}</span>${why?`<span class="why">${esc(why)}</span>`:""}
     ${x.todo?`<span class="todo">할 일 ${todoHtml(x.todo)}</span>`:""}</button>`;
@@ -358,7 +359,7 @@ function cells(x){
 }
 function rowHtml(x,isB){
   const cause=x.cause?`<span class="cause">원인: ${esc(x.cause)}</span>`:"";
-  const sub=esc([x.detail,x.note].filter((v,i,a)=>v&&a.indexOf(v)===i).join(" · "));
+  const sub=esc((QUIET.includes(x.state)?[x.detail,x.note]:[x.note,x.detail]).filter((v,i,a)=>v&&a.indexOf(v)===i).join(" · "));
   const cls=`row ${x.id===sel?"sel":""}`;
   const nm=`<td class="nm"><b><span class="id">${esc(x.id)}</span>${esc(x.name)}</b>${cause}<small title="${sub}">${sub}</small></td>`;
   const pr=`<td class="proc c-proc">${esc((x.procs||[]).join(" · "))}</td>`;

@@ -76,7 +76,8 @@ if (cmd === "psql-vars") {
     if (row.group === "process") continue;
     if (problems && quiet.has(row.state)) continue;
     const when = row.kind === "backfill" ? row.detail ?? "" : `${kst(row.lastAt)}${row.age != null ? ` (${ago(row.age)})` : ""}`;
-    const tail = [row.kind === "backfill" ? null : row.detail, row.cause ? `원인: ${row.cause}` : null, row.note].filter(Boolean).join(" · ");
+    // 이유(판정 메모)를 앞에 — 화면 카드와 같은 순서(OPS-006-05)
+    const tail = [row.note, row.cause ? `원인: ${row.cause}` : null, row.kind === "backfill" ? null : row.detail].filter(Boolean).join(" · ");
     console.log(`  ${(MARK[row.state] ?? "?").padEnd(2)} ${row.id.padEnd(3)} ${row.name} ${when}${tail ? ` — ${tail}` : ""}`.slice(0, 220));
   }
 } else {

@@ -2,6 +2,7 @@
 // 실행 원장(collector_run)이 이미 주는 것(스케줄 중복 · 실패 · 백필 남음 · 마켓 목록)은 여기서 읽지 않는다.
 // 남은 것: KIS 10분 · 3종 결함 10분 · 수면/깸 · 이벤트 루프 막힘 · BFF 시세 워커 오류. 원장에 생기면 그 파서를 지운다.
 import { closeSync, openSync, readSync, statSync } from "node:fs";
+import { triadLine } from "./words.mjs";
 
 const TS = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2})/;
 const ANSI = /\x1b\[[0-9;]*m/g;
@@ -118,5 +119,5 @@ export const kisSummary = (facts, now) => {
 export const triadSummary = (facts) => {
   const last = facts.filter((f) => f.k === "triad").at(-1);
   if (!last) return { lastAt: null, value: null, detail: "3종 결함 줄 없음" };
-  return { lastAt: last.t, value: last.sum, detail: `합 ${last.sum} — ${last.detail}` };
+  return { lastAt: last.t, value: last.sum, detail: `합 ${last.sum} — ${triadLine(last.detail)}` };
 };
