@@ -80,6 +80,7 @@ status: in-progress
 |---|---|
 | 마지막 실패가 마지막 성공보다 나중 | `중단` |
 | 성공이 원천 문턱 초과 | `지연`. 2배를 넘으면 `중단` |
+| 원천 문턱 | 원천마다 따로, 없으면 기본(26시간). 업비트는 봉 길이마다 키가 달라 `upbit`(일봉 — 하루 한 번) 기본 · `upbit_1h` 150분 · `upbit_5m` 30분 |
 | 성공 기록 없음 | `?` |
 | 폐기하거나 꺼 둔 원천 | 세지 않고 이름만 적는다 |
 
@@ -95,6 +96,8 @@ status: in-progress
 
 ## Changelog
 
+- **2026-12-07**: 업비트 원천 문턱을 봉 길이별 키로(전: `upbit` 150분) — FC-REQ-064 로 `upbit` 이 일봉 전용(하루 한 번)이 돼 매일 몇 시간씩 지연으로 떴다
+  - 구현: `ops/collect-monitor/collectors.json` · `ops/collect-monitor/test/judge.test.mjs`
 - **2026-12-07**: 지연 · 중단 이유 문장 · 판정 문장의 말(원천 이름 → 사람 말) 추가 — 중단인데 설명이 `마지막 회차 ok` 뿐이라 까닭이 안 보였고, `ledger:…` · `crypto.scalp` · 작업 이름이 그대로 보였다
   - 구현: `ops/collect-monitor/src/words.mjs` · `src/judge.mjs` · `src/collect.mjs` · `src/logtail.mjs` · `src/cli.mjs` · `collectors.json` · `sql/f4.sql` · `sql/f5.sql` · 시험 `test/words.test.mjs` · `test/judge.test.mjs` · `test/collect.test.mjs`
 - **2026-12-03**: OPS-006 에서 나눔
