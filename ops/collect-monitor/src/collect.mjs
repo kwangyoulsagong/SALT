@@ -1,6 +1,6 @@
 // 한 회차(매분) — 신호를 모아 판정하고 이력에 남긴다. 화면 · CLI · 알림은 이 스냅샷만 읽는다.
 import { join } from "node:path";
-import { applyCauses, hysteresis, ICON, judgeBackfill, judgeProcess, judgeRow, judgeSources, LABEL, rollup } from "./judge.mjs";
+import { applyCauses, hysteresis, ICON, judgeBackfill, judgeProcess, mergeBackfillPoints, judgeRow, judgeSources, LABEL, rollup } from "./judge.mjs";
 import { kisSummary, triadSummary } from "./logtail.mjs";
 import { LABELS, LOGS, toMs } from "./sources.mjs";
 import { jobName, kstFull, opsCheckLine } from "./words.mjs";
@@ -309,8 +309,8 @@ const judgeBackfillRow = (row, c, s, sigs, runs, now, ctx, hist) => {
     detail = r.detail;
     if (c.dir === 1 && target != null) start = 0;
   }
-  // 위치 이력 = 이력 파일(매분) ∪ 원장 회차
-  const merged = [...hist, ...points].sort((a, b) => a.t - b.t);
+  // 위치 이력 = 원장 회차 + 그 앞의 이력 파일(매분) — `mergeBackfillPoints`
+  const merged = mergeBackfillPoints(hist, points);
   const j = judgeBackfill(c, { pos, target, start, points: merged, runs: runs.map((r) => ({ t: r.t, status: r.status })) }, now, ctx);
   Object.assign(row, j, { pos, target, detail, lastAt: runs.at(-1)?.t ?? null });
 };

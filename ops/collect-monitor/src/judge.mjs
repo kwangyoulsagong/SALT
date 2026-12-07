@@ -105,6 +105,17 @@ export const judgeRow = (cfg, sig, now, ctx = {}) => {
  * cfg = { dir: +1|-1, stallMin, stallMinSession?, wait?: {calendar, window}, allowRegress? }
  * bf = { pos, target, start?, points: [{t, pos}] 오래된 것부터, runs: [{t, status}] }
  */
+/**
+ * 위치 이력 = 원장 회차(끝난 시각 · 그 회차가 적은 위치) + 그보다 앞의 이력 파일(매분). 원장 점이 있는 구간은 원장만 —
+ * 이력 칸은 몇 초 앞에 읽은 위치를 적은 시각에 찍어, 그 사이 끝난 회차와 섞이면 위치가 앞으로 간 것처럼 보였다
+ * (2026-12-07 16:00 ~ 16:19 B1 "위치 후퇴" 17번 — 원장 위치는 한 번도 뒤로 안 감). 원장은 최근 30회만 주니 그 앞은 이력 파일로 잇는다
+ */
+export const mergeBackfillPoints = (hist, ledger) => {
+  const own = [...ledger].sort((a, b) => a.t - b.t);
+  const from = own.length ? own[0].t : Infinity;
+  return [...hist.filter((h) => h.t < from), ...own].sort((a, b) => a.t - b.t);
+};
+
 export const judgeBackfill = (cfg, bf, now, ctx = {}) => {
   if (!bf || bf.error) return { state: "unk", note: bf?.error ?? "신호 없음" };
   const { pos, target } = bf;

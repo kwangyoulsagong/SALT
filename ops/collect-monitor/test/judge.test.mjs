@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { activeMinutes, isActive } from "../src/calendar.mjs";
-import { applyCauses, hysteresis, judgeBackfill, judgeDue, judgeFresh, judgeLevel, judgeProcess, judgeRow, rollup } from "../src/judge.mjs";
+import { applyCauses, hysteresis, judgeBackfill, judgeDue, mergeBackfillPoints, judgeFresh, judgeLevel, judgeProcess, judgeRow, rollup } from "../src/judge.mjs";
 
 const k = (s) => Date.parse(`${s.replace(" ", "T")}:00+09:00`);
 const M = 60_000;
@@ -263,3 +263,31 @@ test("N5 DART 실적 문턱 — 다시 맞추는 주기(20시간)", async () => 
   assert.equal(judgeFresh(cfg, at(42 * 60 + 1), now).state, "crit"); // 두 주기 — 다시 맞추기가 멈춤
   assert.equal(judgeFresh(cfg, at(6 * 60), now).next, at(6 * 60) + 20 * 3_600_000); // 다음 기대 = 다시 맞추는 때(회차 5분이 아니다)
 });
+
+test("위치 이력 합치기 — 원장 구간은 원장만 · 이력 칸이 늦게 찍혀도 후퇴 0(2026-12-07 B1 16:00 ~ 16:19 재현)", () => {
+  const cfg = { dir: -1, stallMin: 30, stallMinSession: 120 };
+  const now = k("2026-12-07 16:20");
+  const target = k("2025-12-07 00:00");
+  // 원장: 분마다 끝난 회차가 위치를 뒤로(실제 12-07 위치 모양)
+  const ledger = [0, 1, 2, 3].map((i) => ({ t: k("2026-12-07 16:00") + i * M + 59_000, pos: k("2026-08-05 18:21") - i * 100 * M }));
+  // 이력 칸: 3초 뒤에 찍히지만 위치는 그 회차 전에 읽은 값(한 회차 늦음)
+  const ticks = ledger.map((p, i) => ({ t: p.t + 3_000, pos: i === 0 ? k("2026-08-06 03:47") : ledger[i - 1].pos }));
+  const before = [{ t: k("2026-12-07 15:58"), pos: k("2026-08-06 03:50") }];
+  const runs = ledger.map((p) => ({ t: p.t, status: "ok" }));
+
+  const naive = [...before, ...ticks, ...ledger].sort((a, b) => a.t - b.t);
+  assert.equal(judgeBackfill(cfg, { pos: ledger.at(-1).pos, target, points: naive, runs }, now).regress, true, "옛 합치기는 후퇴로 읽는다");
+
+  const merged = mergeBackfillPoints([...before, ...ticks], ledger);
+  assert.deepEqual(merged.map((p) => p.t), [before[0].t, ...ledger.map((p) => p.t)], "원장 앞 이력만 남는다");
+  const j = judgeBackfill(cfg, { pos: ledger.at(-1).pos, target, points: merged, runs }, now);
+  assert.notEqual(j.regress, true);
+  assert.equal(j.state, "run");
+
+  // 진짜 후퇴(원장 위치가 앞으로)는 그대로 결함
+  const back = [...ledger.slice(0, 2), { t: ledger[2].t, pos: ledger[0].pos + 60 * M }, ledger[3]];
+  assert.equal(judgeBackfill(cfg, { pos: ledger[3].pos, target, points: mergeBackfillPoints(ticks, back), runs }, now).regress, true);
+  // 원장 점이 없으면(SQL 위치 백필) 이력 파일 전부
+  assert.equal(mergeBackfillPoints(ticks, []).length, ticks.length);
+});
+
