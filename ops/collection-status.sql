@@ -40,8 +40,10 @@
     union all
     select '지표 없음 · 묵음',
       (select case when count(*) > 0 then '✗' else 'ok' end || ' 일봉 15+ 인데 d1 RSI 없음 ' || count(*) from d1 where n1d >= 15 and rsi is null),
+      -- d1 기준은 마지막으로 끝난 장(오늘 전 개장일 — d1 은 그날 00:00 KST = UTC -9시간). 종목 중 최신(max)을 기준으로 두면
+      -- 장중 · 장 전에 오늘 d1 이 생긴 몇 종목에 끌려 나머지 전부가 밀림으로 셈해졌다(12-07 3종목 → 50, OPS-003)
       (select case when count(*) > 0 then '✗' else 'ok' end || ' 하루 넘게 밀린 종목 ' || count(*) from kr_last
-         where d1 < (select max(d1) from kr_last) - interval '1 day' or m5 < (select max(m5) from kr_last) - interval '1 day' or d1 is null)
+         where d1 < (select max(d) from kr_days) - interval '9 hours' or m5 < (select max(m5) from kr_last) - interval '1 day' or d1 is null)
     union all
     select '짧은 이력',
       (select '· 일봉 50 미만 ' || count(*) || ' (거래소 이력)' from d1 where n1d < 50),
