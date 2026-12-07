@@ -64,4 +64,4 @@ status: in-progress
 ## Changelog
 
 - **2026-12-07**: 신규 — 대시보드 그래프 · 디자인 토큰 원본 읽기(사용자 "그래프 · 디자인 시스템 쓴 거 맞지")
-- 구현: `ops/collect-monitor/src/trend.mjs` · `ops/collect-monitor/src/tokens.mjs` · `ops/collect-monitor/src/server.mjs` · `ops/collect-monitor/test/trend.test.mjs`
+- 구현: `ops/collect-monitor/src/trend.mjs` · `ops/collect-monitor/src/tokens.mjs` · `ops/collect-monitor/src/server.mjs` · `ops/collect-monitor/test/trend.test.mjs` · `ops/collect-monitor/test/tokens.test.mjs`
