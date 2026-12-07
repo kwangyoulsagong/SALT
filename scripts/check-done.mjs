@@ -92,7 +92,10 @@ const findSpec = (area, id) => {
     if (!existsSync(dir)) continue;
     // OPS 는 슬라이스 문서(`OPS-002-new-mac-setup-slice.md`)가 같은 접두사라 슬라이스가 아닌 것을 먼저
     const files = readdirSync(dir).filter((f) => f.startsWith(`${id}-`) || f === `${id}.md`);
-    const hit = files.find((f) => !f.endsWith("-slice.md")) ?? files[0];
+    // 스펙을 나눈 뒤(2026-12-03)엔 같은 접두사 파일이 여럿 — frontmatter `id:` 가 바로 그 REQ 인 파일이 주인이다
+    // (알파벳 첫 파일 `OPS-006-…-backfill-progress.md`(id OPS-006-03)를 주인으로 집었다, 2026-12-07)
+    const own = files.find((f) => new RegExp(`^id:\\s*["']?${id}["']?\\s*$`, "m").test(readFileSync(path.join(dir, f), "utf8")));
+    const hit = own ?? files.find((f) => !f.endsWith("-slice.md")) ?? files[0];
     if (hit) return under(area, `requirements/specs/${stage}/${hit}`);
   }
   return null;

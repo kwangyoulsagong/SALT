@@ -3,5 +3,5 @@ with b as (select (select max(open_time) from forecast.price_bar where source = 
                   (select max(open_time) from forecast.price_bar where source = 'upbit' and symbol = 'KRW-BTC' and interval = '1h') h1)
 select m5 + interval '5 minutes' as last_at,
        extract(epoch from now() - (h1 + interval '1 hour')) / 60 as value,
-       '5m ' || to_char(m5 at time zone 'Asia/Seoul', 'MM-DD HH24:MI') || ' · 1h ' || to_char(h1 at time zone 'Asia/Seoul', 'MM-DD HH24:MI') as detail
+       '5분봉 ' || to_char(m5 at time zone 'Asia/Seoul', 'MM-DD HH24:MI') || ' · 1시간봉 ' || to_char(h1 at time zone 'Asia/Seoul', 'MM-DD HH24:MI') as detail
   from b

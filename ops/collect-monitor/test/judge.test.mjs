@@ -210,3 +210,24 @@ test("예측 원천 — 실패는 성공과 견준다 · 폐기 · 꺼짐은 뺀
   assert.equal(judgeSources(cfg, [r("fred", 1500, null)], now).state, "ok");
   assert.equal(judgeSources(cfg, [], now).state, "unk");
 });
+
+// 이유 한 문장 — 지연 · 중단엔 까닭이 판정 결과에 들어간다(OPS-006-05, 2026-12-07). 화면이 `마지막 회차 ok` 만 보여 중단 까닭이 안 보였다
+test("판정 이유 — 신선도 · 값 문턱", async () => {
+  const { judgeFresh, judgeLevel } = await import("../src/judge.mjs");
+  const now = Date.parse("2026-12-07T03:00:00Z");
+  const cfg = { calendar: "crypto24", warnMin: 120, periodMin: 5 };
+  const crit = judgeFresh(cfg, now - 300 * 60_000, now);
+  assert.equal(crit.state, "crit");
+  assert.equal(crit.note, "5시간째 새 데이터 없음(지연 2시간 · 중단 4시간 — 활동 시간)");
+  const warn = judgeFresh(cfg, now - 150 * 60_000, now);
+  assert.equal(warn.state, "warn");
+  assert.equal(warn.note, "2시간 30분째 새 데이터 없음(지연 2시간 · 중단 4시간 — 활동 시간)");
+  // 정상이면 이유를 달지 않는다
+  assert.equal(judgeFresh(cfg, now - 10 * 60_000, now).note, undefined);
+  // 값 문턱 — 비율 · 밑이 나쁨 · 단위 · 이름 없음
+  assert.equal(judgeLevel({ warnAt: 0.9, lowerIsWorse: true, levelName: "덮임", levelUnit: "ratio" }, 0.42).note, "덮임 42% — 지연 문턱 90% 밑");
+  assert.equal(judgeLevel({ critAt: 1, levelName: "문제 주제" }, 2).note, "문제 주제 2 — 중단 문턱 1 이상");
+  assert.equal(judgeLevel({ warnAt: 1.0, levelName: "초과율", levelUnit: "%" }, 2.14).note, "초과율 2.1% — 지연 문턱 1% 이상");
+  assert.equal(judgeLevel({ warnAt: 3 }, 5).note, "값 5 — 지연 문턱 3 이상");
+  assert.equal(judgeLevel({ warnAt: 3 }, 1).note, undefined);
+});

@@ -96,6 +96,6 @@ test("스케줄 중복 — 1시간 회차 수를 작업당 상한 없이 센다 
   const d5 = row(s, "D5");
   assert.equal(d5.value, 45); // 작업당 30회 원장으로 세면 30 이하가 나온다
   assert.equal(d5.state, "warn");
-  assert.match(d5.detail, /kr-quote-poll 45/);
+  assert.match(d5.detail, /국내 현재가 45/); // 작업 이름은 사람 말로(words.mjs JOB)
   assert.match(d5.note, /실패 회차 1/);
 });

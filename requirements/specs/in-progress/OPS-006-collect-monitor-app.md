@@ -4,7 +4,7 @@ title: "운영 > 수집 모니터 > 실행·읽기·이력 기능 정의"
 priority: high
 labels: [기능 정의, 운영]
 created: 2026-12-02
-revised: 2026-12-03
+revised: 2026-12-07
 status: in-progress
 research: requirements/reports/research/reports/SALT 수집 모니터링 대시보드 설계.md (근거 노트 research_notes/SALT 수집 모니터링 대시보드 설계/)
 ---
@@ -73,6 +73,8 @@ research: requirements/reports/research/reports/SALT 수집 모니터링 대시�
 
 ## Changelog
 
+- **2026-12-07**: 화면 다시 짬(OPS-006-04 · 05 · 08~13) · 판정 이유 문장과 사람 말(OPS-006-02) — 실행 · 읽기 · 이력 동작은 그대로
+- 구현: `ops/collect-monitor/public/index.html` · `ops/collect-monitor/src/cli.mjs` · `ops/collect-monitor/src/words.mjs`
 - **2026-12-02**: 국내 5분봉 큰 백필의 남은 양을 원장의 `kr-minute-bars` 행에서도 읽는다(B4). 예약 이름 행만 보면 남은 양이 비어 `보고 전 ?` 로 남았다
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - 관련 번호: FR-1·6·7·8·11·12 이 파일 · FR-3·4 OPS-006-02 · FR-5 OPS-006-03 · FR-9 OPS-006-04, OPS-006-05 · FR-10 OPS-006-06 · FR-2 OPS-006-07

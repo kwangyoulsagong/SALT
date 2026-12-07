@@ -1,5 +1,6 @@
 // 판정(OPS-006 FR-3 · 4 · 5 · 10) — 순수 함수. 화면 · CLI · 알림이 모두 이 결과만 읽는다(화면은 판정하지 않는다).
 import { activeMinutes, backActive, isActive, nextActiveStart, MIN } from "./calendar.mjs";
+import { dur } from "./words.mjs";
 
 /** 상태 — 실시간: ok 정상 · warn 지연 · crit 중단 · rest 쉼 · unk ?, 백필: run 진행 · wait 대기 · stall 멈춤 · done 끝 */
 export const RANK = { crit: 0, stall: 0, warn: 1, unk: 2, run: 3, ok: 4, wait: 5, rest: 6, done: 7 };
@@ -35,7 +36,9 @@ export const judgeFresh = (cfg, lastAt, now, ctx = {}) => {
   else if (warn != null && age > warn) state = "warn";
   if (!active && state !== "crit") state = "rest";
   const next = active ? lastAt + (cfg.periodMin ?? 0) * MIN : nextActiveStart(now, cal, ctx);
-  return { state, age, next };
+  // 이유 한 문장 — 판정이 지연 · 중단이면 "얼마나 · 문턱이 몇인지"를 남긴다(화면이 `마지막 회차 ok` 만 보여 중단 까닭이 안 보였다)
+  const note = state === "crit" || state === "warn" ? `${dur(age)}째 새 데이터 없음(${[warn != null ? `지연 ${dur(warn)}` : null, crit != null ? `중단 ${dur(crit)}` : null].filter(Boolean).join(" · ")} — 활동 시간)` : undefined;
+  return { state, age, next, ...(note ? { note } : {}) };
 };
 
 /** 값 문턱 — value ≥ critAt 중단 · ≥ warnAt 지연(lowerIsWorse 면 문턱 미만이 나쁨). 값이 없으면 ? */
@@ -43,8 +46,11 @@ export const judgeLevel = (cfg, value) => {
   if (cfg.warnAt == null && cfg.critAt == null && cfg.unkAt == null) return null;
   if (value == null || Number.isNaN(value)) return { state: cfg.levelEmpty ?? "unk" };
   const bad = (t) => t != null && (cfg.lowerIsWorse ? value < t : value >= t);
-  if (bad(cfg.critAt)) return { state: "crit" };
-  if (bad(cfg.warnAt)) return { state: "warn" };
+  // 이유 한 문장 — `덮임 42% — 지연 문턱 90% 밑` · `문제 주제 2 — 중단 문턱 1 이상`
+  const fmt = (v) => (cfg.levelUnit === "ratio" ? `${Math.round(v * 100)}%` : cfg.levelUnit ? `${Math.round(v * 10) / 10}${cfg.levelUnit}` : `${Math.round(v * 100) / 100}`);
+  const why = (t, name) => `${cfg.levelName ?? "값"} ${fmt(value)} — ${name} 문턱 ${fmt(t)} ${cfg.lowerIsWorse ? "밑" : "이상"}`;
+  if (bad(cfg.critAt)) return { state: "crit", note: why(cfg.critAt, "중단") };
+  if (bad(cfg.warnAt)) return { state: "warn", note: why(cfg.warnAt, "지연") };
   // 판정할 수 없는 몫이 있다(예: 성공 기록이 NULL 인 원천) — 숨기지 않고 ?
   if (cfg.unkAt != null && value >= cfg.unkAt) return { state: "unk" };
   return { state: "ok" };
@@ -246,6 +252,6 @@ export const judgeSources = (cfg, rows, now) => {
     state: bad.length ? bad[0].state : per.length ? "ok" : "unk",
     lastAt: Number.isFinite(lastAt) ? lastAt : null,
     value: bad.length,
-    detail: `${per.length - bad.length}/${per.length} ok` + (bad.length ? ` · ${bad.slice(0, 4).map((b) => `${b.source} ${b.why}`).join(" · ")}` : "") + (off.length ? ` · 뺌(폐기 · 꺼짐): ${off.join(", ")}` : ""),
+    detail: `${per.length - bad.length}/${per.length} 정상` + (bad.length ? ` · ${bad.slice(0, 4).map((b) => `${b.source} ${b.why}`).join(" · ")}` : "") + (off.length ? ` · 뺌(폐기 · 꺼짐): ${off.join(", ")}` : ""),
   };
 };
