@@ -8,11 +8,18 @@ import { createHistory } from "./history.mjs";
 import { readTail } from "./logtail.mjs";
 import { notifyMac } from "./notify.mjs";
 import { createDb, HERE, launchdList, LOGS, runTree, sqlText } from "./sources.mjs";
+import { cssVarsOf, loadTokens } from "./tokens.mjs";
+import { ageTrend, kisTrend, sleepBands, stateTrend } from "./trend.mjs";
 
 const PORT = Number(process.env.COLLECT_MONITOR_PORT ?? 4090);
 const HOST = "127.0.0.1";
 const list = JSON.parse(readFileSync(join(HERE, "collectors.json"), "utf8"));
 const db = createDb();
+// 디자인 토큰 — 기동 때 한 번 원본에서 읽는다(못 읽으면 화면 기본값)
+const tokens = await loadTokens(join(HERE, "..", ".."));
+const tokenCss = tokens ? cssVarsOf(tokens) : "";
+console.log(tokens ? "디자인 토큰 — salt-microFe/packages/tokens 에서 읽음" : "디자인 토큰 — 원본을 못 읽어 화면 기본값");
+const BACKFILL = new Set(list.collectors.filter((c) => c.kind === "backfill").map((c) => c.id));
 const history = createHistory(join(HERE, "data"));
 history.load(Date.now());
 history.prune(Date.now());
@@ -46,7 +53,22 @@ setTimeout(() => {
 }, 60_000 - (Date.now() % 60_000) + 2_000);
 setInterval(() => history.prune(Date.now()), 6 * 3_600_000);
 
-const page = () => readFileSync(join(HERE, "public", "index.html"));
+const page = () => readFileSync(join(HERE, "public", "index.html"), "utf8").replace("/*TOKENS*/", tokenCss);
+
+/** 추이(OPS-006-14) — 상태 수 · KIS 호출 · 수집기별 24시간 나이 · 수면 띠 */
+const trend = (range) => {
+  const now = Date.now();
+  const live = list.collectors.filter((c) => !BACKFILL.has(c.id)).map((c) => c.id);
+  const rng = range === "7d" ? "7d" : "24h";
+  return {
+    at: now,
+    range: rng,
+    states: stateTrend(history.ticks, now, rng, BACKFILL),
+    kis: kisTrend(history.facts, now),
+    ages: ageTrend(history.ticks, now, live),
+    sleeps: sleepBands(history.sleeps(now - 8 * 86_400_000), now, rng),
+  };
+};
 
 /** 상세(L2) — 7일 나이 · 위치, 판정 SQL 원문, 원장 최근 회차, 로그 5줄 */
 const detail = (id) => {
@@ -86,6 +108,7 @@ createServer((req, res) => {
   if (url.pathname === "/") return send(res, 200, page(), "text/html; charset=utf-8");
   if (url.pathname === "/api/snapshot") return send(res, 200, monitor.last() ?? { error: "첫 회차 전" });
   if (url.pathname === "/api/groups") return send(res, 200, list.groups);
+  if (url.pathname === "/api/trend") return send(res, 200, trend(url.searchParams.get("range")));
   const m = url.pathname.match(/^\/api\/collector\/([A-Z]\d{1,2})$/);
   if (m) {
     const d = detail(m[1]);
