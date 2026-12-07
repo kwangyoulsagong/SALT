@@ -60,7 +60,7 @@ button{font:inherit;color:inherit}
 .donutWrap{display:flex;align-items:center;gap:20px}
 .donut{position:relative;width:132px;height:132px;flex:none}
 .donut svg{width:100%;height:100%;transform:rotate(-90deg)}
-.donut .ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center}
+.donut .ctr{position:absolute;inset:0;display:grid;place-content:center;text-align:center;pointer-events:none}
 .donut .ctr b{font-size:24px;line-height:32px;font-weight:700}
 .donut .ctr span{color:var(--mute);font-size:12px;line-height:16px}
 .legend{flex:1;display:grid;gap:6px}
@@ -247,10 +247,17 @@ const isCmd=t=>/^(ops\/|psql|node|npm|pnpm|uv |curl|launchctl|tail|git )/.test(t
 let snap=null,trend=null,range="24h",only=false,q="",sel=(location.hash.match(/^#c-([A-Z]\d+)/)||[])[1]||null,lastD=null;
 const open={};
 
+// 판정 · 추이는 따로 받는다 — 추이가 실패해도 판정은 그린다(둘을 한 번에 받던 때 추이 500 이 화면 전체를 "닿지 않음"으로 만들었다)
+const getJson=async(url)=>{const r=await fetch(url,{cache:"no-store"});if(!r.ok)throw Object.assign(new Error("http"),{status:r.status});return r.json()};
 async function load(){
-  try{const [s,t]=await Promise.all([fetch("/api/snapshot",{cache:"no-store"}).then(r=>r.json()),fetch(`/api/trend?range=${range}`,{cache:"no-store"}).then(r=>r.json())]);
-    if(s.rows){snap=s;trend=t;render();if(sel&&!lastD)detail(sel)}else{$("overall").innerHTML=`<i class="dot unk"></i>${esc(s.error||"첫 회차 전")}`}}
-  catch{$("overall").innerHTML=`<i class="dot warn"></i>모니터에 닿지 않음`;$("upd").innerHTML=`<code>ops/salt.sh logs collect-monitor</code>`}
+  const [s,t]=await Promise.allSettled([getJson("/api/snapshot"),getJson(`/api/trend?range=${range}`)]);
+  trend=t.status==="fulfilled"?t.value:null;
+  if(s.status==="rejected"){
+    const st=s.reason?.status;
+    $("overall").innerHTML=st?`<i class="dot warn"></i>판정을 읽지 못했어요(HTTP ${st})`:`<i class="dot warn"></i>모니터에 닿지 않음`;
+    $("upd").innerHTML=`<code>ops/salt.sh logs collect-monitor</code>`;return}
+  if(!s.value.rows){$("overall").innerHTML=`<i class="dot unk"></i>${esc(s.value.error||"첫 회차 전")}`;return}
+  snap=s.value;render();if(sel&&!lastD)detail(sel);
 }
 
 // 작은 선 그래프 — 빈 칸은 이어 그린다(맥이 잔 시간은 큰 추이 그래프가 빗금으로 보인다) · 아래 옅은 면 · 선택적으로 문턱 점선
@@ -271,7 +278,7 @@ function spark(vals,{w=200,h=40,max,thr}={}){
 function donut(parts){
   const total=parts.reduce((a,p)=>a+p.n,0)||1,R=56,C=2*Math.PI*R,gap=parts.filter(p=>p.n).length>1?3:0;let off=0,s="";
   for(const p of parts){if(!p.n)continue;const len=Math.max(1,p.n/total*C-gap);
-    s+=`<circle cx="66" cy="66" r="${R}" fill="none" stroke="var(--${p.c})" stroke-width="14" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" data-tip="<b>${p.label}</b> ${p.n}개 — ${MEAN[p.k]}"/>`;off+=p.n/total*C}
+    s+=`<circle cx="66" cy="66" r="${R}" fill="none" stroke="var(--${p.c})" stroke-width="14" stroke-dasharray="${len} ${C-len}" stroke-dashoffset="${-off}" data-tip-h="${p.label}" data-tip="${p.n}개 — ${MEAN[p.k]}"/>`;off+=p.n/total*C}
   return`<svg viewBox="0 0 132 132"><circle cx="66" cy="66" r="${R}" fill="none" stroke="var(--grid)" stroke-width="14"/>${s}</svg>`;
 }
 
@@ -331,7 +338,7 @@ function render(){
   $("bf").innerHTML=`<div class="bf"><span class="h">작업</span><span class="h">진행</span><span class="h" style="text-align:right">%</span><span class="h" style="text-align:right">남은 시간</span>${[...bfRows].sort((a,b)=>RANK[a.state]-RANK[b.state]).map(x=>{
     const p=x.progress!=null?Math.floor(x.progress*100):x.state==="done"?100:null;
     return`<div class="name row" data-id="${x.id}" style="cursor:pointer"><b>${esc(x.name)}</b><small>${stx(x.state)}${x.note?`<span>${esc(x.note)}</span>`:""}</small></div>
-      <div class="track ${x.state}" data-tip="<b>${esc(x.name)}</b> ${esc(x.detail||"")}"><i style="width:${p??0}%"></i></div>
+      <div class="track ${x.state}" data-tip-h="${esc(x.name)}" data-tip="${esc(x.detail||"")}"><i style="width:${p??0}%"></i></div>
       <div class="pct num">${p==null?"—":p+"%"}</div><div class="eta num">${x.state==="done"?"끝":x.state==="wait"?"대기":esc(dur(x.eta))}</div>`}).join("")}</div>`;
 
   $("vol").innerHTML=[["뉴스",by("N1").total],["국내 기사 제목(오늘)",by("K10").total],["대형 체결",by("C5").total],["프로그램 매매",by("K4").total]]
@@ -369,7 +376,7 @@ function nextCell(x){
 }
 function cells(x){
   const c=x.cells||[];const all=[...Array(Math.max(0,24-c.length)).fill("miss"),...c];const now=Date.now();
-  return`<div class="hist" role="img" aria-label="최근 24칸">${all.map((s,i)=>`<span class="c-${KC[s]||s}" data-tip="<b>${x.cellsKind==="runs"?`${24-i}번째 전 회차`:`${hm(now-(23-i)*36e5).slice(0,2)}시`}</b> ${NAME[KC[s]||s]||s}"></span>`).join("")}</div>`;
+  return`<div class="hist" role="img" aria-label="최근 24칸">${all.map((s,i)=>`<span class="c-${KC[s]||s}" data-tip-h="${x.cellsKind==="runs"?`${24-i}번째 전 회차`:`${hm(now-(23-i)*36e5).slice(0,2)}시`}" data-tip="${esc(NAME[KC[s]||s]||s)}"></span>`).join("")}</div>`;
 }
 function rowHtml(x,isB){
   const sub=esc((QUIET.includes(x.state)?[x.detail,x.note]:[x.note,x.detail]).filter((v,i,a)=>v&&a.indexOf(v)===i).join(" · "));
@@ -381,8 +388,9 @@ function rowHtml(x,isB){
 }
 
 // 문제 수집기 수 — 중단 · 지연 · 모름 쌓은 계단 면 · 빈 칸은 빗금 · 올리면 그 칸 값
+const noTrend=(sv,msg)=>{sv.innerHTML=`<text x="50%" y="50%" fill="var(--mute)" font-size="13" text-anchor="middle">${msg}</text>`};
 function drawTrend(){
-  const sv=$("trend");if(!sv||!trend)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
+  const sv=$("trend");if(!sv)return;if(!trend){noTrend(sv,"추이를 읽지 못했어요 — 다음 1분 읽기에 다시 시도해요");return}const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
   const b=trend.states,L=28,R=W,T=6,B=H-22,n=b.length,step=(R-L)/n;
   const top=Math.max(4,...b.filter(x=>!x.gap).map(x=>x.problems));const ymax=Math.ceil(top/2)*2;
   const x=i=>L+i*step,y=v=>B-v/ymax*(B-T);
@@ -405,14 +413,14 @@ function drawTrend(){
 }
 // KIS 호출 — 30분 막대(호출 · 그 위 한도 초과)
 function drawKis(){
-  const sv=$("kis");if(!sv||!trend)return;const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
+  const sv=$("kis");if(!sv)return;if(!trend){noTrend(sv,"추이를 읽지 못했어요");return}const W=sv.clientWidth,H=sv.clientHeight;if(!W)return;
   const b=trend.kis,L=36,R=W,T=6,B=H-22,n=b.length,step=(R-L)/n,bw=Math.max(2,step-2);
   const top=Math.max(10,...b.filter(x=>!x.gap).map(x=>x.calls));const nice=Math.pow(10,Math.floor(Math.log10(top)));const ymax=Math.ceil(top/nice)*nice;
   const y=v=>B-v/ymax*(B-T);let g="";
   for(let i=0;i<=4;i++){const v=ymax*i/4;g+=`<line x1="${L}" x2="${R}" y1="${y(v)}" y2="${y(v)}" stroke="${i?"var(--grid)":"var(--axis)"}"/><text x="${L-8}" y="${y(v)+4}" font-size="11" fill="var(--mute)" text-anchor="end">${v>=1000?(v/1000).toFixed(v%1000?1:0)+"천":Math.round(v)}</text>`}
   b.forEach((v,i)=>{if(v.gap)return;const X=L+i*step+1,okv=v.calls-v.over;
-    g+=`<rect x="${X}" y="${y(okv)}" width="${bw}" height="${Math.max(0,y(0)-y(okv))}" rx="2" fill="var(--accent)" opacity=".85" data-tip="<b>${hm(v.t)}</b> 호출 ${v.calls.toLocaleString()} · 한도 초과 ${v.over}"/>`;
-    if(v.over)g+=`<rect x="${X}" y="${y(v.calls)}" width="${bw}" height="${Math.max(2,y(0)-y(v.over))}" rx="2" fill="var(--warn)" data-tip="<b>${hm(v.t)}</b> 한도 초과 ${v.over} / 호출 ${v.calls.toLocaleString()}"/>`});
+    g+=`<rect x="${X}" y="${y(okv)}" width="${bw}" height="${Math.max(0,y(0)-y(okv))}" rx="2" fill="var(--accent)" opacity=".85" data-tip-h="${hm(v.t)}" data-tip="호출 ${v.calls.toLocaleString()} · 한도 초과 ${v.over}"/>`;
+    if(v.over)g+=`<rect x="${X}" y="${y(v.calls)}" width="${bw}" height="${Math.max(2,y(0)-y(v.over))}" rx="2" fill="var(--warn)" data-tip-h="${hm(v.t)}" data-tip="한도 초과 ${v.over} / 호출 ${v.calls.toLocaleString()}"/>`});
   const stepMs=b[1].t-b[0].t;for(let i=0;i<=n;i+=12){const t=i>=n?b[n-1].t+stepMs:b[i].t;g+=`<text x="${L+i*step}" y="${H-4}" font-size="11" fill="var(--mute)" text-anchor="${i===0?"start":i>=n?"end":"middle"}">${hm(t)}</text>`}
   if(!b.some(v=>!v.gap))g+=`<text x="${(L+R)/2}" y="${(T+B)/2}" fill="var(--mute)" font-size="13" text-anchor="middle">24시간 안에 KIS 호출 기록이 없어요</text>`;
   sv.innerHTML=g;
@@ -471,7 +479,9 @@ function draw(d){
 const tip=$("tip");
 function showTip(html,cx,cy){tip.innerHTML=html;tip.classList.add("on");const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,cx-w/2))+"px";tip.style.top=Math.max(8,cy-tip.offsetHeight-10)+"px"}
 function hideTip(){tip.classList.remove("on")}
-document.addEventListener("mouseover",e=>{const t=e.target.closest("[data-tip]");if(!t)return;const b=t.getBoundingClientRect();showTip(t.dataset.tip,b.left+b.width/2,b.top)});
+// data-tip 은 글자로만 그린다(머리 data-tip-h · 본문 data-tip) — 속성 값을 innerHTML 로 꽂으면 서버 글자 속 태그가 실행됐다(2026-12-07 버그 검증)
+function showTextTip(head,body,cx,cy){tip.textContent="";if(head){const h=document.createElement("b");h.textContent=head;tip.append(h," ")}tip.append(body||"");tip.classList.add("on");const w=tip.offsetWidth;tip.style.left=Math.min(innerWidth-w-8,Math.max(8,cx-w/2))+"px";tip.style.top=Math.max(8,cy-tip.offsetHeight-10)+"px"}
+document.addEventListener("mouseover",e=>{const t=e.target.closest("[data-tip]");if(!t)return;const b=t.getBoundingClientRect();showTextTip(t.dataset.tipH,t.dataset.tip,b.left+b.width/2,b.top)});
 document.addEventListener("mouseout",e=>{if(e.target.closest("[data-tip]"))hideTip()});
 
 document.addEventListener("click",e=>{
