@@ -32,5 +32,11 @@ run "코인 위치 2시간 밀림" "update price_fill_mark set filled_through = 
 run "코인 d1 지표 지움"   "delete from technical_indicators where timeframe='d1' and symbol = $TOP;" "지표 없음 · 묵음" 2 "✗"
 run "국내 하루 5분봉 지움" "delete from price_history where timeframe='5m' and symbol = $KR and timestamp >= $DAY - interval '9 hours' and timestamp < $DAY + interval '15 hours';" "5분봉 구멍" 3 "✗"
 run "국내 m5 지표 이틀 밀림" "delete from technical_indicators where timeframe='m5' and symbol = $KR and timestamp > now() at time zone 'utc' - interval '2 days';" "지표 없음 · 묵음" 3 "✗"
+# 국내 지표 — 유니버스 전부를 마지막 장 d1 · 지금 m5 로 채운 뒤(실데이터에 밀린 종목이 있어도 기준선을 ok 로) 경계를 잰다
+UNI="((select code from kr_stock_master where group_code='ST' and delisted_at is null and is_preferred=false and market_cap is not null order by market_cap desc limit $n) union select symbol from portfolio_holdings where asset_type='kr_stock' and total_quantity > 0 union select symbol from investment_watchlist where asset_type='kr_stock')"
+FILL="insert into technical_indicators (id, symbol, asset_type, timeframe, timestamp) select gen_random_uuid()::text, u.code, 'kr_stock', f.tf::\"Timeframe\", f.ts from $UNI u(code) cross join (values ('d1', $DAY - interval '9 hours'), ('m5', date_trunc('minute', now() at time zone 'utc'))) f(tf, ts) on conflict (symbol, timeframe, timestamp) do nothing;"
+run "국내 지표 기준선"      "$FILL" "지표 없음 · 묵음" 3 ok
+run "국내 오늘 d1 앞선 종목" "$FILL insert into technical_indicators (id, symbol, asset_type, timeframe, timestamp) values (gen_random_uuid()::text, $KR, 'kr_stock', 'd1', $DAY + interval '15 hours') on conflict do nothing;" "지표 없음 · 묵음" 3 ok
+run "국내 d1 마지막 장 빠짐" "$FILL delete from technical_indicators where timeframe='d1' and symbol = $KR and timestamp >= $DAY - interval '9 hours';" "지표 없음 · 묵음" 3 "✗"
 run "되돌린 뒤 코인"      "select 1;" "지표 없음 · 묵음" 2 ok
 exit $fail
