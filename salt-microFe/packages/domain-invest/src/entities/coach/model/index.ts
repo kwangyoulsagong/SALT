@@ -7,3 +7,4 @@ export * from "./mirrorMessages";
 export * from "./scoreboardMessages";
 export * from "./claimMessages";
 export * from "./panelMessages";
+export * from "./eventsCardHead";

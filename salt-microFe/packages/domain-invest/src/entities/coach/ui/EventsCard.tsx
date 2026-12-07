@@ -4,7 +4,7 @@ import { useState } from "react";
 
 import type { EventScope, SymbolEventsResult } from "@repo/core/coach";
 
-import { EVENT_MESSAGES as M } from "../model";
+import { EVENT_MESSAGES as M, eventsCardHead, type EventsCardMarket } from "../model";
 import { StatusLine } from "@repo/ui/statusLine";
 import { EarningsDetail, formatDay, formatShortDay } from "./EarningsDetail";
 import * as s from "./EventsCard.css";
@@ -40,9 +40,12 @@ const daysUntil = (iso: string, now: Date) =>
  */
 export const EventsCard = ({
   result,
+  market,
   className,
 }: {
   result: SymbolEventsResult;
+  /** 놓인 상세 화면 — 머리 설명을 고른다(`eventsCardHead`) */
+  market: EventsCardMarket;
   className?: string;
 }) => {
   const [open, setOpen] = useState(0);
@@ -66,7 +69,7 @@ export const EventsCard = ({
     scope,
     events: indexed.filter(({ event }) => event.scope === scope),
   })).filter((group) => group.events.length > 0 || (group.scope === "symbol" && earnings !== null));
-  const mixedRegions = new Set(result.events.map((e) => e.region)).size > 1;
+  const { lead, showRegion: mixedRegions } = eventsCardHead(market, result.events);
 
   return (
     <section
@@ -79,7 +82,7 @@ export const EventsCard = ({
         </h2>
         <span className={s.badge}>{M.badge}</span>
       </div>
-      <p className={s.lead}>{mixedRegions ? M.leadKr : M.lead}</p>
+      <p className={s.lead}>{lead}</p>
 
       {result.events.length === 0 && !earnings ? (
         <StatusLine kind="empty">{M.empty}</StatusLine>

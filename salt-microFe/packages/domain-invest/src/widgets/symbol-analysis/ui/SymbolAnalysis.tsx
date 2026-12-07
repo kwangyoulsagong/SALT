@@ -79,7 +79,7 @@ export const SymbolAnalysis = ({ symbol, scenarioPanel }: { symbol: string; scen
 
   const tabs: DetailTab[] = [{ id: "overview", label: M.tabs.overview, content: overview }];
   if (showEvents && events.data) {
-    tabs.push({ id: "events", label: M.tabs.events, content: <EventsCard className={detailPanel} result={events.data} /> });
+    tabs.push({ id: "events", label: M.tabs.events, content: <EventsCard className={detailPanel} market="coin" result={events.data} /> });
   }
 
   // 내 거래 — 주문 전 체크 · 계획(내 선) · 거래 기록 · 익절 플랜을 한 패널로(FR-3 순서: 주문 전 체크 → 내 계획 · 거래 기록)
