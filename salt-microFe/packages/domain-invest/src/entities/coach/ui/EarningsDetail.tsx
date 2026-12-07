@@ -2,15 +2,12 @@
 
 import type { EarningsOutlookView } from "@repo/core/coach";
 
+import { formatYmdMonthDay } from "@repo/web-shared/lib";
+
 import { EVENT_MESSAGES as M } from "../model";
 import * as s from "./EventsCard.css";
 import { ReactionDetail } from "./ReactionDetail";
 
-const dayFormat = new Intl.DateTimeFormat("ko-KR", { timeZone: "UTC", month: "numeric", day: "numeric", weekday: "short" });
-/** 서버가 준 서울 날짜(`YYYY-MM-DD`)를 그대로 — 시간대로 하루가 밀리지 않게 UTC 로 읽고 UTC 로 쓴다 */
-export const formatDay = (ymd: string) => dayFormat.format(new Date(`${ymd}T00:00:00Z`));
-/** 줄 안(좁다) — "1.23" (390 앱 웹뷰에서 이름 칸이 밀려 사라졌다, 2026-11-17 실화면) */
-export const formatShortDay = (ymd: string) => `${Number(ymd.slice(5, 7))}.${Number(ymd.slice(8, 10))}`;
 
 /**
  * 다음 실적 공시 펼침(F008 슬라이스 24 2단계 · `FE-REQ-046` FR-3) — 표시 전용. 회사가 알린 일정이면 반응만,
@@ -29,7 +26,7 @@ export const EarningsDetail = ({ earnings }: { earnings: EarningsOutlookView }) 
           <ul className={s.facts}>
             <li>{M.earnings.basis(x.sample)}</li>
             <li>{M.earnings.hitRate(x.hits, x.judged)}</li>
-            <li>{M.earnings.deadline(formatDay(x.deadline))}</li>
+            <li>{M.earnings.deadline(formatYmdMonthDay(x.deadline))}</li>
           </ul>
           <h4 className={s.subHeading}>{M.earnings.missesHeading}</h4>
           {x.misses.length === 0 ? (
@@ -38,7 +35,7 @@ export const EarningsDetail = ({ earnings }: { earnings: EarningsOutlookView }) 
             <ul className={s.misses}>
               {x.misses.map((m) => (
                 <li key={m.periodEnd}>
-                  {M.earnings.miss(M.earnings.periodName(m.periodEnd), formatDay(m.actual), formatDay(m.from), formatDay(m.to))}
+                  {M.earnings.miss(M.earnings.periodName(m.periodEnd), formatYmdMonthDay(m.actual), formatYmdMonthDay(m.from), formatYmdMonthDay(m.to))}
                 </li>
               ))}
             </ul>

@@ -25,5 +25,5 @@ export const KrEvents = ({ code }: { code: string }) => {
     );
   }
   // 그 밖의 오류는 카드가 "지금 불러올 수 없어요" 한 줄로 그린다
-  return <EventsCard className={detailPanel} result={events.data ?? { status: "unavailable" }} />;
+  return <EventsCard className={detailPanel} market="kr" result={events.data ?? { status: "unavailable" }} />;
 };

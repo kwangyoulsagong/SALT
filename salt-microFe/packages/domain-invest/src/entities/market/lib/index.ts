@@ -7,7 +7,6 @@ export * from "./watchlistIndex";
 export * from "./useMarketSummaryRealtime";
 export * from "./useKrStockRealtime";
 export * from "./krOverviewItem";
-export * from "./krScheduleDate";
 export * from "./krSummaryItem";
 export * from "./newsArticle";
 export * from "./useNewsModal";

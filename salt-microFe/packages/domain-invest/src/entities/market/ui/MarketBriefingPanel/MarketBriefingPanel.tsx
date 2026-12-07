@@ -6,9 +6,8 @@ import type { KrScheduleItem } from "@repo/core/marketKr";
 import { Skeleton } from "@repo/ui/skeleton";
 import React from "react";
 
-import { formatRelativeTime } from "@repo/web-shared/lib";
+import { formatMonthDay, formatRelativeTime } from "@repo/web-shared/lib";
 
-import { formatKrScheduleDate } from "../../lib/krScheduleDate";
 import { KR_STOCK_MESSAGES } from "../../model/krStockMessages";
 import { MARKET_SUMMARY_MESSAGES } from "../../model/messages";
 import { type MarketBreadth, type MarketSummaryHeadline, SummaryChangeBasis } from "../../model/types";
@@ -101,7 +100,7 @@ export const MarketBriefingPanel = React.memo(
             {schedule.map((item) => (
               <li key={`${item.kind}-${item.eventAt}`} className={styles.row}>
                 <span className={styles.scheduleKind}>{EVENT_KIND_LABELS[item.kind]}</span>
-                <span className={styles.time}>{formatKrScheduleDate(item.eventAt)}</span>
+                <span className={styles.time}>{formatMonthDay(item.eventAt)}</span>
                 {/* 남은 날은 서버가 KST 달력으로 센 값 그대로 — 다시 세지 않는다 */}
                 <span className={styles.dday}>{KR_STOCK_MESSAGES.schedule.dday(item.daysUntil)}</span>
               </li>
