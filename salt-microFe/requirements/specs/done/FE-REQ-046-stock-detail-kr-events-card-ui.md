@@ -37,6 +37,7 @@ revised: 2026-12-03
 | 설명 (코인 상세) | `앞으로 5주 안의 미국 거시 일정이에요. 과거 같은 일정 뒤 움직인 폭을 평소와 비교해요.` |
 | 설명 (국내 상세) | `앞으로 5주 안의 국내 · 미국 주요 일정이에요. 과거 같은 일정 뒤 이 종목이 움직인 폭을 평소 거래일과 비교해요.` |
 
+- 날짜는 국내 요약 띠와 같은 모양 `12.10(목)`(`FE-REQ-364`). 여러 해에 걸친 지난 날짜(빗나간 때 · 채점 기간)만 해를 붙인 `2026-07-07`.
 - 설명은 카드가 놓인 상세 화면으로 고른다. 일정 구성(지역이 섞였는지)으로 고르지 않는다.
 | 카드 맨 아래 | 서버가 준 고지 문장 |
 
@@ -56,7 +57,7 @@ revised: 2026-12-03
 | 가운데 | 일정 이름 |
 | 지역 표시 | `국내` `미국`. 두 지역이 섞일 때만 |
 | 섞일 때 이름 | 지역 말을 뺀 이름 (`고용보고서`, `소비자물가(CPI)`) |
-| 오른쪽 | 날짜, 요일, 시각 (서울) |
+| 오른쪽 | 날짜, 요일, 시각 (서울) — `12.10(목) 04:00` |
 | 끝 | `›`. 펼치면 방향이 바뀐다 |
 
 ### 일정 이름
@@ -105,6 +106,8 @@ revised: 2026-12-03
 
 ## Changelog
 
+- **2026-12-07**: 날짜 모양을 국내 요약 띠와 한 벌로(전: 일정 줄 `12. 10. (목) 04:00` · 실적 기간 `1.23 ~ 2.1` · 기한 `3. 31. (수)`) — 같은 화면 묶음에 두 모양이 섞여 보였다(사용자 결정). 포맷은 `@repo/web-shared/lib` `formatMonthDay` 한 곳
+- 구현: `salt-microFe/packages/web-shared/src/lib/formatMonthDay.ts` · `salt-microFe/packages/web-shared/src/lib/formatMonthDay.test.ts` · `salt-microFe/packages/web-shared/src/lib/index.ts` · `salt-microFe/packages/domain-invest/src/entities/coach/ui/EventsCard.tsx` · `salt-microFe/packages/domain-invest/src/entities/coach/ui/EarningsDetail.tsx` · `salt-microFe/packages/domain-invest/src/entities/market/ui/MarketBriefingPanel/MarketBriefingPanel.tsx` · `salt-microFe/packages/domain-invest/src/entities/market/lib/index.ts`
 - **2026-12-07**: 머리 설명을 놓인 화면으로 고름(전: 지역이 섞이면 국내 설명) — 국내 상세에서 일정이 비거나 · 실적 공시 줄만 있거나 · 미국 일정만 남으면 코인 설명이 나왔다(실화면). done
 - 구현: `salt-microFe/packages/domain-invest/src/entities/coach/model/eventsCardHead.ts` · `salt-microFe/packages/domain-invest/src/entities/coach/model/eventsCardHead.test.ts` · `salt-microFe/packages/domain-invest/src/entities/coach/model/index.ts` · `salt-microFe/packages/domain-invest/src/entities/coach/ui/EventsCard.tsx` · `salt-microFe/packages/domain-invest/src/pages/investment-detail/ui/KrEvents.tsx` · `salt-microFe/packages/domain-invest/src/widgets/symbol-analysis/ui/SymbolAnalysis.tsx`
 - **2026-12-03**: 대상별로 나눠 다시 씀
