@@ -137,10 +137,15 @@ export class BackfillKrNewsTitles {
     const target = new Date(at.getTime() - KR_NEWS_BACKFILL_DAYS * DAY_MS);
     const earliest = await this.store.earliestNewsPublishedAt();
     // 표가 비면 매분 수집이 먼저 선다 — 백필은 그 뒤에 잇는다
-    if (!earliest || earliest.getTime() <= target.getTime()) return { done: true as const, pages: 0, saved: 0 };
+    if (!earliest) return { done: true as const, pages: 0, saved: 0 };
+    // 시작 = 가장 이른 제목과 지난 회차 위치 중 이른 쪽(`SRV-REQ-254`). 관련 종목 있는 제목이 없는 구간은 저장이 0 이라
+    // 가장 이른 제목만 보면 장중 2쪽으로 그 구간을 못 넘고 매 회차 같은 자리에서 다시 시작했다
+    const saved0 = await this.store.newsBackfillPosition();
+    const start = saved0 && saved0.getTime() < earliest.getTime() ? saved0 : earliest;
+    if (start.getTime() <= target.getTime()) return { done: true as const, pages: 0, saved: 0 };
 
     const budget = krNewsBackfillPages(at);
-    let position = earliest;
+    let position = start;
     let pages = 0;
     let saved = 0;
     let reached = false;
@@ -171,10 +176,12 @@ export class BackfillKrNewsTitles {
     } catch (error) {
       if (!isKrRateLimited(error)) logger.warn(`국내 시황 제목 백필 실패: ${(error as Error).message}`);
     }
+    // 지난 자리를 적는다 — 실패 · 한도로 끊긴 회차도 거기까지(다음 회차가 잇는다)
+    if (position.getTime() < start.getTime()) await this.store.saveNewsBackfillPosition(position, this.now());
     const shown = krNewsPageCursor(position);
     if (pages > 0) logger.info(`🇰🇷 국내 제목 백필: ${pages}쪽 · 새 ${saved}건 · 위치 ${shown.date} ${shown.hhmmss}`);
     // 실행 원장(SRV-REQ-066) — 위치가 회차 시작과 같으면 제자리(수집 모니터의 헛돌기 판정)
-    reportRun({ rows: saved, cursorBefore: earliest.toISOString(), cursorAfter: position.toISOString(), note: `${pages}쪽 · 목표 ${target.toISOString().slice(0, 10)}` });
+    reportRun({ rows: saved, cursorBefore: start.toISOString(), cursorAfter: position.toISOString(), note: `${pages}쪽 · 목표 ${target.toISOString().slice(0, 10)}` });
     return { done: reached, pages, saved };
   }
 }

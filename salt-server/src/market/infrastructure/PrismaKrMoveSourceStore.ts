@@ -18,6 +18,9 @@ import {
  * 국내 등락 원천 저장소(F016 단계 B · `DB-REQ-041` FR-1 · 4 · 5). 쓰기는 단계 A 와 같이 `unnest` 한 문장 · `ON CONFLICT` —
  * 시각은 `timestamptz AT TIME ZONE 'UTC'`(UTC 벽시계 열). 오류 코드로 흐름을 가르지 않는다(`prisma-database.md`).
  */
+/** 실행 원장 작업 이름과 같다(`kr-stock.worker` · 수집 모니터 B1) */
+const KR_NEWS_BACKFILL_JOB = "kr-news-backfill";
+
 export class PrismaKrMoveSourceStore implements KrMoveSourceStore {
   async saveNewsTitles(facts: Array<KrNewsTitleFact & { kind: KrNewsKind; promo: boolean }>, at: Date) {
     // 쪽 경계(같은 시각)에서 같은 제목이 두 번 오면 한 문장 안 ON CONFLICT 가 같은 행을 두 번 건드린다 — 먼저 하나로
@@ -50,6 +53,19 @@ export class PrismaKrMoveSourceStore implements KrMoveSourceStore {
   async latestNewsPublishedAt() {
     const row = await prisma.krNewsTitle.findFirst({ orderBy: { publishedAt: "desc" }, select: { publishedAt: true } });
     return row?.publishedAt ?? null;
+  }
+
+  // 과거 백필 위치(`SRV-REQ-254`) — 한 행. 뒤로만: 더 이른 위치가 이미 있으면 그대로(한 문장 — 겹친 회차도 앞으로 못 민다)
+  async newsBackfillPosition() {
+    const row = await prisma.collectorCursor.findUnique({ where: { job: KR_NEWS_BACKFILL_JOB }, select: { position: true } });
+    return row?.position ?? null;
+  }
+
+  async saveNewsBackfillPosition(position: Date, at: Date) {
+    await prisma.$executeRaw`
+      INSERT INTO "collector_cursor" ("job", "position", "updated_at") VALUES (${KR_NEWS_BACKFILL_JOB}, ${position}, ${at})
+      ON CONFLICT ("job") DO UPDATE SET "position" = EXCLUDED."position", "updated_at" = EXCLUDED."updated_at"
+      WHERE EXCLUDED."position" < "collector_cursor"."position"`;
   }
 
   async earliestNewsPublishedAt() {

@@ -269,6 +269,10 @@ export interface KrMoveSourceStore {
   latestNewsPublishedAt(): Promise<Date | null>;
   /** 가장 이른 제목의 게시 시각 — 과거 백필이 어디서 이어질지(F017 단계 6) */
   earliestNewsPublishedAt(): Promise<Date | null>;
+  /** 과거 백필이 지난 위치(`SRV-REQ-254`) — 저장된 제목이 없는 구간을 지나도 다음 회차가 여기서 잇는다. 없으면 `null` */
+  newsBackfillPosition(): Promise<Date | null>;
+  /** 과거 백필 위치를 적는다 — 뒤로만(이미 더 이른 위치면 그대로) */
+  saveNewsBackfillPosition(position: Date, at: Date): Promise<void>;
   /** 받지 못한 구간을 적는다(`SRV-REQ-064`) */
   openNewsTitleGap(gap: { from: Date; to: Date }): Promise<void>;
   /** 남은 구간 — 최근 구간 먼저(그날 소식이 먼저 쓰인다) · `limit` 개 */

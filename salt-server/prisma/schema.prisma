@@ -1118,6 +1118,16 @@ model KrNewsTitleGap {
   @@map("kr_news_title_gap")
 }
 
+/// 수집 작업이 이어 갈 위치(SRV-REQ-254) — 작업 하나 = 행 하나. 저장된 행이 없는 구간을 지나도 다음 회차가 그 뒤에서 잇는다.
+/// `position` 은 시각 그대로(timestamptz) — 시간대 없는 열은 raw SQL 로 쓴 시각이 세션 시간대(KST)로 바뀌어 9시간 어긋났다
+model CollectorCursor {
+  job       String   @id
+  position  DateTime @db.Timestamptz(3)
+  updatedAt DateTime @map("updated_at") @db.Timestamptz(3)
+
+  @@map("collector_cursor")
+}
+
 model KrNewsTitle {
   serial       String   @id // 원천 일련번호
   providerCode String   @map("provider_code")
