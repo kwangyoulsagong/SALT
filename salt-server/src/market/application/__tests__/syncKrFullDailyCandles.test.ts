@@ -278,3 +278,50 @@ describe("SyncKrDailyCandles", () => {
     assert.deepEqual(upserted, ["000002"]);
   });
 });
+
+/** 장 전 오늘 일봉(`SRV-REQ-253`) — 12-07 05:39 ~ 08:31 깸 · 새 종목 · 전 종목 백필 회차가 153종목에 평평한 오늘 행을 썼다 */
+describe("장 전 오늘 일봉 — 저장하지 않는다", () => {
+  const PREMARKET = new Date("2026-12-07T08:28:00+09:00"); // 월요일 장 전
+  const OPEN = new Date("2026-12-07T10:00:00+09:00");
+  const flatToday = { open: 96300, high: 96300, low: 96300, close: 96300, volume: 0, timestamp: kstMidnight("2026-12-07") };
+
+  const daily = (clock: Date) => {
+    const saved: Date[] = [];
+    const kis = { dailyCandles: async (_c: string, from: string) => [bar(from), flatToday] } as unknown as KrStockQuotePort;
+    const range = { earliest: kstMidnight("2026-06-01"), latest: kstMidnight("2026-12-04") };
+    const store = {
+      dailyCandleRange: async () => new Map([["003550", range]]),
+      edgeDailyCloses: async () => new Map(),
+      upsertDailyCandles: async (_c: string, candles: Candle[]) => void saved.push(...candles.map((c) => c.timestamp)),
+      replaceDailyCandles: async () => {},
+    } as unknown as KrStockStore;
+    const universe = { execute: async () => ["003550"] } as unknown as ResolveKrStockUniverse;
+    return { run: () => new SyncKrDailyCandles(kis, store, universe, () => clock).execute(), saved };
+  };
+
+  it("시세 유니버스 일봉(부팅 · 깸 · 새 종목) — 장 전엔 오늘 행 0 · 장중엔 그대로", async () => {
+    const pre = daily(PREMARKET);
+    await pre.run();
+    assert.ok(pre.saved.length > 0);
+    assert.equal(pre.saved.filter((t) => t.getTime() === flatToday.timestamp.getTime()).length, 0);
+    const open = daily(OPEN);
+    await open.run();
+    assert.equal(open.saved.filter((t) => t.getTime() === flatToday.timestamp.getTime()).length, 1);
+  });
+
+  it("전 종목 일봉 백필(새벽 회차) — 거꾸로 받는 첫 페이지의 오늘 행도 저장하지 않는다", async () => {
+    const saved: Date[] = [];
+    const kis = {
+      dailyCandles: async (_c: string, from: string, to: string) => (to >= "2026-12-07" ? [bar(from), flatToday] : [bar(from), bar(to)]),
+    } as unknown as KrStockQuotePort;
+    const store = {
+      commonStockListings: async () => [{ code: "003550", listedAt: null }],
+      dailyCandleRange: async () => new Map(),
+      edgeDailyCloses: async () => new Map(),
+      upsertDailyCandles: async (_c: string, candles: Candle[]) => void saved.push(...candles.map((c) => c.timestamp)),
+    } as unknown as KrStockStore;
+    await new SyncKrFullDailyCandles(kis, store, CALENDAR, () => new Date("2026-12-07T05:39:00+09:00")).execute();
+    assert.ok(saved.length > 0);
+    assert.equal(saved.filter((t) => t.getTime() === flatToday.timestamp.getTime()).length, 0);
+  });
+});

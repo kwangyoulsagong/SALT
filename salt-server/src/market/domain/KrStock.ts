@@ -471,6 +471,18 @@ export const krRegularHoursOn = (date: string, calendar: ReadonlyMap<string, boo
   return { open, close };
 };
 
+/**
+ * 그날 정규장이 열리기 전에 받은 **그날** 일봉을 뺀다(`SRV-REQ-253`). KIS 일봉 차트는 장 전에도 오늘 날짜 행을 준다 —
+ * 시가 = 고가 = 저가 = 종가 = 전일 종가 · 거래량 0. 봉이 아닌데 저장되면 장 마감 뒤 확정 회차가 덮을 때까지 하루 종일 남고,
+ * 지표가 그 행으로 오늘 d1 을 만든다(2026-12-07 05:39 ~ 08:31 153종목 · 오늘 d1 3종목). 장이 열린 뒤 받은 그날 봉(미확정)은 그대로 — 확정 회차가 덮는다
+ */
+export const dropUnopenedKrDay = (candles: Candle[], now: Date, calendar: ReadonlyMap<string, boolean> = new Map()): Candle[] => {
+  const today = kstDateOf(now);
+  const minutes = Math.floor(((now.getTime() + KST_OFFSET_MS) % DAY_MS) / 60_000);
+  if (minutes >= krRegularHoursOn(today, calendar).open) return candles;
+  return candles.filter((c) => kstDateOf(c.timestamp) !== today);
+};
+
 /** 그 날 5분봉 칸 수 — 평상일 78(09:00~15:25) · 새해 첫날 66 · 수능일 78(10:00~16:25) */
 export const krFiveMinuteBucketsOn = (date: string, calendar: ReadonlyMap<string, boolean>): number => {
   const { open, close } = krRegularHoursOn(date, calendar);

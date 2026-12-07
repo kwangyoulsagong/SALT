@@ -3,6 +3,7 @@ import { describe, it } from "node:test";
 
 import {
   KR_QUOTE_STALE_MS,
+  dropUnopenedKrDay,
   findDailyRewrite,
   isKrQuoteWindow,
   krFeedState,
@@ -358,5 +359,28 @@ describe("findDailyRewrite — 수정주가 재작성 판정(FR-42)", () => {
     const rich = [{ timestamp: day("2026-10-05"), close: 100_000 }];
     assert.equal(findDailyRewrite(rich, [candle("2026-10-05", 100_090)], day("2026-10-07")), null);
     assert.notEqual(findDailyRewrite(rich, [candle("2026-10-05", 98_000)], day("2026-10-07")), null);
+  });
+});
+
+/** 장 전 오늘 일봉(`SRV-REQ-253`) — KIS 가 장 전에 주는 오늘 날짜 행(전일 종가 · 거래량 0)은 봉이 아니다 */
+describe("dropUnopenedKrDay", () => {
+  const day = (date: string, close = 100, volume = 1) => ({ open: close, high: close, low: close, close, volume, timestamp: new Date(Date.parse(`${date}T00:00:00Z`) - 9 * 3_600_000) });
+  const rows = [day("2026-12-04", 96300, 177024), day("2026-12-07", 96300, 0)];
+  const kst = (hhmm: string) => new Date(`2026-12-07T${hhmm}:00+09:00`);
+
+  it("정규장 전(05:39 · 08:28 · 08:59)엔 그날 행을 뺀다 — 지난 날 행은 그대로", () => {
+    for (const at of ["05:39", "08:28", "08:59"]) assert.deepEqual(dropUnopenedKrDay(rows, kst(at)).map((c) => c.timestamp), [rows[0].timestamp], at);
+  });
+
+  it("09:00 부터는 그날 봉(미확정)도 그대로 — 확정 회차가 덮는다", () => {
+    for (const at of ["09:00", "14:30", "15:45"]) assert.equal(dropUnopenedKrDay(rows, kst(at)).length, 2, at);
+  });
+
+  it("자정 직후(00:30 KST — UTC 로는 전날)도 KST 날짜로 판정한다", () => {
+    assert.deepEqual(dropUnopenedKrDay(rows, kst("00:30")).map((c) => c.timestamp), [rows[0].timestamp]);
+  });
+
+  it("그날 행이 없으면 받은 그대로", () => {
+    assert.equal(dropUnopenedKrDay([rows[0]], kst("06:00")).length, 1);
   });
 });
