@@ -5,7 +5,7 @@ priority: high
 labels: [기능 정의, 운영]
 created: 2026-12-02
 revised: 2026-12-03
-status: in-progress
+status: done
 ---
 
 ## Summary

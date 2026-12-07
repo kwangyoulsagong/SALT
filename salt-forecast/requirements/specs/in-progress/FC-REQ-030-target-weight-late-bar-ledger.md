@@ -6,7 +6,7 @@ area: forecast
 kind: FIX
 priority: high
 created: 2026-12-02
-source: requirements/specs/in-progress/OPS-006-collect-monitor-app.md
+source: requirements/specs/done/OPS-006-collect-monitor-app.md
 labels: [기능 정의, forecast]
 revised: 2026-12-03
 ---

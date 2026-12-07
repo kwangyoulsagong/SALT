@@ -5,7 +5,7 @@ priority: high
 labels: [기능 정의, 운영]
 created: 2026-12-02
 revised: 2026-12-03
-status: in-progress
+status: done
 ---
 
 ## Summary
@@ -83,7 +83,7 @@ status: in-progress
 | N2 | 매체 RSS 피드 | 늘 | 경고 30분, 값 경고 1 |
 | N3 | AI 본문(매체) | 늘 | 경고 720분 |
 | N4 | DART 공시 | 평일 | 경고 1440분, 중단 4320분 |
-| N5 | DART 실적 | 늘 | 경고 60분 |
+| N5 | DART 실적 | 늘 | 경고 21시간 — 종목마다 20시간에 한 번 다시 맞춘다(`DART_EARNINGS_REFRESH_MS`) + 한 시간 |
 | N6 | 본문 덮임(켜진 매체) | - | 값 경고 0.9 |
 
 ### BFF
@@ -130,5 +130,7 @@ status: in-progress
 
 ## Changelog
 
+- **2026-12-07**: N5 DART 실적 문턱을 다시 맞추는 주기(20시간)에 맞춤 — 60분이라 묶음 사이 정상 공백을 매일 낮 중단으로 판정했다
+- 구현: `ops/collect-monitor/collectors.json` · `ops/collect-monitor/test/judge.test.mjs`
 - **2026-12-03**: OPS-006 에서 나눔
   - 관련 번호: FR-2 이 파일

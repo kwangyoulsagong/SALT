@@ -5,7 +5,7 @@ priority: medium
 labels: [UI 정의, 운영]
 created: 2026-12-07
 revised: 2026-12-07
-status: in-progress
+status: done
 ---
 
 ## Summary
