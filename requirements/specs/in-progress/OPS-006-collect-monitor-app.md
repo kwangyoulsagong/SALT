@@ -73,6 +73,8 @@ research: requirements/reports/research/reports/SALT 수집 모니터링 대시�
 
 ## Changelog
 
+- **2026-12-07**: 운영 대시보드 — 추이 경로 `/api/trend` · 디자인 토큰 원본 읽기(OPS-006-14) · 화면(OPS-006-04 · 08~16)
+- 구현: `ops/collect-monitor/src/server.mjs` · `ops/collect-monitor/src/trend.mjs` · `ops/collect-monitor/src/tokens.mjs` · `ops/collect-monitor/public/index.html`
 - **2026-12-07**: 화면 다시 짬(OPS-006-04 · 05 · 08~13) · 판정 이유 문장과 사람 말(OPS-006-02) — 실행 · 읽기 · 이력 동작은 그대로
 - 구현: `ops/collect-monitor/public/index.html` · `ops/collect-monitor/src/cli.mjs` · `ops/collect-monitor/src/words.mjs`
 - **2026-12-02**: 국내 5분봉 큰 백필의 남은 양을 원장의 `kr-minute-bars` 행에서도 읽는다(B4). 예약 이름 행만 보면 남은 양이 비어 `보고 전 ?` 로 남았다
