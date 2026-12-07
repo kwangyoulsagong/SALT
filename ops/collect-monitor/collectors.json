@@ -60,7 +60,7 @@
     { "id": "N2", "group": "news", "name": "매체 RSS 피드", "levelName": "실패 피드", "procs": ["news"], "signal": { "sql": "n2" }, "calendar": "crypto24", "periodMin": 15, "warnMin": 30, "warnAt": 1 },
     { "id": "N3", "group": "news", "name": "AI 본문(매체)", "procs": ["news"], "signal": { "sql": "n3", "ledger": ["news-ai-body"] }, "calendar": "crypto24", "periodMin": 5, "warnMin": 720 },
     { "id": "N4", "group": "news", "name": "DART 공시", "procs": ["news"], "signal": { "sql": "n4", "ledger": ["news-dart"] }, "calendar": "bizday", "periodMin": 5, "warnMin": 1440, "critMin": 4320 },
-    { "id": "N5", "group": "news", "name": "DART 실적", "procs": ["news"], "signal": { "sql": "n5", "ledger": ["news-dart-earnings"] }, "calendar": "crypto24", "periodMin": 5, "warnMin": 60 },
+    { "id": "N5", "group": "news", "name": "DART 실적", "procs": ["news"], "signal": { "sql": "n5", "ledger": ["news-dart-earnings"] }, "calendar": "crypto24", "periodMin": 1200, "warnMin": 1260, "todo": "종목마다 20시간에 한 번 다시 맞춘다(DART_EARNINGS_REFRESH_MS) — 그 사이 새 행 없음은 정상. 회차 실패는 원장 줄이 잡는다" },
     { "id": "N6", "group": "news", "name": "본문 덮임(켜진 매체)", "levelName": "덮임", "levelUnit": "ratio", "procs": ["news"], "signal": { "sql": "n6", "heavy": true }, "kind": "check", "warnAt": 0.9, "lowerIsWorse": true, "todo": "매체별은 psql -f ops/ai-body-coverage.sql" },
 
     { "id": "W1", "group": "bff", "name": "BFF 시세 워커", "levelName": "최근 10분 실패 줄", "procs": ["bff-worker"], "signal": { "log": "bffWorker" }, "kind": "check", "warnAt": 1, "todo": "정상 신호(10분 요약 info)가 생길 때까지 ? — bff REQ" },
