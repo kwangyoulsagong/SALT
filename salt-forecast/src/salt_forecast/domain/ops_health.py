@@ -29,10 +29,12 @@ class JobExpectation:
     max_age: timedelta
 
 
-# ops/daily.sh 가 부르는 정기 작업. 수동 작업(백테스트 · 사전등록 실행)은 주기가 없어 넣지 않는다.
+# ops/daily.sh · live.sh 가 부르는 정기 작업. 수동 작업(백테스트 · 사전등록 실행)은 주기가 없어 넣지 않는다.
 # 일 작업은 20시간 게이트 + 매시 트리거 → 정상이면 마지막 성공이 21시간 안이다. 26시간 = 하루 + 여유
 EXPECTATIONS: tuple[JobExpectation, ...] = (
     JobExpectation("news", "hourly", 3 * HOUR),
+    # 업비트 1시간봉 매시 증분(ops/live.sh) — 일봉 `ingest_prices` 와 이름이 따로다(FC-REQ-064)
+    JobExpectation("ingest_prices_1h", "hourly", 3 * HOUR),
     *(
         JobExpectation(job, "daily", 26 * HOUR)
         for job in (

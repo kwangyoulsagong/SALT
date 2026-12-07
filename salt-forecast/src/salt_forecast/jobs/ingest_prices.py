@@ -4,8 +4,11 @@
 --since 를 주면 백필(종목별 이미 있는 가장 이른 봉부터 이어서).
 
 `--interval 1h` 는 단타 방향 확률(`short-direction@1`)의 재료 — 매시 증분, 백필은 한 번.
-`--interval 5m` 은 장중 기저율(`base-rate@3`)의 재료 — 작업 이름(락)이 따로다(`ingest_prices_5m`). 2년 백필이 10시간쯤
-걸리는데 같은 락이면 그동안 매시 1시간봉 증분이 "이미 실행 중"으로 건너뛰어 단타 예측이 묵은 봉을 본다.
+`--interval 5m` 은 장중 기저율(`base-rate@3`)의 재료. 2년 백필이 10시간쯤 걸린다.
+
+**봉 길이마다 작업 이름(락 · `job_run`)과 수집 상태(`source_status`) 키가 따로다**(`names`, FC-REQ-064). 1시간봉이
+일봉과 같은 이름이던 때 매시 증분이 일봉 회차를 "이미 실행 중"으로 건너뛰게 했고, 그 1시간봉 성공이 운영 점검과
+`source_status('upbit')` 를 채워 일봉이 12-03 에서 나흘 멈춘 것을 아무도 못 봤다(2026-12-07).
 """
 
 from __future__ import annotations
@@ -24,13 +27,20 @@ from salt_forecast.store.runs import mark_attempts
 JOB = "ingest_prices"
 
 
+def names(interval: str) -> tuple[str, str]:
+    """봉 길이 → (작업 이름 = 락 · job_run, source_status 키). 일봉만 옛 이름 그대로 — 운영 점검 · 신선도의 기준이다."""
+    if interval == INTERVAL:
+        return JOB, SOURCE
+    return f"{JOB}_{interval}", f"{SOURCE}_{interval}"
+
+
 def main(argv: list[str] | None = None) -> int:
     p = base_parser("업비트 일봉 수집")
     p.add_argument("--since", default=None, help="백필 시작(ISO). 없으면 증분")
     p.add_argument("--days", type=float, default=7, help="증분 범위(일)")
     p.add_argument("--interval", choices=(INTERVAL, HOUR, FIVE), default=INTERVAL, help="봉 길이")
     args = p.parse_args(argv)
-    job = f"{JOB}_5m" if args.interval == FIVE else JOB
+    job, status_source = names(args.interval)
     log = logger(job)
 
     def body() -> int:
@@ -71,7 +81,7 @@ def main(argv: list[str] | None = None) -> int:
                 else:
                     total += len(bars)
             if not args.dry_run:
-                mark_attempts(eng, SOURCE, attempted=len(symbols), failed=failed)
+                mark_attempts(eng, status_source, attempted=len(symbols), failed=failed)
             log.info(
                 "수집",
                 extra={"fields": {"job": job, "symbols": len(symbols), "failed": failed[:20], "at": datetime.now(UTC)}},
