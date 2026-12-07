@@ -8,6 +8,7 @@ import {
   krRegularHoursOn,
   KR_TOKEN_ISSUE_WARN_PER_DAY,
   addKstDays,
+  dropUnopenedKrDay,
   findDailyRewrite,
   krMinutesToFiveMinute,
   isKrQuoteWindow,
@@ -192,13 +193,14 @@ const fetchDailyRange = async (
   code: string,
   from: string,
   to: string,
+  now: Date,
   opts: { backfill?: boolean } = {}
 ) => {
   const candles: Candle[] = [];
   let requests = 0;
   while (from <= to) {
     const end = [addKstDays(from, PAGE_CALENDAR_DAYS - 1), to].sort()[0];
-    candles.push(...(await kis.dailyCandles(code, from, end, opts)));
+    candles.push(...dropUnopenedKrDay(await kis.dailyCandles(code, from, end, opts), now));
     requests++;
     from = addKstDays(end, 1);
   }
@@ -218,15 +220,16 @@ const applyDailyPage = async (
   fresh: Candle[],
   stored: ReadonlyArray<{ timestamp: Date; close: number }>,
   range: { earliest: Date; latest: Date },
-  today: string,
+  now: Date,
   opts: { backfill?: boolean } = {}
 ): Promise<{ requests: number; candles: number; rewrite: KrDailyRewrite | null }> => {
+  const today = kstDateOf(now);
   const rewrite = findDailyRewrite(stored, fresh, range.latest);
   if (!rewrite) {
     await store.upsertDailyCandles(code, fresh);
     return { requests: 0, candles: fresh.length, rewrite: null };
   }
-  const full = await fetchDailyRange(kis, code, kstDateOf(range.earliest), today, opts);
+  const full = await fetchDailyRange(kis, code, kstDateOf(range.earliest), today, now, opts);
   await store.replaceDailyCandles(code, full.candles);
   logger.warn(
     `국내 주식 일봉 수정주가 재작성 — ${code}: ${kstDateOf(rewrite.timestamp)} 저장 ${rewrite.stored} → 지금 ${rewrite.fresh}, 이력 ${full.candles.length}봉 다시 받음`
@@ -253,7 +256,8 @@ export class SyncKrDailyCandles {
    * `only` — 이 코드만(유니버스에 새로 든 종목 즉시 백필, `SRV-REQ-057` FR-4). 없으면 유니버스 전부.
    */
   async execute(only?: string[]) {
-    const today = kstDateOf(this.now());
+    const now = this.now();
+    const today = kstDateOf(now);
     const codes = only ?? (await this.universe.execute());
     const [range, stored] = await Promise.all([
       this.store.dailyCandleRange(codes),
@@ -269,14 +273,14 @@ export class SyncKrDailyCandles {
       const r = range.get(code);
       try {
         if (!r) {
-          const page = await fetchDailyRange(this.kis, code, addKstDays(today, -BACKFILL_DAYS), today);
+          const page = await fetchDailyRange(this.kis, code, addKstDays(today, -BACKFILL_DAYS), today, now);
           requests += page.requests;
           await this.store.upsertDailyCandles(code, page.candles);
           candles += page.candles.length;
           return;
         }
-        const page = await fetchDailyRange(this.kis, code, addKstDays(kstDateOf(r.latest), -REWRITE_OVERLAP_DAYS), today);
-        const applied = await applyDailyPage(this.kis, this.store, code, page.candles, stored.get(code) ?? [], r, today);
+        const page = await fetchDailyRange(this.kis, code, addKstDays(kstDateOf(r.latest), -REWRITE_OVERLAP_DAYS), today, now);
+        const applied = await applyDailyPage(this.kis, this.store, code, page.candles, stored.get(code) ?? [], r, now);
         requests += page.requests + applied.requests;
         candles += applied.candles;
         if (applied.rewrite) rewritten++;
@@ -424,9 +428,9 @@ export class SyncKrFullDailyCandles {
             }
             if (w.direction === "forward" || w.direction === "audit") {
               const r = range.get(w.code)!;
-              const page = await fetchDailyRange(this.kis, w.code, w.from, w.to, BACKFILL);
+              const page = await fetchDailyRange(this.kis, w.code, w.from, w.to, this.now(), BACKFILL);
               const stored = (w.direction === "forward" ? recent : oldest).get(w.code) ?? [];
-              const applied = await applyDailyPage(this.kis, this.store, w.code, page.candles, stored, r, today, BACKFILL);
+              const applied = await applyDailyPage(this.kis, this.store, w.code, page.candles, stored, r, this.now(), BACKFILL);
               requests += page.requests + applied.requests;
               candles += applied.candles;
               if (applied.rewrite) {
@@ -441,7 +445,7 @@ export class SyncKrFullDailyCandles {
                   return;
                 }
                 const from = [addKstDays(to, -(PAGE_CALENDAR_DAYS - 1)), w.from].sort().reverse()[0];
-                const page = await this.kis.dailyCandles(w.code, from, to, BACKFILL);
+                const page = dropUnopenedKrDay(await this.kis.dailyCandles(w.code, from, to, BACKFILL), this.now());
                 requests++;
                 if (page.length === 0) break;
                 await this.store.upsertDailyCandles(w.code, page);
