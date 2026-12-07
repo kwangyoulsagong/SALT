@@ -34,8 +34,10 @@ revised: 2026-12-03
 |---|---|
 | 제목 | `주요 사건` |
 | 배지 | `호재 · 악재 판정 아님` |
-| 설명 (미국 일정만) | `앞으로 5주 안의 미국 거시 일정이에요. 과거 같은 일정 뒤 움직인 폭을 평소와 비교해요.` |
-| 설명 (국내와 미국) | `앞으로 5주 안의 국내 · 미국 주요 일정이에요. 과거 같은 일정 뒤 이 종목이 움직인 폭을 평소 거래일과 비교해요.` |
+| 설명 (코인 상세) | `앞으로 5주 안의 미국 거시 일정이에요. 과거 같은 일정 뒤 움직인 폭을 평소와 비교해요.` |
+| 설명 (국내 상세) | `앞으로 5주 안의 국내 · 미국 주요 일정이에요. 과거 같은 일정 뒤 이 종목이 움직인 폭을 평소 거래일과 비교해요.` |
+
+- 설명은 카드가 놓인 상세 화면으로 고른다. 일정 구성(지역이 섞였는지)으로 고르지 않는다.
 | 카드 맨 아래 | 서버가 준 고지 문장 |
 
 ### 묶음
@@ -103,6 +105,8 @@ revised: 2026-12-03
 
 ## Changelog
 
+- **2026-12-07**: 머리 설명을 놓인 화면으로 고름(전: 지역이 섞이면 국내 설명) — 국내 상세에서 일정이 비거나 · 실적 공시 줄만 있거나 · 미국 일정만 남으면 코인 설명이 나왔다(실화면). done
+- 구현: `salt-microFe/packages/domain-invest/src/entities/coach/model/eventsCardHead.ts` · `salt-microFe/packages/domain-invest/src/entities/coach/model/eventsCardHead.test.ts` · `salt-microFe/packages/domain-invest/src/entities/coach/model/index.ts` · `salt-microFe/packages/domain-invest/src/entities/coach/ui/EventsCard.tsx` · `salt-microFe/packages/domain-invest/src/pages/investment-detail/ui/KrEvents.tsx` · `salt-microFe/packages/domain-invest/src/widgets/symbol-analysis/ui/SymbolAnalysis.tsx`
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-1 · 2 · 4 · 7 이 파일 / FR-1 · 6 · 8 FE-REQ-362 / FR-3 FE-REQ-363 / FR-5 FE-REQ-364
 - **2026-11-19**: 상세 재설계로 판단 카드 아래에서 일정 탭으로 옮김(FE-REQ-049)
