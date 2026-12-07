@@ -354,9 +354,10 @@ describe("FillKrNewsTitleGaps — 구멍의 to 에서 뒤로 from 까지 · 최�
 });
 
 describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1년 앞까지(F017 단계 6)", () => {
-  const run = async (opts: { pages: Array<KrNewsTitleFact[] | Error>; earliest: Date | null; at?: Date }) => {
+  const run = async (opts: { pages: Array<KrNewsTitleFact[] | Error>; earliest: Date | null; at?: Date; position?: Date | null }) => {
     const asked: Array<{ before: { date: string; hhmmss: string } | null; backfill?: boolean }> = [];
     const saved: string[] = [];
+    const positions: Date[] = [];
     const kis = {
       newsTitlesPage: async (before: { date: string; hhmmss: string } | null, o?: { backfill?: boolean }) => {
         const page = opts.pages[asked.length];
@@ -367,6 +368,8 @@ describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1
     } as unknown as KrMoveSourcePort;
     const store = {
       earliestNewsPublishedAt: async () => opts.earliest,
+      newsBackfillPosition: async () => opts.position ?? null,
+      saveNewsBackfillPosition: async (p: Date) => void positions.push(p),
       saveNewsTitles: async (facts: KrNewsTitleFact[]) => {
         saved.push(...facts.map((f) => f.serial));
         return facts.length;
@@ -374,7 +377,7 @@ describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1
     } as unknown as KrMoveSourceStore;
     // 기본 시각 = 장 밖(토요일) — 한 회차 30쪽
     const result = await new BackfillKrNewsTitles(kis, store, [], () => opts.at ?? kst("11:00", "2026-11-07")).execute();
-    return { asked, saved, result };
+    return { asked, saved, result, positions };
   };
 
   it("쪽 수 경계 — 평일 08:30~16:00 KST 만 2쪽, 그 밖(평일 08:29 · 16:00 · 주말)은 30쪽", () => {
@@ -443,6 +446,30 @@ describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1
       { date: "2026-10-27", hhmmss: "235959" },
       { date: "2026-10-27", hhmmss: "232516" },
     ]);
+  });
+
+  it("관련 종목 없는 구간도 지난 자리를 적고 다음 회차가 거기서 잇는다 — 같은 자리 헛돌기 0(2026-12-07 · SRV-REQ-254)", async () => {
+    // 2026-12-07 장중: 08-06 05:00 KST 앞 새벽 제목은 관련 종목이 없어 저장 0 → 가장 이른 제목이 그대로 → 매 회차 같은 2쪽
+    const dawn = (serial: string, t: string) => ({ ...titleAt(serial, `2026-08-06T${t}`), codes: [] as string[] });
+    const at = kst("10:12", "2026-12-07");
+    const earliest = kstAt("2026-08-06T05:00:00");
+    const first = await run({ pages: [[dawn("b", "04:30:00")], [dawn("a", "03:47:36")]], earliest, at });
+    assert.deepEqual(first.saved, []);
+    assert.deepEqual(first.positions.map((p) => p.getTime()), [kstAt("2026-08-06T03:47:36").getTime()]);
+    const second = await run({ pages: [[dawn("z", "03:10:00")], []], earliest, at, position: first.positions[0] });
+    assert.deepEqual(second.asked[0]?.before, { date: "2026-08-06", hhmmss: "034736" });
+  });
+
+  it("시작 = 가장 이른 제목과 저장된 위치 중 이른 쪽 · 위치가 1년 앞이면 부르지 않는다 · 제자리면 적지 않는다", async () => {
+    const at = kst("11:00", "2026-11-07");
+    const yearAgo = new Date(at.getTime() - 365 * 86_400_000);
+    const later = await run({ pages: [[title("1", "09:00")], []], earliest: kst("10:00", "2026-11-06"), position: kst("10:30", "2026-11-06") });
+    assert.deepEqual(later.asked[0]?.before, { date: "2026-11-06", hhmmss: "100000" });
+    const reached = await run({ pages: [[title("1", "09:00")]], earliest: kst("10:00", "2026-11-06"), at, position: new Date(yearAgo.getTime() - 1_000) });
+    assert.equal(reached.asked.length, 0);
+    assert.equal(reached.result.done, true);
+    const empty = await run({ pages: [[]], earliest: kst("10:00", "2026-11-06") });
+    assert.deepEqual(empty.positions, []);
   });
 
   it("쪽이 위치보다 새 행만 주면 위치는 앞으로 가지 않고 1초 뒤로(위치는 뒤로만)", async () => {
