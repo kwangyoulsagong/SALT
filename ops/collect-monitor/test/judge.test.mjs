@@ -231,3 +231,20 @@ test("판정 이유 — 신선도 · 값 문턱", async () => {
   assert.equal(judgeLevel({ warnAt: 3 }, 5).note, "값 5 — 지연 문턱 3 이상");
   assert.equal(judgeLevel({ warnAt: 3 }, 1).note, undefined);
 });
+
+// 업비트 상태 키는 봉 길이마다 따로(예측 수집이 2026-12-07 나눔) — 일봉 `upbit` 은 하루 한 번, 1시간봉 `upbit_1h` 은 매시.
+// 일봉 키에 150분 문턱을 걸어 매일 몇 시간씩 지연으로 떴다 — 실제 목록 설정으로 경계를 잰다
+test("예측 원천 문턱 — 업비트 봉 길이별 키", async () => {
+  const { readFileSync } = await import("node:fs");
+  const { judgeSources } = await import("../src/judge.mjs");
+  const list = JSON.parse(readFileSync(new URL("../collectors.json", import.meta.url), "utf8"));
+  const cfg = list.collectors.find((c) => c.id === "F2");
+  const now = Date.parse("2026-12-07T04:30:00Z");
+  const r = (source, min) => ({ source, success: now - min * 60_000, failure: null });
+  assert.equal(judgeSources(cfg, [r("upbit", 5 * 60)], now).state, "ok"); // 일봉 5시간 전 — 하루 한 번이라 정상
+  assert.equal(judgeSources(cfg, [r("upbit", 27 * 60)], now).state, "warn"); // 하루 넘게 — 지연
+  assert.equal(judgeSources(cfg, [r("upbit_1h", 60)], now).state, "ok");
+  assert.equal(judgeSources(cfg, [r("upbit_1h", 151)], now).state, "warn");
+  assert.equal(judgeSources(cfg, [r("upbit_5m", 31)], now).state, "warn");
+  assert.equal(judgeSources(cfg, [r("upbit_5m", 10)], now).state, "ok");
+});

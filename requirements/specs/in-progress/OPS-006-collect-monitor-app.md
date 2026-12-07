@@ -73,6 +73,8 @@ research: requirements/reports/research/reports/SALT 수집 모니터링 대시�
 
 ## Changelog
 
+- **2026-12-07**: 업비트 원천 문턱을 봉 길이별 키로(OPS-006-02)
+- 구현: `ops/collect-monitor/collectors.json` · `ops/collect-monitor/test/judge.test.mjs`
 - **2026-12-07**: 운영 대시보드 — 추이 경로 `/api/trend` · 디자인 토큰 원본 읽기(OPS-006-14) · 화면(OPS-006-04 · 08~16)
 - 구현: `ops/collect-monitor/src/server.mjs` · `ops/collect-monitor/src/trend.mjs` · `ops/collect-monitor/src/tokens.mjs` · `ops/collect-monitor/public/index.html`
 - **2026-12-07**: 화면 다시 짬(OPS-006-04 · 05 · 08~13) · 판정 이유 문장과 사람 말(OPS-006-02) — 실행 · 읽기 · 이력 동작은 그대로
