@@ -94,8 +94,10 @@ export const attachCatchUp = (
   task.on("execution:started", () => {
     nextAt = nextRun();
   });
+  // 비교는 깬 시각이 아니라 **지금** — 깸 구독은 차례로 돌아 이 구독이 몇십 분 뒤에 불리기도 한다. 깬 시각과 비교하고
+  // 다음 회차를 지금 기준으로 다시 읽으면 그 사이에 지난 회차가 사라졌다(12-03 12:30 panel-cell-check, `SRV-REQ-252`)
   subscribeWake(`catch-up:${name}`, (event) => {
-    if (nextAt !== null && nextAt <= event.to.getTime()) fire(" (깸 — 잠든 사이 회차)");
+    if (nextAt !== null && nextAt <= Math.max(event.to.getTime(), now())) fire(" (깸 — 잠든 사이 회차)");
     nextAt = nextRun();
   });
 };

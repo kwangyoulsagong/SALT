@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import { attachCatchUp, runAtBootInOrder, runGuarded } from "../scheduler";
-import type { WakeEvent } from "../wake";
+import { createWakeQueue, type WakeEvent } from "../wake";
 
 /**
  * 놓친 회차 따라 돌기(F011 슬라이스 6b). node-cron 의 `execution:missed` 를 손으로 쏜다 —
@@ -149,5 +149,56 @@ describe("runAtBootInOrder — 부팅 실행은 cron 과 같은 락 · 하나씩
     await boot;
     await runGuarded("boot-test-lock", async () => { runs += 1; });
     assert.equal(runs, 2);
+  });
+});
+
+/**
+ * 깸 구독은 차례로 돌아 몇십 분 걸리기도 한다(`SRV-REQ-252`). 이 구독이 불린 때는 깬 시각보다 늦다 — 비교는 지금으로.
+ * 12-03 12:22:37 깸의 따라잡기가 12:38 까지 걸렸고 그 사이 12:30 이 지나 panel-cell-check 가 사라졌다.
+ */
+describe("attachCatchUp — 늦게 불린 깸 구독(2026-12-03 · 12-04 panel-cell-check)", () => {
+  it("깬 시각엔 아직이던 회차가 구독이 불린 지금은 지났으면 한 번 돈다", () => {
+    const hub = wakeHub();
+    let next = new Date("2026-12-03T03:30:00Z"); // 12:30 KST
+    let t = Date.parse("2026-12-03T03:20:00Z");
+    let runs = 0;
+    attachCatchUp(fakeTask(() => next) as never, "t-late-handler", async () => void runs++, () => t, hub.subscribe);
+    t = Date.parse("2026-12-03T03:38:13Z"); // 구독이 불린 때
+    next = new Date("2026-12-03T07:30:00Z"); // node-cron 은 이미 16:30 으로
+    hub.wake("2026-12-03T03:13:00Z", "2026-12-03T03:22:37Z");
+    assert.equal(runs, 1);
+  });
+
+  it("지금도 아직이면 돌지 않는다", () => {
+    const hub = wakeHub();
+    let runs = 0;
+    attachCatchUp(fakeTask(() => new Date("2026-12-03T03:30:00Z")) as never, "t-late-not-yet", async () => void runs++, () => Date.parse("2026-12-03T03:25:00Z"), hub.subscribe);
+    hub.wake("2026-12-03T03:13:00Z", "2026-12-03T03:22:37Z");
+    assert.equal(runs, 0);
+  });
+
+  it("따라잡는 동안 또 잔 수면에 지난 회차 — 깸 줄이 끝난 뒤 다시 불러 한 번 돈다(12-04 16:30)", async () => {
+    const subs: Array<(e: WakeEvent) => unknown> = [];
+    let next = new Date("2026-12-04T07:30:00Z"); // 16:30 KST
+    let t = Date.parse("2026-12-04T07:09:15Z");
+    let runs = 0;
+    attachCatchUp(fakeTask(() => next) as never, "t-queued-wake", async () => void runs++, () => t, (_n, fn) => void subs.push(fn));
+    let release!: () => void;
+    const slow = new Promise<void>((r) => (release = r));
+    let calls = 0;
+    // 구독 둘: catch-up 이 먼저, 그다음 몇십 분짜리 따라잡기
+    const queue = createWakeQueue(async (e) => {
+      calls++;
+      for (const fn of subs) await fn(e);
+      if (calls === 1) await slow;
+    });
+    const done = queue.push({ from: new Date("2026-12-04T07:06:00Z"), to: new Date("2026-12-04T07:09:15Z"), sleptMs: 195_000 });
+    assert.equal(runs, 0); // 16:09 엔 16:30 이 아직
+    queue.push({ from: new Date("2026-12-04T07:16:43Z"), to: new Date("2026-12-04T08:12:00Z"), sleptMs: 3_317_000 });
+    t = Date.parse("2026-12-04T08:13:22Z");
+    next = new Date("2026-12-05T03:30:00Z");
+    release();
+    await done;
+    assert.equal(runs, 1);
   });
 });

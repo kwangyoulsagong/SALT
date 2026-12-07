@@ -78,18 +78,50 @@ export const dispatchWake = async (event: WakeEvent) => {
   logger.info(`☀️ 깸 따라잡기 끝 — 구독 ${handlers.length}`);
 };
 
+/** 따라잡는 동안 또 잔 깸들을 하나로 — 처음 잠든 때부터 마지막 깬 때까지, 잔 시간은 합 */
+export const mergeWake = (a: WakeEvent | null, b: WakeEvent): WakeEvent =>
+  a ? { from: a.from <= b.from ? a.from : b.from, to: a.to >= b.to ? a.to : b.to, sleptMs: a.sleptMs + b.sleptMs } : b;
+
+/**
+ * 깸 줄 — 따라잡는 동안(구독이 몇십 분 걸리기도 한다) 또 자고 깨면 **버리지 않고** 모아 두었다가 끝나자마자 한 번 더 돈다
+ * (`SRV-REQ-252`). 버리면 그 수면에 지난 회차를 아무도 모른다 — 12-03 12:22~12:38 · 12-04 16:09~17:13 따라잡기 동안
+ * 잔 수면에 지난 `panel-cell-check`(12:30 · 16:30)가 사라졌다.
+ */
+export const createWakeQueue = (dispatch: (event: WakeEvent) => Promise<unknown>) => {
+  let busy = false;
+  let pending: WakeEvent | null = null;
+  const drain = async (first: WakeEvent) => {
+    let event: WakeEvent | null = first;
+    try {
+      while (event) {
+        await dispatch(event).catch(() => undefined);
+        event = pending;
+        pending = null;
+      }
+    } finally {
+      busy = false;
+    }
+  };
+  return {
+    push(event: WakeEvent): Promise<void> | null {
+      if (busy) {
+        pending = mergeWake(pending, event);
+        return null;
+      }
+      busy = true;
+      return drain(event);
+    },
+  };
+};
+
 /** 프로세스에 하나. 두 번 불러도 박동은 하나 */
 export const startWakeWatch = () => {
   if (timer) return;
   const detector = createWakeDetector();
-  let dispatching = false;
+  const queue = createWakeQueue(dispatchWake);
   timer = setInterval(() => {
     const event = detector.tick();
-    if (!event || dispatching) return;
-    dispatching = true;
-    void dispatchWake(event).finally(() => {
-      dispatching = false;
-    });
+    if (event) void queue.push(event);
   }, WAKE_HEARTBEAT_MS);
   // 박동이 프로세스를 붙잡지 않는다
   timer.unref();
