@@ -1,4 +1,5 @@
 export * from "./formatClockTime";
+export * from "./formatMonthDay";
 export * from "./formatKrwCompact";
 export * from "./formatPrice";
 export * from "./formatRelativeTime";

@@ -6,22 +6,15 @@ import type { EventScope, SymbolEventsResult } from "@repo/core/coach";
 
 import { EVENT_MESSAGES as M, eventsCardHead, type EventsCardMarket } from "../model";
 import { StatusLine } from "@repo/ui/statusLine";
-import { EarningsDetail, formatDay, formatShortDay } from "./EarningsDetail";
+import { formatMonthDay, formatMonthDayTime, formatYmdShort } from "@repo/web-shared/lib";
+
+import { EarningsDetail } from "./EarningsDetail";
 import * as s from "./EventsCard.css";
 import { ReactionDetail } from "./ReactionDetail";
 
 const KST = "Asia/Seoul";
 /** 이 종목 일정(2단계 실적 공시) → 시장 일정(`FE-REQ-046` FR-2) */
 const SCOPE_ORDER: readonly EventScope[] = ["symbol", "market"];
-const whenFormat = new Intl.DateTimeFormat("ko-KR", {
-  timeZone: KST,
-  month: "numeric",
-  day: "numeric",
-  weekday: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  hour12: false,
-});
 const dayKey = (d: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: KST }).format(d);
 /** 달력 날짜 차이(서울 기준) — 시각이 아니라 날짜로 센다 */
@@ -108,10 +101,10 @@ export const EventsCard = ({
                     <span className={s.when}>
                       {earnings.confirmed
                         ? earnings.confirmed.timeKnown
-                          ? whenFormat.format(new Date(earnings.confirmed.at))
-                          : formatDay(dayKey(new Date(earnings.confirmed.at)))
+                          ? formatMonthDayTime(earnings.confirmed.at)
+                          : formatMonthDay(earnings.confirmed.at)
                         : earnings.expected
-                          ? M.earnings.expected(formatShortDay(earnings.expected.from), formatShortDay(earnings.expected.to))
+                          ? M.earnings.expected(formatYmdShort(earnings.expected.from), formatYmdShort(earnings.expected.to))
                           : (M.earnings.blocked[earnings.blockedReason ?? ""] ?? M.blockedFallback)}
                     </span>
                     <span className={open === 0 ? `${s.chevron} ${s.chevronOpen}` : s.chevron} aria-hidden="true">
@@ -151,7 +144,7 @@ export const EventsCard = ({
                         {mixedRegions ? M.kindShort[event.kind] : M.kind[event.kind]}
                       </span>
                       <span className={s.when}>
-                        {whenFormat.format(new Date(event.eventAt))}
+                        {formatMonthDayTime(event.eventAt)}
                       </span>
                       <span
                         className={
