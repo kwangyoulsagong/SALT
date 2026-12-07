@@ -5,7 +5,7 @@ priority: high
 labels: [기능 정의, 운영]
 created: 2026-12-02
 revised: 2026-12-07
-status: in-progress
+status: done
 research: requirements/reports/research/reports/SALT 수집 모니터링 대시보드 설계.md (근거 노트 research_notes/SALT 수집 모니터링 대시보드 설계/)
 ---
 
@@ -73,6 +73,8 @@ research: requirements/reports/research/reports/SALT 수집 모니터링 대시�
 
 ## Changelog
 
+- **2026-12-07**: done — 장중 실화면(13:51~) 국내 줄 쉼 → 정상 · K7 · K13 실값 확인. 남은 확인(`up` 전체 · 7일 그림 · 수면 묶음 알림)은 체크리스트 미검증 표
+- 구현: `requirements/specs/done/OPS-006-*` · `salt-forecast/requirements/specs/in-progress/FC-REQ-030-target-weight-late-bar-ledger.md` · `salt-forecast/requirements/specs/in-progress/FC-REQ-060-source-status.md`
 - **2026-12-07**: 업비트 원천 문턱을 봉 길이별 키로(OPS-006-02)
 - 구현: `ops/collect-monitor/collectors.json` · `ops/collect-monitor/test/judge.test.mjs`
 - **2026-12-07**: 운영 대시보드 — 추이 경로 `/api/trend` · 디자인 토큰 원본 읽기(OPS-006-14) · 화면(OPS-006-04 · 08~16)

@@ -248,3 +248,18 @@ test("예측 원천 문턱 — 업비트 봉 길이별 키", async () => {
   assert.equal(judgeSources(cfg, [r("upbit_5m", 31)], now).state, "warn");
   assert.equal(judgeSources(cfg, [r("upbit_5m", 10)], now).state, "ok");
 });
+
+// DART 실적은 종목마다 20시간에 한 번 다시 맞춘다(`DART_EARNINGS_REFRESH_MS`) — 묶음 사이 몇 시간 새 행이 없는 게 정상.
+// 60분 문턱이라 12-07 07:30 묶음 뒤 매일 낮 '중단'으로 떴다 — 실제 목록 설정으로 경계를 잰다
+test("N5 DART 실적 문턱 — 다시 맞추는 주기(20시간)", async () => {
+  const { readFileSync } = await import("node:fs");
+  const list = JSON.parse(readFileSync(new URL("../collectors.json", import.meta.url), "utf8"));
+  const cfg = list.collectors.find((c) => c.id === "N5");
+  const now = Date.parse("2026-12-07T04:51:00Z");
+  const at = (min) => now - min * 60_000;
+  assert.equal(judgeFresh(cfg, at(6 * 60 + 21), now).state, "ok"); // 실측 12-07 07:30 → 13:51
+  assert.equal(judgeFresh(cfg, at(20 * 60 + 5), now).state, "ok"); // 주기 + 한 회차
+  assert.equal(judgeFresh(cfg, at(21 * 60 + 1), now).state, "warn"); // 주기를 한 시간 넘김
+  assert.equal(judgeFresh(cfg, at(42 * 60 + 1), now).state, "crit"); // 두 주기 — 다시 맞추기가 멈춤
+  assert.equal(judgeFresh(cfg, at(6 * 60), now).next, at(6 * 60) + 20 * 3_600_000); // 다음 기대 = 다시 맞추는 때(회차 5분이 아니다)
+});
