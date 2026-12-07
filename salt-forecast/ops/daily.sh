@@ -36,8 +36,9 @@ rc=0
 # 예측 실험 H1 흔들림 · 범위(vol_range, vol-range@1)는 그 뒤 — 1차 판정 · 전진 예측 기록 · 채점. 코인 1시간봉 · 국내 일봉. 약 15초
 # 개인 재무 구간 채점(personal_scoring, FC-REQ-024)은 끝 — 저축 · 가계부 export 뷰만 읽고 시세와 무관. 1초 안
 # 밸류에이션 밴드 적립(accumulation_band, FC-REQ-029)은 그 뒤 — ingest_market 의 ECOS · Coin Metrics 를 읽는다. 1초 안
+# 거래 유의 · 주의 라이브 통계(market_warning, market-warning@1 · FC-REQ-062)는 끝 — ingest_market 의 오늘 스냅샷 · 업비트 일봉을 읽고 리포트만 쓴다. 약 1초
 # 온톨로지 네 층(ontology_build)은 그 뒤 — 서버 원인 스냅샷 → 사건 · 근거 · 원인 후보, 일봉 → 결과. 원인 설명 채점(cause_explain, cause-explain@1)이 바로 뒤. 둘 합 약 1초
-steps=(ingest_prices ingest_market backfill_whale daily ingest_kr_stock kr_daily kr_volatility base_rate trade_check_score judgment_tier news_reaction event_window move_news vol_range ontology_build cause_explain events signals volatility market_regime move_beta target_weight_live personal_scoring accumulation_band)
+steps=(ingest_prices ingest_market backfill_whale daily ingest_kr_stock kr_daily kr_volatility base_rate trade_check_score judgment_tier news_reaction event_window move_news vol_range ontology_build cause_explain events signals volatility market_regime move_beta target_weight_live personal_scoring accumulation_band market_warning)
 # 규칙 IC 백테스트는 주 1회 — 매일 돌 이유가 없고 48초 걸린다(FC-REQ-008). 요일이 아니라 "마지막 성공 6.5일 전"으로 고른다:
 # 월요일에만 돌게 했더니 2026-10-05 월요일에 배치가 한 번도 돌지 않아 그 주를 통째로 건너뛰었다(FC-REQ-018)
 "$UV" run --frozen python -m salt_forecast.jobs.due --job rule_ic --hours 156 >/dev/null && steps+=(rule_ic)

@@ -6,9 +6,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import datetime
 
-from sqlalchemy import Engine
+from sqlalchemy import Engine, func, select
 from sqlalchemy.dialects.postgresql import insert
 
+from salt_forecast.domain.market_warning import Snapshot
 from salt_forecast.store.tables import market_warning_snapshot
 
 
@@ -31,3 +32,16 @@ def insert_snapshot(engine: Engine, rows: Sequence[MarketWarning]) -> int:
     with engine.begin() as conn:
         stmt = insert(market_warning_snapshot).values(values).on_conflict_do_nothing()
         return len(conn.execute(stmt.returning(market_warning_snapshot.c.symbol)).all())
+
+
+def load_snapshots(engine: Engine, as_of: datetime) -> list[Snapshot]:
+    """as_of 까지 받은 스냅샷 전부 — 라이브 통계(FC-REQ-062)가 읽는다. 받은 시각 = 알게 된 시각, 한 쿼리(하루 300행)."""
+    t = market_warning_snapshot.c
+    stmt = (
+        select(t.symbol, func.extract("epoch", t.fetched_at), t.warning, t.cautions)
+        .where(t.fetched_at <= as_of)
+        .order_by(t.fetched_at, t.symbol)
+    )
+    with engine.connect() as conn:
+        rows = conn.execute(stmt).all()
+    return [Snapshot(str(r[0]), int(r[1]), bool(r[2]), tuple(sorted(str(c) for c in r[3]))) for r in rows]
