@@ -49,6 +49,7 @@ created: 2026-12-03
 
 ## Changelog
 
+- **2026-12-07**: 같은 브랜치에서 업비트 일봉 멈춤(`FC-REQ-064`)을 고치고 다시 잼 — 같은 네 칸 음 · 여덟 칸 보류
 - **2026-12-07**: 구현 · done. 매일 배치 끝에 `market_warning` 단계. 개발 트리 첫 측정(스냅샷 23회 · 켜짐 240건)은 주의 · 거래량 급등과 입금량 급등의 1 · 7일 네 칸만 사건 30 이상이고 넷 다 음, 나머지 여덟 칸은 보류. 스냅샷은 11-16 부터만 있다(`forecast` 의 `job_run` · 사전등록 기록도 모두 그날부터 — 09-30 ~ 11-15 회차는 DB 에 없다)
 - 구현: `salt-forecast/src/salt_forecast/domain/market_warning.py` · `salt-forecast/src/salt_forecast/store/market_warning.py`(`load_snapshots`) · `salt-forecast/src/salt_forecast/scoring/market_warning.py` · `salt-forecast/src/salt_forecast/jobs/market_warning.py` · `salt-forecast/ops/daily.sh`
   - 검증: `salt-forecast/requirements/reports/checklists/FC-REQ-062.md`

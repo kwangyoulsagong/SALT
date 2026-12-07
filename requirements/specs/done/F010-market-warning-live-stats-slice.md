@@ -17,7 +17,7 @@ created: 2026-12-07
 
 | 영역 | 내용 |
 |---|---|
-| 예측 | 거래 유의 · 주의 라이브 통계 (FC-REQ-062) |
+| 예측 | 거래 유의 · 주의 라이브 통계 (FC-REQ-062) · 업비트 봉 길이별 작업 이름 — 일봉 멈춤 결함 (FC-REQ-064) |
 | 서버 | 바꾸지 않음 — 서버가 읽는 `v_market_warning` 은 그대로다 |
 | BFF · 프론트 | 바꾸지 않음 — 결과는 리포트 파일에만 남고 화면으로 가지 않는다 |
 
@@ -25,4 +25,5 @@ created: 2026-12-07
 
 ## Changelog
 
+- **2026-12-07**: FC-REQ-064 를 같은 슬라이스에 — 062 실데이터 검증에서 찾은 결함(사용자 결정 같은 브랜치)
 - **2026-12-07**: 처음 작성 · done. 검증 `requirements/reports/checklists/F010-market-warning-live-stats.md`, 회고 `requirements/reports/retrospects/F010-market-warning-live-stats.md`
