@@ -109,6 +109,10 @@ export interface OrderbookPressure {
 export interface ExchangeQuotePort {
   currentPrice(symbol: string): Promise<Quote>;
   currentPrices(symbols: string[]): Promise<Quote[]>;
+  /**
+   * 일봉 · 주봉 · 분봉 셋은 **화면이 기다리는 차트용**이다 — 거래소 한도 줄에서 수집보다 먼저 나간다(`SRV-REQ-256`).
+   * 워커 · 수집 · 백필은 `candlesByTimeframe` 을 쓴다(호출처를 시험이 본다).
+   */
   dailyCandles(symbol: string, count: number): Promise<DailyCandleView[]>;
   /** 주봉. 모양은 일봉과 같다 — `date` 는 그 주 첫날(KST) */
   weeklyCandles(symbol: string, count: number): Promise<DailyCandleView[]>;

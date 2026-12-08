@@ -34,6 +34,7 @@ created: 2026-12-08
 | **합 ≤ 한도로 고정 나누기** — 서버 5 + 예측 5 | 아래 Acceptance | 채택(사용자 2026-12-08) |
 
 - 화면 · BFF 계약 무변경. 서버 5분 정기 수집은 약 76초 → 약 2분(5분 주기 안)
+- 화면이 기다리는 차트 조회는 한도 줄에서 수집보다 먼저 나간다 — 나누기만 하면 수집 중 차트가 수집 요청 뒤에 서서 최대 약 1초(main 약 0.6초)를 기다렸다(실측, 사용자 2026-12-08 "베스트로")
 - 짝: `salt-forecast/src/salt_forecast/config.py` 기본값 · 예측 규칙 `security-sources.md`(IP 단위 한도는 합) · `performance.md`
 
 ---
@@ -43,21 +44,22 @@ created: 2026-12-08
 - FR-1: 서버 업비트 페이서는 그룹마다 초당 5건
 - FR-2: 예측 업비트 페이서 기본값은 초당 5건
 - FR-3: 두 값의 합이 한도(10) 이하인지 시험이 본다 — 한쪽만 올리면 실패
+- FR-4: 차트용 조회(일봉 · 주봉 · 분봉)는 업비트 페이서에서 우선순위 0, 나머지는 1. 차트용 메서드를 부르는 곳은 화면 유스케이스(`GetChartData` · 시장 요약 스파크라인)뿐임을 시험이 본다
 
 ## Acceptance Criteria
 
 - 두 프로세스가 동시에 같은 그룹을 부를 때 초당 5건씩의 429 가 8건씩보다 크게 적다 — 실측 두 프로세스 200건씩(합 400) 세 회씩 — 8건씩 135 · 133 · 138 · 5건씩 16 · 34 · 13(약 84% 줄음 · 남은 것은 떠 있는 서버 5분봉 따라잡기 회차와 겹친 세 번째 몫)
+- 수집 모양 부하 중 화면 차트 응답이 main(초당 8건 · 우선순위 없음)보다 길지 않다
 - 머지 · 재기동 뒤 장중 하루 서버 로그 `Upbit 재시도 … 429` 가 12-04 · 12-07 대비 크게 준다
 
 ## Out of Scope
 
-- 서버 안에서 화면 차트 요청을 수집보다 앞세우기(업비트 페이서 우선순위) — 지금 우선순위 0 · FIFO 그대로
 - 개발 중 세 번째 프로세스(스크립트)가 같은 IP 로 부르는 몫 — 한도 계산 밖
 
 ---
 
 ## Changelog
 
-- **2026-12-08**: 새로 씀 · 구현 · done
-- 구현: `salt-server/src/market/infrastructure/UpbitClient.ts` · `salt-server/src/market/infrastructure/__tests__/upbitSharedLimit.test.ts` · `salt-forecast/src/salt_forecast/config.py`
+- **2026-12-08**: 새로 씀 · 구현 · done · 같은 날 FR-4(화면 차트 먼저) — 화면 실측에서 수집 중 차트 약 1초
+- 구현: `salt-server/src/market/infrastructure/UpbitClient.ts` · `salt-server/src/market/infrastructure/__tests__/upbitSharedLimit.test.ts` · `upbitViewerPriority.test.ts` · `salt-server/src/market/domain/ports.ts` · `salt-forecast/src/salt_forecast/config.py`
   - 검증: `salt-server/requirements/reports/checklists/SRV-REQ-256.md`

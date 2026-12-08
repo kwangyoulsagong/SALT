@@ -57,14 +57,28 @@ const pacers = {
 const pacerFor = (path: string) =>
   path.startsWith("/candles/") ? pacers.candle : pacers.default;
 
-const get = <T = any>(path: string, params?: Record<string, unknown>): Promise<T> =>
+/**
+ * 줄 순서(작을수록 먼저) — **화면이 기다리는 조회가 수집보다 먼저 나간다**(`SRV-REQ-256`).
+ * 초당 5건으로 나눈 뒤 수집이 도는 동안(5분 중 약 2분) 차트가 수집 요청 뒤에 서서 최대 약 1초를 기다렸다(실측).
+ * 화면 요청은 드물어 수집을 굶기지 않는다 — 굶김 상한은 페이서의 `agingMs`(`pacer.ts`).
+ * 화면 몫은 차트용 세 메서드(`dailyCandles` · `weeklyCandles` · `minuteCandles`)뿐 — 수집 · 백필은 `candlesByTimeframe`.
+ * 그 경계는 `__tests__/upbitViewerPriority.test.ts` 가 호출처로 본다.
+ */
+export const UPBIT_PRIORITY = { viewer: 0, background: 1 } as const;
+type UpbitPriority = (typeof UPBIT_PRIORITY)[keyof typeof UPBIT_PRIORITY];
+
+const get = <T = any>(
+  path: string,
+  params?: Record<string, unknown>,
+  priority: UpbitPriority = UPBIT_PRIORITY.background
+): Promise<T> =>
   withRetry(
     // 재시도도 거래소에는 한 건이다 — 그래서 페이서가 재시도 **안쪽**에 있다
     () =>
       pacerFor(path).run(async () => {
         const response = await http.get(path, { params });
         return response.data as T;
-      }),
+      }, priority),
     {
       isRetryable: isRetryableHttpError,
       onRetry: (error, attempt, waitMs) =>
@@ -128,7 +142,7 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
     symbol: string,
     count: number
   ): Promise<DailyCandleView[]> {
-    const candles = await this.rawDailyCandles(symbol, count);
+    const candles = await this.rawDailyCandles(symbol, count, undefined, UPBIT_PRIORITY.viewer);
     return candles.map((candle: any) => ({
       date: candle.candle_date_time_kst,
       open: candle.opening_price,
@@ -143,7 +157,7 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
     symbol: string,
     count: number
   ): Promise<DailyCandleView[]> {
-    const candles = await this.rawWeeklyCandles(symbol, count);
+    const candles = await this.rawWeeklyCandles(symbol, count, UPBIT_PRIORITY.viewer);
     return candles.map((candle: any) => ({
       date: candle.candle_date_time_kst,
       open: candle.opening_price,
@@ -159,7 +173,7 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
     unit: number,
     count: number
   ): Promise<MinuteCandleView[]> {
-    const candles = await this.rawMinuteCandles(symbol, unit, count);
+    const candles = await this.rawMinuteCandles(symbol, unit, count, undefined, UPBIT_PRIORITY.viewer);
     return candles.map((candle: any) => ({
       timestamp: candle.candle_date_time_kst,
       open: candle.opening_price,
@@ -326,13 +340,18 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
   }
 
   /** `before` 는 거래소의 `to`(그 시각 **미만**, UTC ISO)다. */
-  private async rawDailyCandles(symbol: string, count: number, before?: Date) {
+  private async rawDailyCandles(
+    symbol: string,
+    count: number,
+    before?: Date,
+    priority: UpbitPriority = UPBIT_PRIORITY.background
+  ) {
     try {
-      return await get("/candles/days", {
-        market: marketOf(symbol),
-        count,
-        ...(before ? { to: before.toISOString() } : {}),
-      });
+      return await get(
+        "/candles/days",
+        { market: marketOf(symbol), count, ...(before ? { to: before.toISOString() } : {}) },
+        priority
+      );
     } catch (error: any) {
       // 거래소가 모르는 종목(`404 Code not found`) — 캔들은 언제나 한 종목이라 그대로 404 로 옮긴다(현재가와 같다)
       if (error.response?.status === 404) throw new UnknownMarketSymbolError(symbol);
@@ -341,9 +360,9 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
     }
   }
 
-  private async rawWeeklyCandles(symbol: string, count: number) {
+  private async rawWeeklyCandles(symbol: string, count: number, priority: UpbitPriority) {
     try {
-      return await get("/candles/weeks", { market: marketOf(symbol), count });
+      return await get("/candles/weeks", { market: marketOf(symbol), count }, priority);
     } catch (error: any) {
       if (error.response?.status === 404) throw new UnknownMarketSymbolError(symbol);
       logger.error("Upbit week candles API error:", error.message);
@@ -355,14 +374,15 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
     symbol: string,
     unit: number,
     count: number,
-    before?: Date
+    before?: Date,
+    priority: UpbitPriority = UPBIT_PRIORITY.background
   ) {
     try {
-      return await get(`/candles/minutes/${unit}`, {
-        market: marketOf(symbol),
-        count,
-        ...(before ? { to: before.toISOString() } : {}),
-      });
+      return await get(
+        `/candles/minutes/${unit}`,
+        { market: marketOf(symbol), count, ...(before ? { to: before.toISOString() } : {}) },
+        priority
+      );
     } catch (error: any) {
       if (error.response?.status === 404) throw new UnknownMarketSymbolError(symbol);
       logger.error("Upbit minute candles API error:", error.message);
