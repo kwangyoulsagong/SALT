@@ -21,3 +21,7 @@
 ## 머지 뒤
 
 - `ops/salt.sh restart news`(SRV-REQ-255) · `restart collect-monitor`(B9) — 예측은 실행 트리 `~/.salt-run` 이 매시 main 을 따라간다
+
+## 범위 밖 후속
+
+- 업비트 429 줄 → `SRV-REQ-256`(브랜치 `fix/srv-upbit-daily-429`) — 원인 IP 한도 합(서버 8 + 예측 8) · 12-04 실패 79 는 DNS. 체크리스트 `salt-server/requirements/reports/checklists/SRV-REQ-256.md`

@@ -676,6 +676,7 @@ export const createMarketApplication = (deps: MarketDependencies) => {
     getMarketSummary: new GetMarketSummary(
       deps.assets,
       deps.exchange,
+      deps.prices,
       deps.news,
       deps.summaryPolicy
     ),
