@@ -79,8 +79,10 @@ export const isPublicPath = (pathname: string): boolean => matchesAny(PUBLIC_PAT
 /**
  * 로그인 없이 **게스트 토큰으로** 보는 투자 화면(`FE-REQ-070` FR-3 · `ADR-011`) — 앱 내비는 그대로 있다(공개 화면처럼 탭을 숨기지 않는다).
  * 시장 데이터는 보이고, 사람 · AI 칸은 화면이 유리막으로 덮는다. `/portfolio` · `/coach` 는 본문 전체가 유리막.
+ * **휴대폰 짝(`/m/investments` · `/m/coach`)도** — 빠져 있어 휴대폰 국내 상세가 게스트로 401 에 멈춰 이름 · 가격이 비었다(2026-12-08 `FE-REQ-432`).
+ * 휴대폰 화면을 더하면 그 짝도 여기 — 시험이 `MOBILE_ROUTES` 투자 화면이 다 들어 있는지 본다
  */
-export const GUEST_READABLE_PATHS = ["/investments", "/search", "/portfolio", "/coach"];
+export const GUEST_READABLE_PATHS = ["/investments", "/search", "/portfolio", "/coach", "/m/investments", "/m/coach"];
 
 /**
  * 세션이 죽었을 때 로그인 화면으로 **보내지 않는** 경로 — 공개 화면 ∪ 게스트 화면. 세션 갱신 · 게스트 발급이 같은 판정을 읽는다.

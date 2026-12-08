@@ -5,7 +5,7 @@ import dynamic from "next/dynamic";
 
 import { ROUTES } from "@repo/web-shared/config";
 import { DesktopViewFoot, MobileDetailTop } from "@repo/web-shared/layout/mobile";
-import { BlockBoundary } from "@repo/web-shared/ui";
+import { BlockBoundary, SignInRequired } from "@repo/web-shared/ui";
 
 import { INVESTMENT_DETAIL_MOBILE as M } from "../model/messages";
 import { DetailMobileHead } from "./DetailMobileHead";
@@ -30,7 +30,10 @@ export const DetailMobileBody = ({ symbol, asset }: { symbol: string; asset: "cr
     {/* 패널 지연 청크가 실패해도 머리(이름 · 가격)는 남는다 — 패널 칸만 한 줄(실측: 청크 abort 에 머리까지 사라졌다) */}
     <div className={s.panel}>
       <BlockBoundary name={M.panelName} minHeight={480}>
-        <ScenarioPanel symbol={symbol} asset={asset} />
+        {/* 로그인 안 했으면 유리막 — 데스크톱 상세(`SymbolAnalysis` · `KrScenario`)와 같다. 패널은 로그아웃이면 null 이라 빼면 흰 칸만 남았다(2026-12-08) */}
+        <SignInRequired what={M.guestWhat} minHeight={480}>
+          <ScenarioPanel symbol={symbol} asset={asset} />
+        </SignInRequired>
       </BlockBoundary>
     </div>
     <DesktopViewFoot to={ROUTES.investmentDetail(symbol)} note={M.more} />
