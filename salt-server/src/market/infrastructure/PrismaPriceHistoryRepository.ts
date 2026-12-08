@@ -350,6 +350,21 @@ export class PrismaPriceHistoryRepository implements PriceHistoryRepository {
     }));
   }
 
+  async timeframeClosesSince(
+    symbols: string[],
+    assetType: MarketAssetType,
+    timeframe: PriceTimeframe,
+    since: Date
+  ): Promise<ClosePoint[]> {
+    if (symbols.length === 0) return [];
+    const rows = await prisma.priceHistory.findMany({
+      where: { symbol: { in: symbols }, assetType, timeframe, timestamp: { gte: since } },
+      orderBy: { timestamp: "asc" },
+      select: { symbol: true, close: true, timestamp: true },
+    });
+    return rows.map((row) => ({ symbol: row.symbol, close: Number(row.close), timestamp: row.timestamp }));
+  }
+
   async closesSince(symbols: string[], since: Date): Promise<ClosePoint[]> {
     if (symbols.length === 0) return [];
 

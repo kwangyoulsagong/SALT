@@ -552,6 +552,16 @@ export interface PriceHistoryRepository {
   /** 심볼별 마지막 종가. */
   latestCloses(symbols: string[]): Promise<ClosePoint[]>;
   /**
+   * 한 자산군 · 한 주기 종가를 `since` 부터 시간순으로 — 주기를 반드시 받는다(`closesSince` 는 분봉 · 일봉을 섞는다).
+   * `(symbol, timeframe, timestamp)` 유니크 인덱스를 탄다. 시장 요약 스파크라인을 저장 봉으로 그릴 때(`SRV-REQ-256` FR-5)
+   */
+  timeframeClosesSince(
+    symbols: string[],
+    assetType: MarketAssetType,
+    timeframe: PriceTimeframe,
+    since: Date
+  ): Promise<ClosePoint[]>;
+  /**
    * `since` 이후 한 심볼 · 한 주기 종가의 백분위. **DB 가 계산한다** — 1년 일봉이면
    * 365행, 24시간 5분봉이면 288행을 옮겨 오지 않는다. 행이 없으면 `values` 가 `null`.
    */

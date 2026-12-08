@@ -5,6 +5,7 @@ import {
   SUMMARY_HEADLINE_COUNT,
   SUMMARY_SPARKLINE,
   SUMMARY_SPARKLINE_WINDOW_MINUTES,
+  storedSparkline,
   summaryTagsOf,
   type ExchangeQuotePort,
   type MarketAssetRepository,
@@ -12,6 +13,7 @@ import {
   type MarketBreadth,
   type MarketSummaryPolicy,
   type MarketSummaryTag,
+  type PriceHistoryRepository,
   type SummaryHeadline,
   type SymbolNewsPort,
 } from "../domain";
@@ -56,7 +58,9 @@ export interface MarketSummaryView {
 /**
  * 시장 요약 띠 (`SRV-REQ-036`).
  *
- * **종목은 설정이 정하고, 값은 저장 시세다.** 거래소를 부르는 것은 스파크라인뿐이고 그것도 1분 캐시다.
+ * **종목은 설정이 정하고, 값은 저장 시세다.** 스파크라인은 **저장된 5분봉 + 끝점 현재가**로 그리고, 창에 빈칸이 있을 때만
+ * 거래소에서 받는다(1분 캐시) — 거래소 한도를 예측과 나눈 뒤(초당 5건) 찬 요청이 9건 × 200ms 를 기다렸다(`SRV-REQ-256` FR-5).
+ * 맥이 잔 뒤 · 수집이 밀린 뒤에는 저장 봉에 빈칸이 있어 거래소로 간다 — 틀린 선을 그리지 않는다(`storedSparkline`).
  * 등락 금액 · 태그 판정은 도메인(`MarketSummary.ts`)이 한다 — 이 클래스는 조합만 한다.
  */
 export class GetMarketSummary {
@@ -68,6 +72,7 @@ export class GetMarketSummary {
   constructor(
     private readonly assets: MarketAssetRepository,
     private readonly exchange: ExchangeQuotePort,
+    private readonly prices: Pick<PriceHistoryRepository, "timeframeClosesSince">,
     private readonly news: SymbolNewsPort,
     private readonly policy: MarketSummaryPolicy,
     private readonly now: () => number = () => Date.now()
@@ -82,7 +87,7 @@ export class GetMarketSummary {
       .filter((view): view is MarketAssetView => view !== undefined);
 
     const [sparklines, breadth, headlines] = await Promise.all([
-      Promise.all(ordered.map((view) => this.sparkline(view.symbol))),
+      this.sparklines(ordered),
       this.breadth(),
       this.headlines(this.policy.symbols[0]),
     ]);
@@ -147,6 +152,34 @@ export class GetMarketSummary {
       logger.warn("시장 요약 분위기 집계 실패:", error?.message);
       return null;
     }
+  }
+
+  /** 저장 봉이 빠짐없는 종목은 DB 로, 나머지만 거래소로. 저장 봉 조회가 실패하면 전부 거래소(예전 길) */
+  private async sparklines(views: MarketAssetView[]): Promise<Array<number[] | null>> {
+    const nowMs = this.now();
+    const stepMs = SUMMARY_SPARKLINE.unit * 60 * 1000;
+    const since = new Date(Math.floor(nowMs / stepMs) * stepMs - (SUMMARY_SPARKLINE.count - 1) * stepMs);
+    const symbols = views.map((view) => view.symbol.toUpperCase());
+    let bars = new Map<string, Array<{ timestamp: Date; close: number }>>();
+    try {
+      const rows = await this.prices.timeframeClosesSince(symbols, "crypto", "5m", since);
+      bars = rows.reduce((acc, row) => {
+        const list = acc.get(row.symbol) ?? [];
+        list.push(row);
+        return acc.set(row.symbol, list);
+      }, new Map<string, Array<{ timestamp: Date; close: number }>>());
+    } catch (error: any) {
+      logger.warn("시장 요약 저장 봉 조회 실패 — 거래소로:", error?.message);
+    }
+    return Promise.all(
+      views.map((view, index) => {
+        const stored = storedSparkline(bars.get(symbols[index]!) ?? [], nowMs, {
+          price: view.currentPrice,
+          updatedAt: view.priceUpdatedAt,
+        });
+        return stored ?? this.sparkline(view.symbol);
+      })
+    );
   }
 
   /** 트랜잭션 밖에서 부른다(거래소 I/O). 실패는 `null` 로 — 요약 전체를 실패시키지 않는다. */

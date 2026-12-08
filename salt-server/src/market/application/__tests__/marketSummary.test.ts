@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type {
+  ClosePoint,
   ExchangeQuotePort,
   MarketAssetRepository,
   MarketAssetView,
@@ -27,7 +28,8 @@ const view = (symbol: string, change24h = 1): MarketAssetView => ({
 const setup = (
   rows: MarketAssetView[],
   candles: (symbol: string) => Promise<Array<{ close: number }>>,
-  breadthFails = false
+  breadthFails = false,
+  stored: (since: Date) => Promise<ClosePoint[]> = async () => []
 ) => {
   const calls: string[] = [];
   const assets = {
@@ -51,14 +53,22 @@ const setup = (
     ],
   } as unknown as SymbolNewsPort;
   let now = 0;
+  const storedAsks: Array<{ symbols: string[]; since: Date }> = [];
+  const prices = {
+    timeframeClosesSince: async (symbols: string[], _asset: string, _tf: string, since: Date) => {
+      storedAsks.push({ symbols, since });
+      return stored(since);
+    },
+  };
   const useCase = new GetMarketSummary(
     assets,
     exchange,
+    prices,
     news,
     { symbols: ["BTC", "ETH", "XRP"], wideMoveRate: 5 },
     () => now
   );
-  return { useCase, calls, tick: (ms: number) => (now += ms) };
+  return { useCase, calls, storedAsks, tick: (ms: number) => (now += ms), at: (ms: number) => (now = ms) };
 };
 
 describe("GetMarketSummary (SRV-REQ-036)", () => {
@@ -124,5 +134,60 @@ describe("GetMarketSummary (SRV-REQ-036)", () => {
   it("뉴스는 대표 종목 것 · 매체 꼬리를 떼고 같은 제목은 하나", async () => {
     const result = await setup([view("BTC")], async () => []).useCase.execute();
     assert.deepEqual(result.headlines.map((h) => h.title), ["클래리티법 막혔다", "ETF 자금 복귀"]);
+  });
+
+  describe("저장 봉 먼저 · 빈칸이면 거래소 (SRV-REQ-256 FR-5)", () => {
+    const STEP = 5 * 60 * 1000;
+    const NOW = Date.UTC(2026, 11, 8, 10, 7, 30);
+    const current = Math.floor(NOW / STEP) * STEP;
+    const fresh = (symbol: string): MarketAssetView => ({ ...view(symbol), currentPrice: 1234, priceUpdatedAt: new Date(NOW - 20_000) });
+    const window = (symbol: string, skip?: number): ClosePoint[] =>
+      Array.from({ length: 30 }, (_, i) => i)
+        .filter((i) => i !== skip)
+        .map((i) => ({ symbol, close: 100 + i, timestamp: new Date(current - (29 - i) * STEP) }));
+
+    it("창이 빠짐없는 종목은 거래소를 부르지 않는다 — 끝점은 현재가", async () => {
+      const { useCase, calls, storedAsks, at } = setup([fresh("BTC"), fresh("ETH")], async () => [{ close: 1 }], false,
+        async () => [...window("BTC"), ...window("ETH")]);
+      at(NOW);
+      const result = await useCase.execute();
+      assert.deepEqual(calls, []);
+      assert.equal(result.featured?.sparkline?.length, 30);
+      assert.equal(result.featured?.sparkline?.[28], 128);
+      assert.equal(result.featured?.sparkline?.[29], 1234);
+      // 한 번에 묻는다 — 창의 첫 봉 시작부터
+      assert.equal(storedAsks.length, 1);
+      assert.deepEqual(storedAsks[0]!.symbols, ["BTC", "ETH"]);
+      assert.equal(storedAsks[0]!.since.getTime(), current - 29 * STEP);
+      assert.equal(result.degraded, false);
+    });
+
+    it("빈칸이 있는 종목만 거래소로(맥이 잔 뒤 · 수집 전)", async () => {
+      const { useCase, calls, at } = setup([fresh("BTC"), fresh("ETH")], async () => [{ close: 2 }, { close: 1 }], false,
+        async () => [...window("BTC"), ...window("ETH", 12)]);
+      at(NOW);
+      const result = await useCase.execute();
+      assert.deepEqual(calls, ["ETH"]);
+      assert.equal(result.featured?.sparkline?.[29], 1234);
+      assert.deepEqual(result.items[0]?.sparkline, [1, 2]);
+    });
+
+    it("현재가가 묵었으면 저장 봉이 있어도 거래소로", async () => {
+      const stale = { ...fresh("BTC"), priceUpdatedAt: new Date(NOW - 10 * 60_000) };
+      const { useCase, calls, at } = setup([stale], async () => [{ close: 1 }], false, async () => window("BTC"));
+      at(NOW);
+      await useCase.execute();
+      assert.deepEqual(calls, ["BTC"]);
+    });
+
+    it("저장 봉 조회가 실패하면 전부 거래소(예전 길) · degraded 아님", async () => {
+      const { useCase, calls, at } = setup([fresh("BTC"), fresh("ETH")], async () => [{ close: 1 }], false, async () => {
+        throw new Error("db");
+      });
+      at(NOW);
+      const result = await useCase.execute();
+      assert.deepEqual(calls, ["BTC", "ETH"]);
+      assert.equal(result.degraded, false);
+    });
   });
 });
