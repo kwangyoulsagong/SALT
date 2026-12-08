@@ -6,6 +6,7 @@ import { SignInGlass } from "@repo/ui/signInGlass";
 
 import { useHasSession } from "../../api";
 import { GUEST_GLASS_MESSAGES } from "../../i18n";
+import { signInRequiredStyles as s } from "./signInRequired.css";
 import { useSignInHref } from "./useSignInHref";
 
 export interface SignInRequiredProps {
@@ -34,6 +35,7 @@ export const SignInRequired = ({ what, children, placeholder, minHeight }: SignI
       description={GUEST_GLASS_MESSAGES.description}
       href={href}
       minHeight={minHeight}
+      actionClassName={s.action}
     >
       {placeholder}
     </SignInGlass>

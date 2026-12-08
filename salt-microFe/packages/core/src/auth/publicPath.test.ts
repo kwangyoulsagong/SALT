@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 
+import { MOBILE_ROUTES } from "../mobile";
 import { isGuestReadablePath, isPublicPath, safeNextPath, signInHref } from "./keys";
 
 /**
@@ -37,6 +38,12 @@ describe("isGuestReadablePath", () => {
     ["/search", true, false],
     ["/portfolio", true, false],
     ["/coach/report", true, false],
+    ["/m/investments", true, false],
+    ["/m/investments/005930", true, false],
+    ["/m/coach/report", true, false],
+    ["/m/home", false, false],
+    ["/m/goals", false, false],
+    ["/m/investmentsx", false, false],
     ["/tips/cards", true, true],
     ["/", true, true],
     ["/home", false, false],
@@ -47,6 +54,12 @@ describe("isGuestReadablePath", () => {
     expect(isGuestReadablePath(pathname)).toBe(guest);
     expect(isPublicPath(pathname)).toBe(bare);
   });
+
+  // 휴대폰 투자 화면도 게스트로 본다 — 빠지면 첫 호출이 게스트 토큰 없이 401 로 끝나 국내 상세 머리가 빈다(`FE-REQ-432`)
+  it.each([MOBILE_ROUTES.investments, MOBILE_ROUTES.investment("005930"), MOBILE_ROUTES.coachReport])(
+    "휴대폰 투자 화면 %s 는 게스트로 본다",
+    (pathname) => expect(isGuestReadablePath(pathname)).toBe(true)
+  );
 });
 
 /** 돌아올 주소 — 우리 경로만(열린 리디렉트 0). 경계 표 */

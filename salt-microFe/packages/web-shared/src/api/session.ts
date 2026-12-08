@@ -27,6 +27,27 @@ import {
 import { clearOfflineSnapshots } from "../lib/offlineSnapshot";
 import { dropBrowserPushSubscription } from "../lib/pushDevice";
 
+/**
+ * 같은 탭에서 세션이 바뀌었다는 알림 — 쿠키는 바뀌어도 이벤트가 없다. 이것이 없을 때 세션이 죽은 뒤 먼저 그려진 칸은 "로그인함",
+ * 나중에 그려진 칸은 "로그아웃"을 읽어 둘 다 아무것도 안 그렸다(휴대폰 상세 패널 자리, 2026-12-08 `FE-REQ-432`).
+ * 데스크톱은 다른 칸이 자주 다시 그려져 우연히 맞았다
+ */
+const SESSION_CHANGE_EVENT = "salt:session-change";
+
+const notifySessionChange = (): void => {
+  window.dispatchEvent(new Event(SESSION_CHANGE_EVENT));
+};
+
+/** 세션 표지가 바뀔 수 있는 때 — 같은 탭의 쓰기 · 비우기와 탭으로 돌아올 때(다른 탭의 로그인 · 로그아웃). `useHasSession` 이 구독한다 */
+export const subscribeSession = (onChange: () => void): (() => void) => {
+  window.addEventListener(SESSION_CHANGE_EVENT, onChange);
+  window.addEventListener("focus", onChange);
+  return () => {
+    window.removeEventListener(SESSION_CHANGE_EVENT, onChange);
+    window.removeEventListener("focus", onChange);
+  };
+};
+
 /** 표지 쿠키가 있나 — 렌더 중에 부르지 않는다(서버는 모른다 — `useHasSession`) */
 export const hasSession = (): boolean => {
   if (typeof document === "undefined") return false;
@@ -68,6 +89,7 @@ export const writeSession = async (session: {
       body: JSON.stringify({ accessToken: session.accessToken ?? null, refreshToken: session.refreshToken }),
       credentials: "same-origin",
     });
+    if (response.ok) notifySessionChange();
     return response.ok;
   } catch {
     // 네트워크 실패 — 세션 없이 진행한다. 다음 인증 호출이 401 이고 그게 사용자에게 보이는 정직한 상태다
@@ -95,6 +117,8 @@ export const clearSession = async (): Promise<void> => {
     dropBrowserPushSubscription(),
     fetch(SESSION_ROUTE, { method: "DELETE", credentials: "same-origin" }).catch(() => undefined),
   ]);
+  // 표지 쿠키가 지워진 뒤 — 떠 있는 칸이 다시 읽는다(로그인 칸 → 유리막)
+  notifySessionChange();
 };
 
 /**

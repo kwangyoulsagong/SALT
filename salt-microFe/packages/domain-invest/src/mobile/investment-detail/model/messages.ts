@@ -5,6 +5,8 @@ export const INVESTMENT_DETAIL_MOBILE = {
   backTo: "투자",
   blockName: "종목 상세",
   panelName: "한 장 패널",
+  /** 로그인 유리막 단추 "로그인하고 {이것} 보기" — 데스크톱 상세 `guestWhat.scenario` 와 같은 말 */
+  guestWhat: "다음 시나리오",
   /** 차트 · 호가 · 투자자 · 일정은 데스크톱 상세 — 휴대폰은 한 장 패널 한 열 */
   more: "차트 · 호가 · 일정은 데스크톱 화면에서 볼 수 있어요",
   /**

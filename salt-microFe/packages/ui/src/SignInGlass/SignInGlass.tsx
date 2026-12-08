@@ -18,6 +18,8 @@ export interface SignInGlassProps {
   /** 칸 높이 하한 — 자리 표시가 없을 때 칸이 납작해지지 않게 */
   minHeight?: number;
   className?: string;
+  /** 단추에 더할 클래스 — 표면별 누름 칸(휴대폰 44)은 부르는 쪽이 표지로 맞춘다(이 패키지는 표면을 모른다) */
+  actionClassName?: string;
 }
 
 /**
@@ -27,7 +29,7 @@ export interface SignInGlassProps {
  * 흐린 아래 칸은 `aria-hidden` · 포인터 0 — 스크린리더는 단추만 만난다. **자리 표시에 누를 것(링크 · 단추)을 넣지 않는다** —
  * 키보드가 닿는다(`inert` 는 React 18.2 가 불리언을 경고해 쓰지 않는다).
  */
-export const SignInGlass = ({ actionLabel, description, href, children, minHeight, className }: SignInGlassProps) => (
+export const SignInGlass = ({ actionLabel, description, href, children, minHeight, className, actionClassName }: SignInGlassProps) => (
   <div className={`${s.root} ${className || ""}`} style={minHeight ? { minHeight } : undefined}>
     {children ? (
       <div className={s.under} aria-hidden="true">
@@ -37,7 +39,7 @@ export const SignInGlass = ({ actionLabel, description, href, children, minHeigh
     <div className={s.veil}>
       <StatusGraphic kind="blocked" size="sm" />
       {description ? <p className={s.description}>{description}</p> : null}
-      <a className={s.action} href={href}>
+      <a className={`${s.action} ${actionClassName || ""}`} href={href}>
         {actionLabel}
       </a>
     </div>

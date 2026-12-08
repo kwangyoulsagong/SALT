@@ -9,6 +9,9 @@ import { vars } from "../../styles/tokens.css";
 export const signInGlassStyles = {
   root: style({
     position: "relative",
+    // 막이 홀로일 때 `minHeight` 를 채운다 — 전엔 막이 내용 높이로 위에 붙고 나머지가 빈 칸으로 남았다(휴대폰 상세, 2026-12-08 `FE-REQ-432`)
+    display: "flex",
+    flexDirection: "column",
     overflow: "hidden",
     borderRadius: vars.radius.medium,
     isolation: "isolate",
@@ -32,7 +35,7 @@ export const signInGlassStyles = {
     textAlign: "center",
     selectors: {
       // 자리 표시가 없으면 막 자체가 칸이다 — 흐름에 들어가 높이를 갖는다
-      "&:only-child": { position: "static" },
+      "&:only-child": { position: "static", flex: 1 },
     },
   }),
   description: style({
