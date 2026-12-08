@@ -1,6 +1,6 @@
 #!/bin/zsh
 # 매시 2분 — 단타 방향 확률 전진 시험(사전등록 short-direction@4, FC-REQ-028 FR-1 · FR-4).
-# 업비트 1시간봉 증분(최근 6시간 · 원화 전 종목 약 40초) → (공개된 새 국내 일봉이면) 국내 일봉 옮기기 → 만료 예측 채점 → 시험 칸 전부 예측(p · p_ref).
+# 업비트 1시간봉 증분(최근 6시간 · 원화 전 종목 약 40초) → (공개된 새 국내 일봉이면) 국내 일봉 옮기기 → 만료 예측 채점 → 시험 칸 전부 예측(p · p_ref) → 재생 → (이번 주 비중이 없으면) 일봉 증분 · 목표 비중.
 # 정각 기준이어야 한다 — 예측은 기준 봉 마감 뒤 15분 안에만 쓴다(결과를 알기 전에 기록 · domain/short_direction.written_in_time).
 # daily.sh(StartInterval — 불러온 시각 기준)에 두면 매번 15분을 넘겨 코인 예측이 쌓이지 않는다(2026-11-11).
 set -u
@@ -18,6 +18,13 @@ fi
 "$UV" run --frozen python -m salt_forecast.jobs.short_direction live || { echo "[$(date -u +%FT%TZ)] short_direction live 실패"; exit 1; }
 # 동결 재생(@4) — 맥이 잠든 동안 놓친 기준 시각을 그 시각 전 적합 · 그 시각까지의 봉 · 같은 코드로 다시 쓴다. 놓친 게 없으면 몇 초
 "$UV" run --frozen python -m salt_forecast.jobs.short_direction replay || echo "[$(date -u +%FT%TZ)] short_direction replay 실패"
+# 목표 비중 라이브 원장 — 월요일 봉(09:00 KST)이 마감한 뒤 첫 회차에 쓴다(FC-REQ-065). 매일 배치(08:30 무렵)만 두면 월요일엔 마감 전,
+# 화요일엔 마감(+24h) 30분 앞이라 맥이 늦게 깨면 성적에서 빠졌다(11-23 · 11-30 · 12-07 3주 연속 late). 일봉 증분 먼저 — 봉이 없으면 0행, 다음 시간에 다시.
+# 단타 예측 · 재생 뒤에 둔다 — 단타 예측은 정각 뒤 15분 안에 써야 해서 앞에 끼우면 월요일 회차가 1 ~ 2분 밀린다
+if "$UV" run --frozen python -m salt_forecast.jobs.due --job target_weight_live --weekly-weights >/dev/null; then
+  "$UV" run --frozen python -m salt_forecast.jobs.ingest_prices --days 3 >/dev/null || echo "[$(date -u +%FT%TZ)] 일봉 증분 실패"
+  "$UV" run --frozen python -m salt_forecast.jobs.target_weight_live >/dev/null || echo "[$(date -u +%FT%TZ)] target_weight_live 실패"
+fi
 echo "[$(date -u +%FT%TZ)] live 끝"
 # 실행 트리면 머지된 main 으로 맞춘다 — 재생 뒤(놓친 시각은 옛 코드로 먼저). exec: 이 파일이 바뀌어도 읽던 쪽이 꼬이지 않게
 exec /bin/zsh ops/sync-run.sh

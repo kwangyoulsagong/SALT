@@ -155,6 +155,16 @@ def check_weekly_ledger(recorded: Mapping[datetime, datetime], as_of: datetime, 
     return Finding(WEEKLY_LEDGER, "ok", at, None)
 
 
+def weekly_weights_due(recorded: Mapping[datetime, datetime], as_of: datetime, live_start: datetime) -> bool:
+    """이번 주 리밸런스 비중을 지금 써야 하나 — 월요일 봉이 마감했고(as_of ≥ 그 월요일 00:00 UTC) 아직 기록이 없으면.
+
+    매일 배치(08:30 KST 무렵)는 월요일엔 봉 마감(09:00 KST) 전이라 못 쓰고 화요일엔 마감(+24h) 30분 앞이라,
+    맥이 늦게 깨면 늦는다(11-23 · 11-30 · 12-07 3주 연속 `late`). 매시 회차가 이 판정으로 마감 뒤 첫 시간에 쓴다.
+    """
+    rebalance = last_monday(as_of)
+    return rebalance >= live_start and rebalance not in recorded
+
+
 # ── 매일 원장(서버 발행) ──────────────────────────────────
 
 JUDGMENT_LEDGER = "ledger:judgment_ledger"

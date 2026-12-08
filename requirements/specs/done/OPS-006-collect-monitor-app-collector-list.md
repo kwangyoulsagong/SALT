@@ -134,3 +134,5 @@ status: done
 - 구현: `ops/collect-monitor/collectors.json` · `ops/collect-monitor/test/judge.test.mjs`
 - **2026-12-03**: OPS-006 에서 나눔
   - 관련 번호: FR-2 이 파일
+- **2026-12-08**: B9 대형 체결 이력 목표에 바이낸스 최초 일봉을 더함 — 바이낸스 상장(심볼 바꿈 포함)이 1년 전보다 늦은 코인은 그 앞 덤프가 없어 영영 `남음`(MANTRA 2026-03-04 ~). 검증 `requirements/reports/checklists/OPS-006.md` 7절
+- 구현: `ops/collect-monitor/sql/b9.sql`

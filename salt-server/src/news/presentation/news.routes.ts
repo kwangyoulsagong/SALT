@@ -40,7 +40,7 @@ export const createNewsRouter = (useCases: NewsUseCases, ownerEmails: readonly s
    *         name: source
    *         schema:
    *           type: string
-   *         description: 뉴스 소스 (cryptopanic, coindesk, cointelegraph, cryptoslate)
+   *         description: 뉴스 소스 (coindesk, cointelegraph, cryptoslate)
    *       - in: query
    *         name: search
    *         schema:

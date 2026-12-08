@@ -58,3 +58,4 @@ source: salt-server/requirements/specs/in-progress/SRV-REQ-065-kr-news-title-bac
 - **2026-12-07**: 새로 씀 · 구현 · done. `ops/salt.sh status` B1 "위치 후퇴" 를 쫓다가 원장에서 같은 자리 되풀이를 찾았다(후퇴 판정 자체는 모니터 쪽 오판 — `OPS-006`). 검증 `salt-server/requirements/reports/checklists/SRV-REQ-254.md`
 - 구현: 서버 `salt-server/src/market/application/SyncKrMoveSources.ts`(`BackfillKrNewsTitles`) · `salt-server/src/market/domain/KrMoveSources.ts` · `salt-server/src/market/infrastructure/PrismaKrMoveSourceStore.ts` · `salt-server/prisma/schema.prisma` · 마이그레이션 `salt-server/prisma/migrations/20261207170000_collector_cursor`, 테스트 `salt-server/src/market/application/__tests__/krMoveSources.test.ts`
   - 관련 문서: 루트 `requirements/specs/in-progress/F016-kr-news-title-gap-slice.md` · `salt-server/requirements/specs/in-progress/SRV-REQ-065-kr-news-title-backfill-paging.md`
+- **2026-12-08**: 머지 뒤 장중 확인 닫음 — 떠 있는 서버의 2쪽 회차가 위치를 이어 감(체크리스트 마지막 행)
