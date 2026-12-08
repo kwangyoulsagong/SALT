@@ -109,6 +109,10 @@ export interface OrderbookPressure {
 export interface ExchangeQuotePort {
   currentPrice(symbol: string): Promise<Quote>;
   currentPrices(symbols: string[]): Promise<Quote[]>;
+  /**
+   * 일봉 · 주봉 · 분봉 셋은 **화면이 기다리는 차트용**이다 — 거래소 한도 줄에서 수집보다 먼저 나간다(`SRV-REQ-256`).
+   * 워커 · 수집 · 백필은 `candlesByTimeframe` 을 쓴다(호출처를 시험이 본다).
+   */
   dailyCandles(symbol: string, count: number): Promise<DailyCandleView[]>;
   /** 주봉. 모양은 일봉과 같다 — `date` 는 그 주 첫날(KST) */
   weeklyCandles(symbol: string, count: number): Promise<DailyCandleView[]>;
@@ -547,6 +551,16 @@ export interface PriceHistoryRepository {
   highestCloseBetween(symbol: string, from: Date, to: Date): Promise<number | null>;
   /** 심볼별 마지막 종가. */
   latestCloses(symbols: string[]): Promise<ClosePoint[]>;
+  /**
+   * 한 자산군 · 한 주기 종가를 `since` 부터 시간순으로 — 주기를 반드시 받는다(`closesSince` 는 분봉 · 일봉을 섞는다).
+   * `(symbol, timeframe, timestamp)` 유니크 인덱스를 탄다. 시장 요약 스파크라인을 저장 봉으로 그릴 때(`SRV-REQ-256` FR-5)
+   */
+  timeframeClosesSince(
+    symbols: string[],
+    assetType: MarketAssetType,
+    timeframe: PriceTimeframe,
+    since: Date
+  ): Promise<ClosePoint[]>;
   /**
    * `since` 이후 한 심볼 · 한 주기 종가의 백분위. **DB 가 계산한다** — 1년 일봉이면
    * 365행, 24시간 5분봉이면 288행을 옮겨 오지 않는다. 행이 없으면 `values` 가 `null`.

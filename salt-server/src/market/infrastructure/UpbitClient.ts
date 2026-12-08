@@ -39,14 +39,17 @@ const http = createHttpClient({ baseURL: UPBIT_API_URL, timeoutMs: 10_000 });
  * 거래소 시세 API 는 **그룹별 초당 10건**을 IP 단위로 센다(캔들 그룹 · 그 외 조회).
  * 그 한도를 보내기 전에 지킨다 — 재시도는 이미 맞은 429 를 줍는 것이지 막는 것이 아니다.
  *
- * 한도보다 2건 낮게 잡았다. 같은 IP 에서 개발 중 다른 프로세스(스크립트·두 번째 서버)가
- * 거래소를 부르면 그 몫까지 이 프로세스가 알 수 없다.
+ * **한도를 같은 IP 의 예측 배치와 반씩 나눈다 — 서버 5 + 예측 5 = 10**(`SRV-REQ-256`). 한도는 IP 단위인데 둘 다 8건으로
+ * 잡혀 5분 경계(서버 5분봉 수집 · 예측 장중 수집)에 합 16건이 몰렸고 장중 하루 수백 ~ 2천 번 429 재시도를 냈다(12-04 2,632번).
+ * 남은 수 헤더(`Remaining-Req`)를 보고 쉬거나 간격을 넓히는 방식은 실측에서 429 를 거의 못 줄이고 3 ~ 4배 느려졌다 —
+ * 쉰 뒤 제 속도로 나가 다시 부딪힌다. 합이 한도 이하면 겹쳐도 부딪히지 않는다. 짝 `salt-forecast` `upbit_requests_per_second`.
+ * 5분 회차 정기 수집(종목 약 300 × 2건)은 약 2분.
  *
  * > **이 페이서가 없을 때** 캔들 수집은 심볼 10개를 동시에 던졌고(`CollectPriceHistory`)
  * > 기동 직후 1분 동안 429 가 985건 쌓였다. 수집 쪽 동시성을 줄이는 대신 여기서 막는
  * > 이유: 거래소를 부르는 유스케이스가 넷이고, 한도는 **프로세스 전체**의 것이다.
  */
-const UPBIT_REQUESTS_PER_SECOND = 8;
+const UPBIT_REQUESTS_PER_SECOND = 5;
 const pacers = {
   candle: createRatePacer({ perSecond: UPBIT_REQUESTS_PER_SECOND }),
   default: createRatePacer({ perSecond: UPBIT_REQUESTS_PER_SECOND }),
@@ -54,14 +57,28 @@ const pacers = {
 const pacerFor = (path: string) =>
   path.startsWith("/candles/") ? pacers.candle : pacers.default;
 
-const get = <T = any>(path: string, params?: Record<string, unknown>): Promise<T> =>
+/**
+ * 줄 순서(작을수록 먼저) — **화면이 기다리는 조회가 수집보다 먼저 나간다**(`SRV-REQ-256`).
+ * 초당 5건으로 나눈 뒤 수집이 도는 동안(5분 중 약 2분) 차트가 수집 요청 뒤에 서서 최대 약 1초를 기다렸다(실측).
+ * 화면 요청은 드물어 수집을 굶기지 않는다 — 굶김 상한은 페이서의 `agingMs`(`pacer.ts`).
+ * 화면 몫은 차트용 세 메서드(`dailyCandles` · `weeklyCandles` · `minuteCandles`)뿐 — 수집 · 백필은 `candlesByTimeframe`.
+ * 그 경계는 `__tests__/upbitViewerPriority.test.ts` 가 호출처로 본다.
+ */
+export const UPBIT_PRIORITY = { viewer: 0, background: 1 } as const;
+type UpbitPriority = (typeof UPBIT_PRIORITY)[keyof typeof UPBIT_PRIORITY];
+
+const get = <T = any>(
+  path: string,
+  params?: Record<string, unknown>,
+  priority: UpbitPriority = UPBIT_PRIORITY.background
+): Promise<T> =>
   withRetry(
     // 재시도도 거래소에는 한 건이다 — 그래서 페이서가 재시도 **안쪽**에 있다
     () =>
       pacerFor(path).run(async () => {
         const response = await http.get(path, { params });
         return response.data as T;
-      }),
+      }, priority),
     {
       isRetryable: isRetryableHttpError,
       onRetry: (error, attempt, waitMs) =>
@@ -125,7 +142,7 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
     symbol: string,
     count: number
   ): Promise<DailyCandleView[]> {
-    const candles = await this.rawDailyCandles(symbol, count);
+    const candles = await this.rawDailyCandles(symbol, count, undefined, UPBIT_PRIORITY.viewer);
     return candles.map((candle: any) => ({
       date: candle.candle_date_time_kst,
       open: candle.opening_price,
@@ -140,7 +157,7 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
     symbol: string,
     count: number
   ): Promise<DailyCandleView[]> {
-    const candles = await this.rawWeeklyCandles(symbol, count);
+    const candles = await this.rawWeeklyCandles(symbol, count, UPBIT_PRIORITY.viewer);
     return candles.map((candle: any) => ({
       date: candle.candle_date_time_kst,
       open: candle.opening_price,
@@ -156,7 +173,7 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
     unit: number,
     count: number
   ): Promise<MinuteCandleView[]> {
-    const candles = await this.rawMinuteCandles(symbol, unit, count);
+    const candles = await this.rawMinuteCandles(symbol, unit, count, undefined, UPBIT_PRIORITY.viewer);
     return candles.map((candle: any) => ({
       timestamp: candle.candle_date_time_kst,
       open: candle.opening_price,
@@ -323,13 +340,18 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
   }
 
   /** `before` 는 거래소의 `to`(그 시각 **미만**, UTC ISO)다. */
-  private async rawDailyCandles(symbol: string, count: number, before?: Date) {
+  private async rawDailyCandles(
+    symbol: string,
+    count: number,
+    before?: Date,
+    priority: UpbitPriority = UPBIT_PRIORITY.background
+  ) {
     try {
-      return await get("/candles/days", {
-        market: marketOf(symbol),
-        count,
-        ...(before ? { to: before.toISOString() } : {}),
-      });
+      return await get(
+        "/candles/days",
+        { market: marketOf(symbol), count, ...(before ? { to: before.toISOString() } : {}) },
+        priority
+      );
     } catch (error: any) {
       // 거래소가 모르는 종목(`404 Code not found`) — 캔들은 언제나 한 종목이라 그대로 404 로 옮긴다(현재가와 같다)
       if (error.response?.status === 404) throw new UnknownMarketSymbolError(symbol);
@@ -338,9 +360,9 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
     }
   }
 
-  private async rawWeeklyCandles(symbol: string, count: number) {
+  private async rawWeeklyCandles(symbol: string, count: number, priority: UpbitPriority) {
     try {
-      return await get("/candles/weeks", { market: marketOf(symbol), count });
+      return await get("/candles/weeks", { market: marketOf(symbol), count }, priority);
     } catch (error: any) {
       if (error.response?.status === 404) throw new UnknownMarketSymbolError(symbol);
       logger.error("Upbit week candles API error:", error.message);
@@ -352,14 +374,15 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
     symbol: string,
     unit: number,
     count: number,
-    before?: Date
+    before?: Date,
+    priority: UpbitPriority = UPBIT_PRIORITY.background
   ) {
     try {
-      return await get(`/candles/minutes/${unit}`, {
-        market: marketOf(symbol),
-        count,
-        ...(before ? { to: before.toISOString() } : {}),
-      });
+      return await get(
+        `/candles/minutes/${unit}`,
+        { market: marketOf(symbol), count, ...(before ? { to: before.toISOString() } : {}) },
+        priority
+      );
     } catch (error: any) {
       if (error.response?.status === 404) throw new UnknownMarketSymbolError(symbol);
       logger.error("Upbit minute candles API error:", error.message);

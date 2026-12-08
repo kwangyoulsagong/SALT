@@ -37,6 +37,43 @@ export const SUMMARY_SPARKLINE = { unit: 5, count: 30 } as const;
 export const SUMMARY_SPARKLINE_WINDOW_MINUTES =
   SUMMARY_SPARKLINE.unit * SUMMARY_SPARKLINE.count;
 
+/** 저장 봉으로 그릴 때 끝점(현재가)이 이보다 오래면 거래소로 받는다 — 현재가 워커는 매분이라 2분이면 한 번 놓친 것까지 */
+export const SPARKLINE_TIP_MAX_AGE_MS = 2 * 60 * 1000;
+
+/**
+ * 저장된 5분봉으로 스파크라인을 그린다 — **창이 빠짐없을 때만**, 아니면 `null`(→ 거래소에서 받는다, `SRV-REQ-256` FR-5).
+ *
+ * 거래소에서 받는 것과 같은 모양: 창의 앞 `count - 1` 봉은 마감된 종가, 끝점은 진행 중인 봉 = 지금 값(현재가).
+ * 판정:
+ * - 창의 봉 시작 시각 `count` 개(지금 봉 포함)가 **전부** 저장돼 있어야 한다. 맥이 잔 뒤 · 수집이 밀린 뒤 · 새 상장은 빈칸이 있다 — 거래소로
+ * - **지금 봉이 있어야** 한다 — 정기 수집은 마감된 봉과 진행 중인 봉을 한 번에 쓴다. 지금 봉이 없으면 이번 5분 회차가 이 종목에 아직 안 와서
+ *   직전 봉의 종가가 시작 무렵 값일 수 있다(5분 경계 뒤 약 2분)
+ * - 끝점(현재가)이 `maxTipAgeMs` 안이어야 한다
+ */
+export const storedSparkline = (
+  bars: ReadonlyArray<{ timestamp: Date; close: number }>,
+  nowMs: number,
+  tip: { price: number; updatedAt: Date | null } | null,
+  spec: { unit: number; count: number } = SUMMARY_SPARKLINE,
+  maxTipAgeMs: number = SPARKLINE_TIP_MAX_AGE_MS
+): number[] | null => {
+  const stepMs = spec.unit * 60 * 1000;
+  if (!tip || !(tip.price > 0) || !tip.updatedAt) return null;
+  const tipAge = nowMs - tip.updatedAt.getTime();
+  if (tipAge > maxTipAgeMs || tipAge < -stepMs) return null;
+  const current = Math.floor(nowMs / stepMs) * stepMs;
+  const closeAt = new Map(bars.map((bar) => [bar.timestamp.getTime(), bar.close]));
+  const closes: number[] = [];
+  for (let i = spec.count - 1; i >= 1; i--) {
+    const close = closeAt.get(current - i * stepMs);
+    if (close === undefined || !(close > 0)) return null;
+    closes.push(close);
+  }
+  if (!closeAt.has(current)) return null;
+  closes.push(tip.price);
+  return closes;
+};
+
 export const summaryTagsOf = (
   change24h: number,
   policy: Pick<MarketSummaryPolicy, "wideMoveRate">
