@@ -13,8 +13,9 @@ class Settings(BaseSettings):
 
     database_url: SecretStr
     upbit_base_url: str = "https://api.upbit.com/v1"
-    # 업비트 시세 조회 한도(초당 10) 의 80% — data-pipeline.md §3
-    upbit_requests_per_second: float = Field(default=8.0, gt=0)
+    # 업비트 시세 조회 한도(초당 10, IP 단위)를 같은 맥의 서버와 반씩 — 서버 5 + 여기 5(SRV-REQ-256).
+    # 둘 다 8 이면 5분 경계에 합 16 · 429. 합은 서버 시험 upbitSharedLimit 이 본다
+    upbit_requests_per_second: float = Field(default=5.0, gt=0)
     binance_futures_url: str = "https://fapi.binance.com"
     binance_spot_url: str = "https://api.binance.com"
     # 바이낸스 IP 가중치 한도(분당 2400) 대비 넉넉히 — 초당 5 요청

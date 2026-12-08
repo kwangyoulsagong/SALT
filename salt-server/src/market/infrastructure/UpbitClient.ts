@@ -39,14 +39,17 @@ const http = createHttpClient({ baseURL: UPBIT_API_URL, timeoutMs: 10_000 });
  * 거래소 시세 API 는 **그룹별 초당 10건**을 IP 단위로 센다(캔들 그룹 · 그 외 조회).
  * 그 한도를 보내기 전에 지킨다 — 재시도는 이미 맞은 429 를 줍는 것이지 막는 것이 아니다.
  *
- * 한도보다 2건 낮게 잡았다. 같은 IP 에서 개발 중 다른 프로세스(스크립트·두 번째 서버)가
- * 거래소를 부르면 그 몫까지 이 프로세스가 알 수 없다.
+ * **한도를 같은 IP 의 예측 배치와 반씩 나눈다 — 서버 5 + 예측 5 = 10**(`SRV-REQ-256`). 한도는 IP 단위인데 둘 다 8건으로
+ * 잡혀 5분 경계(서버 5분봉 수집 · 예측 장중 수집)에 합 16건이 몰렸고 장중 하루 수백 ~ 2천 번 429 재시도를 냈다(12-04 2,632번).
+ * 남은 수 헤더(`Remaining-Req`)를 보고 쉬거나 간격을 넓히는 방식은 실측에서 429 를 거의 못 줄이고 3 ~ 4배 느려졌다 —
+ * 쉰 뒤 제 속도로 나가 다시 부딪힌다. 합이 한도 이하면 겹쳐도 부딪히지 않는다. 짝 `salt-forecast` `upbit_requests_per_second`.
+ * 5분 회차 정기 수집(종목 약 300 × 2건)은 약 2분.
  *
  * > **이 페이서가 없을 때** 캔들 수집은 심볼 10개를 동시에 던졌고(`CollectPriceHistory`)
  * > 기동 직후 1분 동안 429 가 985건 쌓였다. 수집 쪽 동시성을 줄이는 대신 여기서 막는
  * > 이유: 거래소를 부르는 유스케이스가 넷이고, 한도는 **프로세스 전체**의 것이다.
  */
-const UPBIT_REQUESTS_PER_SECOND = 8;
+const UPBIT_REQUESTS_PER_SECOND = 5;
 const pacers = {
   candle: createRatePacer({ perSecond: UPBIT_REQUESTS_PER_SECOND }),
   default: createRatePacer({ perSecond: UPBIT_REQUESTS_PER_SECOND }),
