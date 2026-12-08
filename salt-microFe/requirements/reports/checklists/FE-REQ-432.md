@@ -9,7 +9,7 @@
 
 | 처음 | 한 것 | 이유 |
 |---|---|---|
-| 빈 흰 칸 하나(유리막 감싸기) | + 게스트 경로 · 유리막 높이 채우기 · 휴대폰 단추 44 | 같은 화면을 검증하다 셋을 더 찾았다(main 에서도 같음) — 범위 안 후속은 묻지 않고 끝낸다(`done-checklist.md` 3-5) |
+| 빈 흰 칸 하나(유리막 감싸기) | + 게스트 경로 · 유리막 높이 채우기 · 휴대폰 단추 44 · 같은 탭 세션 알림(2회차) | 같은 화면을 검증하다 셋을 더 찾았다(main 에서도 같음) — 범위 안 후속은 묻지 않고 끝낸다(`done-checklist.md` 3-5) |
 
 ## 1. 화면 — 실데이터 · 실화면
 
@@ -32,6 +32,9 @@
 | 폭 900 | 충족 | 1024 와 같음 |
 | 폭 768 | 충족 | `/investments/BTC` · `005930` 시나리오 480 = 480 · 넘침 0 · 오른쪽 둘 0(main 도 0) |
 | main 대조 | 충족 | 같은 스크립트로 main 웹: 막 140 / 칸 480 · 320 · 360 · 휴대폰 단추 32 · 휴대폰 상세 유리막 0 · 국내 401. First Load: `/m/investments/[symbol]` 174 kB = main 174 kB · `/investments/[symbol]` 160 = 160 · `/m/coach/report` 156 = 156 |
+| 죽은 세션(2회차) | 결함 → 고침 | 로그인 표지 · 가짜 토큰 쿠키로 휴대폰 상세를 열자 로그인으로 안 튕기고 머리는 나왔지만 **패널 자리가 비었다**(데스크톱은 유리막). 원인 `useHasSession` 이 같은 탭 쿠키 변화를 모름 → `subscribeSession`(FR-6). 고친 뒤: `/m/investments/005930` 유리막 · 머리 `삼성전자` · `/m/coach/report` 유리막(전엔 리포트 자체 문구) · `/m/home` 그대로 |
+| 로그인 · 로그아웃(2회차) | 충족 | 새 임시 계정 — 휴대폰 유리막 단추 → 로그인 → 상세로 돌아와 패널 · 로딩(패널 3초 지연 `aria-busy`) · 청크 실패 한 줄 다시 확인. 데스크톱 로그인 → `/investments/BTC` 유리막 0 → 프로필 메뉴 로그아웃 → `/` · 표지 쿠키 지워짐 · 오류 0 |
+| 나머지 유리막 소비처(2회차) | 충족 | `/portfolio` 360 · `/portfolio/transactions` 320 · `/investments/bookmarks` 400 · `/coach/settings` 520 · `/coach/signals/…` 320 — 1440 · 768 둘 다 막 = 칸 · 넘침 0 · 오류 0. `/coach/report` · `/plan` 768 · `/m/coach/report` 360(단추 44) 같음 — 소비처 10곳 전부 |
 | 지우기 | 충족 | 앱 계정 삭제 `DELETE /api/app/me` 200 · 초대 코드 지움 — `identity.users` 그 이메일 0 · `invite_codes` 0 · `user_id` 열이 있는 표 전부 그 사용자 행 0 |
 
 ## 2. 기계 검사
@@ -42,7 +45,8 @@
 | `pnpm --filter web` · `web-investment` · `web-mobile` `build` | 0 · 0 · 0 |
 | `pnpm test:layer-check` | 통과(차단 22 · 통과 15) · 바꾼 파일 레이어 훅 rc 0 |
 | `@repo/ui` `lint` · `check-types` · `build-storybook` | 0 · 0 · 0 |
-| 변이(사본에서) | `GUEST_READABLE_PATHS` 에서 `/m/…` 둘을 뺀 사본 → `publicPath.test.ts` 6 실패 → 원본 복원 |
+| 변이(사본에서) | `GUEST_READABLE_PATHS` 에서 `/m/…` 둘을 뺀 사본 → `publicPath.test.ts` 6 실패 → 원본 복원. `clearSession` 의 알림 줄을 뺀 사본 → `session.test.ts` 1 실패 → 원본 복원 |
+| 2회차 다시 | `lint` · `check-types` · `test`(web-shared 52) · `test:layer-check` · `web` · `web-investment` · `web-mobile` 빌드 0 · First Load 같음 |
 
 ## 3. 버그 검증
 
@@ -51,7 +55,8 @@
 | 소비처 | `SignInGlass` 를 부르는 곳은 `SignInRequired` 하나 · `SignInRequired` 10곳(데스크톱 상세 셋 · 코치 리포트 · 신호 근거 · 코치 설정 · 적립 · 거래 기록 · 저장한 뉴스 · 휴대폰 코치 리포트) — 높이 채우기는 전부에 걸린다. 대표 다섯(상세 · 코치 리포트 · 적립 · 휴대폰 코치 리포트 · 휴대폰 상세)을 화면에서 쟀다. `placeholder` 를 넘기는 곳 0(grep) — 흐린 아래 칸 갈래는 바뀐 동작 없음 |
 | 게스트 경로 판정 소비처 | `apiFetch` 첫 호출 전 게스트 받기 · `refreshSession` 죽은 세션에 로그인으로 보내지 않기 · 401 뒤 게스트 받기 — 휴대폰 투자 화면도 데스크톱 투자 화면과 같은 동작이 된다(의도) |
 | 같은 원인 | `ScenarioPanel` 을 감싸지 않은 곳 — `SymbolAnalysis` · `KrScenario` 는 감쌌고 `DetailMobileBody` 만 빠졌었다(이번에 고침). 휴대폰 화면 주소(`MOBILE_ROUTES`) 중 게스트로 보는 투자 화면은 셋 — 전부 시험에 |
-| 분기 | 게스트 · 로그인 · 세션 확인 전(로딩 행 — 유리막 비침 0) · 청크 실패 |
+| 분기 | 게스트 · 로그인 · 세션 확인 전(로딩 행 — 유리막 비침 0) · 청크 실패 · 죽은 세션(2회차) |
+| 세션 알림 소비처 | `useHasSession` 을 쓰는 칸 전부가 같은 탭 세션 쓰기 · 비우기에 다시 읽는다 — 더 그리는 때는 로그인 · 로그아웃 · 세션 죽음 셋뿐(반복 알림 0) |
 
 ## 범위 밖
 
