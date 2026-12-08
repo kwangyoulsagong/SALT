@@ -19,6 +19,7 @@ from salt_forecast.domain.ops_health import (
     error_kind,
     is_healthy,
     last_monday,
+    weekly_weights_due,
 )
 
 NOW = datetime(2026, 10, 7, 2, 0, tzinfo=UTC)  # 수요일
@@ -111,3 +112,21 @@ def test_daily_ledger_gaps_since_first_publish() -> None:
     # 오늘 몫은 아직 안 나왔어도 빈 날이 아니다 · 첫 발행 전은 세지 않는다
     assert check_daily_ledger({date(2026, 10, 5), date(2026, 10, 6)}, NOW).status == "ok"
     assert check_daily_ledger(set(), NOW).status == "never"
+
+
+MON_1130 = datetime(2026, 11, 30, tzinfo=UTC)
+MON_1207 = datetime(2026, 12, 7, tzinfo=UTC)
+
+
+@pytest.mark.parametrize(
+    ("as_of", "recorded", "due"),
+    [
+        (datetime(2026, 12, 7, 0, 2, tzinfo=UTC), {MON_1130: MON_1130}, True),  # 월 09:02 KST 첫 매시 회차
+        (datetime(2026, 12, 6, 23, 30, tzinfo=UTC), {MON_1130: MON_1130}, False),  # 월 08:30 KST — 이번 주 봉 마감 전
+        (datetime(2026, 12, 8, 0, 42, tzinfo=UTC), {MON_1130: MON_1130}, True),  # 마감 뒤도 쓴다
+        (datetime(2026, 12, 7, 5, tzinfo=UTC), {MON_1207: datetime(2026, 12, 7, 0, 3, tzinfo=UTC)}, False),
+        (datetime(2026, 10, 4, tzinfo=UTC), {}, False),  # 라이브 시작 전
+    ],
+)
+def test_weekly_weights_due(as_of: datetime, recorded: dict[datetime, datetime], due: bool) -> None:
+    assert weekly_weights_due(recorded, as_of, LIVE_START) is due
