@@ -17,9 +17,10 @@
 | 예측 값이 실제로 5 | 충족 | `Settings().upbit_requests_per_second` → 5.0 · 개발 · 실행 트리 `.env` 에 덮는 키 없음(실행 트리 `.env` 는 같은 파일 링크) |
 | main 대조 | 충족 | 3회차 8건씩 묶음 = main 값(서버 · 예측 둘 다 8) 그대로 |
 | 변이(사본에서) | 충족 | `UpbitClient` 값을 8 로 바꾼 사본 → 합 시험 실패 `서버 8 + 예측 5 > 10` → 원본 복원. `SyncMarketData` 백필이 `minuteCandles` 를 부르게 한 사본 → `upbitViewerPriority.test.ts` 실패(화면 밖 호출) → 원본 복원 |
-| 실패 | 확인 | 임시 서버 4020(이 브랜치) · 4021(main worktree), 워커 없음: 모르는 종목 `NOTACOIN` 차트 → 둘 다 404 `MARKET_SYMBOL_NOT_FOUND` · `period=year` → 둘 다 422 `MARKET_CHART_PERIOD_UNSUPPORTED`. 429 재시도 → 성공: 수집 모양 부하 중 실제 429 재시도 7번(아래 화면 행 2회차) · 13:41 3번 — 부하 60종목 `failed 0`. 5xx 는 실제로 못 만든다 — 재시도 판정 무변경(`isRetryableHttpError` 단위 시험) |
+| 실패 | 확인 | 임시 서버 4020(이 브랜치) · 4021(main worktree), 워커 없음: 모르는 종목 `NOTACOIN` 차트 → 둘 다 404 `MARKET_SYMBOL_NOT_FOUND` · `period=year` → 둘 다 422 `MARKET_CHART_PERIOD_UNSUPPORTED`. 429 재시도 → 성공: 수집 모양 부하 중 실제 429 재시도 7번(아래 화면 행 2회차) · 13:41 3번 — 부하 60종목 `failed 0`. 5xx · 429 끝까지(2회차): 가짜 업비트를 `HTTPS_PROXY` 자리에 두고 — 503 · 502 뒤 성공 → 재시도 2번 뒤 200(1.5초) · 늘 502 → 재시도 3번 뒤 500 `Failed to fetch minute chart data from Upbit`(3.5초) · 늘 429 → 같음. 클라이언트 직접 · 차트 API 둘 다 브랜치 = main(요청 수 · 응답 · 문구 같음) |
 | 로그아웃 | 확인 | 게스트(로그인 안 함)로 데스크톱 · 휴대폰 상세를 열어 차트 요청 200 — 이 경로는 BFF 프록시에 인증 없음. 토큰 경로는 바꾸지 않았다 |
 | 화면 | 확인 | 서버 4020 → BFF 4011 → 웹 dev(`web` · `web-investment` · `web-mobile`). **수집 모양 부하**(4종목 묶음 · 종목마다 `candlesByTimeframe` 5분봉 · 일봉 · 묶음 사이 150ms, 60종목) 중 차트. **FR-4(화면 먼저) 뒤**: 서버 직접 3회(:x3 분 · 브랜치 · main 번갈아, 2초마다 5분봉 30개) 최대 브랜치 0.20 · 0.34 · 0.20초 / main 0.61 · 0.61 · 0.59초 · 데스크톱 1440 게스트 상세 5분봉 200개 157ms(쉴 때 89) · 휴대폰 390 로그인(임시 계정 — `FE-REQ-432` 체크리스트에서 만들고 지움) 일봉 200개 128ms(쉴 때 72) — 차트 그려짐 · 오류 0. **FR-4 전**(나누기만): 최대 약 1.0초 · 데스크톱 934ms · 휴대폰 829ms — 수집 요청 뒤에 줄을 섰다. 업비트 클라이언트 직접: 12건을 줄 세운 뒤 차트 1건 — 브랜치 158ms / main 1,476ms |
+| 시장 요약 미니 차트(2회차) | 확인 · 회귀 1 | `/investment/market/summary` 찬 요청(캐시 60초가 식은 첫 사람 — 미니 차트 9개를 업비트에서): 쉴 때 브랜치 1.85 · 1.85초 / main 1.30 · 1.59초 · 수집 부하 중 2.03 · 2.43 / 2.81 · 2.16초. 화면 `/investments` 1440 요약 띠 미니 차트 9개 그려짐 · 요청 1,863ms. 쉴 때 느려진 것은 우선순위가 아니라 초당 5건 나누기 몫(9건 × 200ms) — 범위 밖 표, 사용자 결정 |
 | 버그 검증 | 결함 0 | 소비처: 서버 `pacers.candle` · `default` = `UpbitClient` 안 하나(정기 수집 · 따라잡기 · 백필 · 대형 체결 · 시세 · 화면). 예측 `upbit_requests_per_second` 4곳(`ingest_prices` · `ingest_market` · `ingest_search` · `news`) — 기본값만, 시험이 값을 박은 곳 0(grep). 시간: 서버 5분 정기 약 600건 / 5 = 약 2분 · 따라잡기 상한 600건 약 2분 · 예측 305종목 38초 → 약 61초 — 다 주기 안. 같은 원인: 다른 IP 단위 원천을 서버 · 예측이 같이 부르는 곳 — 바이낸스는 예측만 · KIS 는 서버만(grep) |
 | 검증 명령 | 통과 | 서버 `npm run build` 0 · `lint` · `npm test` 2214(FR-4 뒤) · `test:layer-check` · 새 시험 레이어 훅 rc 0. 예측 `ruff`(1회차 주석 길이 E501 → 고침) · `format` · `pyright` 0 · `lint-imports` 3 kept · `pytest` · `pytest tests/leakage` |
 | 머지 뒤 | 남음 | `ops/salt.sh restart server`(예측은 실행 트리가 매시 main 을 따라감) → 다음 장중 하루 `Upbit 재시도 … 429` 를 12-04 · 12-07 과 비교 |
@@ -28,6 +29,7 @@
 
 | 항목 | 사유 | 언제 닫히나 |
 |---|---|---|
+| 시장 요약 첫 요청 약 0.3 ~ 0.5초 느려짐(1분에 첫 사람만) | 미니 차트 9개를 초당 5건으로 받는다. 저장된 5분봉(DB)에서 읽으면 업비트 호출 0 이지만 마지막 점이 최대 5분 늦다 — 신선도 판단 | 사용자 결정 |
 | 예측 `Remaining-Req` 1초 쉬기 | 효과 없음을 실측했지만 해는 없음 — 지우는 것은 예측 REQ | 예측 업비트 수집을 고칠 때 |
 
 ## 같은 검증에서 찾아 따로 고친 것
