@@ -88,6 +88,40 @@ const get = <T = any>(
     }
   );
 
+/** 여러 종목 티커 실패. `unknownMarket` — 거래소가 404(요청에 모르는 종목이 섞였다) */
+export class UpbitTickerError extends Error {
+  constructor(readonly unknownMarket: boolean) {
+    super("Failed to fetch price from Upbit");
+  }
+}
+
+/**
+ * 여러 종목 티커 — **거래소가 내린 종목 하나가 묶음 전체를 막지 않는다**(`SRV-REQ-258`).
+ *
+ * 거래소는 요청에 모르는 종목이 하나만 섞여도 묶음 전체를 404 로 답한다. 상장 폐지는 6시간마다 도는 상장 목록 동기화
+ * (`market-sync`)가 반영하는데, 그 사이 매분 시세 갱신이 첫 묶음에서 던져 활성 코인 전부의 시세가 멈췄다
+ * (12-09 14:02 CPOOL — 305종목 · 다음 동기화까지 4시간). 404 면 상장 목록을 한 번 받아 모르는 종목을 빼고 한 번 더 부른다.
+ * 모르는 종목이 없으면(404 의 다른 이유) 원래 오류 그대로 — 조용히 삼키지 않는다
+ */
+export const tickersSkippingUnknown = async <T>(
+  symbols: string[],
+  fetchTickers: (symbols: string[]) => Promise<T[]>,
+  listedSymbols: () => Promise<string[]>
+): Promise<T[]> => {
+  try {
+    return await fetchTickers(symbols);
+  } catch (error) {
+    if (!(error instanceof UpbitTickerError) || !error.unknownMarket || symbols.length < 2) throw error;
+    const listed = new Set((await listedSymbols()).map((s) => s.toUpperCase()));
+    const known = symbols.filter((s) => listed.has(s.toUpperCase()));
+    if (known.length === symbols.length) throw error;
+    logger.warn(
+      `Upbit 티커 — 거래소가 모르는 종목을 빼고 다시 부른다: ${symbols.filter((s) => !listed.has(s.toUpperCase())).join(", ")}`
+    );
+    return known.length === 0 ? [] : fetchTickers(known);
+  }
+};
+
 /** 체결 조회 한 페이지 — 거래소 상한. */
 const TRADE_PAGE = 500;
 
@@ -134,7 +168,11 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
   }
 
   async currentPrices(symbols: string[]): Promise<Quote[]> {
-    const tickers = await this.tickers(symbols, "Upbit ticker API error:");
+    const tickers = await tickersSkippingUnknown(
+      symbols,
+      (batch) => this.tickers(batch, "Upbit ticker API error:"),
+      async () => (await this.krwMarkets()).map((m) => m.symbol)
+    );
     return tickers.map((ticker: any) => this.toQuote(ticker));
   }
 
@@ -306,10 +344,11 @@ export class UpbitClient implements ExchangeQuotePort, TradeHistoryPort {
       })) ?? [];
     } catch (error: any) {
       // 단건 조회의 404(`Code not found`)는 모르는 종목이다 — 빈 목록으로 돌려 부르는 쪽이 404 로 옮긴다.
-      // 여러 종목 조회는 하나만 틀려도 전체가 404 라 그대로 실패로 둔다
+      // 여러 종목 조회는 하나만 틀려도 전체가 404 라 어느 종목인지 여기선 모른다 — `UpbitTickerError(true)` 로 올려
+      // `tickersSkippingUnknown` 이 상장 목록으로 가려 다시 부른다(`SRV-REQ-258`)
       if (error.response?.status === 404 && symbols.length === 1) return [];
       logger.error(logPrefix, error.message);
-      throw new Error("Failed to fetch price from Upbit");
+      throw new UpbitTickerError(error.response?.status === 404);
     }
   }
 

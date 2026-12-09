@@ -684,7 +684,11 @@ export const createMarketApplication = (deps: MarketDependencies) => {
     getChartData: new GetChartData(deps.exchange),
     listMarketSymbols: new ListMarketSymbols(deps.assets),
     syncMarketListings: new SyncMarketListings(deps.assets, deps.exchange),
-    updateAllMarketPrices: new UpdateAllMarketPrices(deps.assets, deps.exchange),
+    updateAllMarketPrices: new UpdateAllMarketPrices(
+      deps.assets,
+      deps.exchange,
+      new SyncMarketListings(deps.assets, deps.exchange)
+    ),
     collectPriceHistory: new CollectPriceHistory(
       deps.assets,
       deps.exchange,
