@@ -26,4 +26,4 @@ created: 2026-12-09
 
 ## Changelog
 
-- **2026-12-09**: 처음 작성 · done. 검증 `requirements/reports/checklists/OPS-kr-quote-poll-spread.md`, 회고 `requirements/reports/retrospects/OPS-kr-quote-poll-spread.md`
+- **2026-12-09**: 처음 작성 · done. 같은 날 FR-4 — 재기동 뒤 :x0 이 슬롯 밖 5분봉과 겹쳐 아직 건너뛰어 칸 채우기를 1 ~ 4분에만 · FR-5 — 칸 채우기에 35초 마감(폴링 종목 먼저, 넘친 칸은 다음 분). 검증 `requirements/reports/checklists/OPS-kr-quote-poll-spread.md`, 회고 `requirements/reports/retrospects/OPS-kr-quote-poll-spread.md`
