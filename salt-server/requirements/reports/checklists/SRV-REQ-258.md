@@ -1,7 +1,7 @@
 # SRV-REQ-258 체크리스트 — 코인 시세 갱신, 거래소가 내린 종목 건너뛰기
 
 - REQ: `salt-server/requirements/specs/done/SRV-REQ-258-upbit-delisted-ticker.md` · 브랜치 `fix/srv-upbit-delisted-ticker` · 2026-12-09
-- 상태: **완료**(머지 뒤 확인 1건 남음 — 마지막 행)
+- 상태: **완료**(머지 뒤 확인 끝 — 12-09 15:53 재기동)
 - 루트 슬라이스: `requirements/specs/done/OPS-upbit-delisted-ticker-slice.md`
 - 떠 있는 프로세스: 손대지 않음 — 실측은 별도 tsx 프로세스 · DB 쓰기 0(기록용 자산 저장소 · 기록용 상장 동기화)
 
@@ -16,7 +16,7 @@
 | 변이(사본에서) | 충족 | 원본을 scratchpad 에 복사 → 다섯 변이 각각 실패 후 사본으로 복원(`cmp` 같음): 건너뛰기 끔 2 · 동기화 안 부름 2 · 30분 쉼 없앰 1 · 빈 목록 막기 없앰 1 · 404 아닌 실패에도 목록 받음 1 |
 | 버그 검증 | 결함 0 | 소비처: `currentPrices` — `UpdateAllMarketPrices`(매분 워커) · `ReadMarketData.refreshStalePrices`(시장 목록 읽기 — 같은 404 로 조용히 실패하던 것도 풀림). `currentPrice` 단건은 그대로(404 → `MARKET_SYMBOL_NOT_FOUND`). 오류 문구 `Failed to fetch price from Upbit` 그대로(문구로 가르는 곳 0, grep). 같은 꼴: 서버 `/ticker` 호출은 `tickers()` 하나 · BFF 는 소켓(모르는 종목 무시 — 오늘 BFF 소켓 · 워커 로그 404 0) · 예측은 `/ticker` 0. 호출 수: 평소 0 추가 · 상장 폐지 회차만 목록 1 + 다시 부르기 1 + 동기화 목록 1(30분에 한 번). 상장 동기화 upsert 300행은 기존 6시간 회차와 같은 쿼리 |
 | 검증 명령 | 통과 | `npm run build` 0 · `lint` 0 · `npm test` 2,249(첫 회 1 실패 — 이어서 3회 0, 이름 못 잡음 · 범위 밖) · 새 시험 11 · `test:layer-check` · 바꾼 세 파일 레이어 훅 rc 0 |
-| 머지 뒤 | 남음 | `ops/salt.sh restart server`(부팅 동기화가 CPOOL 을 비활성으로) → `market-price-update` 실패 0 · 활성 코인 `price_updated_at` 1분 안 · 코인 판단 화면 `stale_inputs` 꺼짐 |
+| 머지 뒤(#291 · 15:53 재기동) | 완료 | 15:53:00 회차는 옛 프로세스(404 실패, 마지막). 새 프로세스 첫 회차 15:53:44 — 로그 `모르는 종목을 빼고 다시 부른다: CPOOL` → `답하지 않은 종목 CPOOL · 상장 목록을 다시 맞춘다` → `Market sync completed (305)` · 1,450ms ok. CPOOL `is_active=false` · `delisted_at` 06:55 UTC(부팅 동기화가 다시 찍음). 이후 15:54 ~ 15:57 매분 ok 630 ~ 1,461ms · 404 0. 활성 코인 305(CPOOL 빠지고 같은 동기화가 새 상장 CLEAR 추가) 전부 `price_updated_at` 2분 안(최신 06:57:00 UTC). 화면: 코인 판단 `stale_inputs` price 는 `price_updated_at` 30분 기준이라 데이터로 꺼짐 확인 — 로그인 화면은 열지 않음 |
 
 ## 범위 밖
 
