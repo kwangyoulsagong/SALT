@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { KrMarketCalendarStore, KrStockQuoteFact, KrStockQuotePort, KrStockStore } from "../../domain";
-import { krFieldRefreshSlot, PollKrStockQuotes, type ResolveKrStockUniverse } from "../SyncKrStock";
+import { KR_FIELD_REFRESH_DEADLINE_MS, krFieldRefreshSlot, PollKrStockQuotes, type ResolveKrStockUniverse } from "../SyncKrStock";
 
 /** 현재가 폴링 — 장 밖에서도 시세가 없는 유니버스 종목은 받는다(F011 슬라이스 3b) */
 
@@ -123,6 +123,74 @@ describe("PollKrStockQuotes — 실시간 종목 칸 채우기 나누기 (SRV-RE
     at = "2026-10-07T23:45:00Z"; // 08:45 — 5분 회차
     await poll.execute();
     assert.equal(asked.length, all.length);
+  });
+});
+
+// FR-5 — 칸 채우기만 마감에 걸린다. 다른 작업이 같은 KIS 줄을 써서 조회가 느려도 회차가 1분을 넘기지 않게
+describe("PollKrStockQuotes — 칸 채우기 마감 (SRV-REQ-257 FR-5)", () => {
+  const REALTIME = Array.from({ length: 41 }, (_, i) => String(100000 + i * 37).padStart(6, "0"));
+  const POLLED = Array.from({ length: 17 }, (_, i) => String(900000 + i).padStart(6, "0"));
+  /** 조회 한 번에 `perCallMs` 씩 흐르는 시계 · 같은 인스턴스로 여러 분을 돈다 */
+  const setupSlow = (perCallMs: number) => {
+    let clock = Date.parse(REGULAR) + 60_000; // 10:01 KST — 칸 1
+    const asked: string[] = [];
+    const kis = {
+      quote: async (code: string) => {
+        asked.push(code);
+        clock += perCallMs;
+        return { code } as unknown as KrStockQuoteFact;
+      },
+    } as unknown as KrStockQuotePort;
+    const store = { quotes: async () => [], realtimeFreshCodes: async () => REALTIME, upsertQuotes: async () => {} } as unknown as KrStockStore;
+    const universe = { execute: async () => [...REALTIME, ...POLLED] } as unknown as ResolveKrStockUniverse;
+    const poll = new PollKrStockQuotes(kis, store, calendar, universe, () => new Date(clock));
+    const nextMinute = () => {
+      clock = (Math.floor(clock / 60_000) + 1) * 60_000;
+    };
+    return { poll, asked, nextMinute };
+  };
+
+  it("마감이 지나도 폴링 종목은 다 받는다 — 넘기는 것은 칸 채우기뿐", async () => {
+    const { poll, asked } = setupSlow(5_000); // 폴링 17종목만으로 85초 — 마감 넘김
+    const r = await poll.execute();
+    for (const code of POLLED) assert.ok(asked.includes(code), code);
+    assert.equal(asked.filter((c) => REALTIME.includes(c)).length, 0);
+    assert.ok(r.skipped === false && r.deferred > 0);
+  });
+
+  it("마감 뒤 새 칸 채우기를 시작하지 않는다 · 마감 안이면 이번 분 칸을 다 받는다", async () => {
+    const fast = setupSlow(100);
+    await fast.poll.execute();
+    const slot1 = REALTIME.filter((c) => krFieldRefreshSlot(c) === 1);
+    assert.deepEqual(fast.asked.filter((c) => REALTIME.includes(c)).sort(), slot1.sort());
+
+    const slow = setupSlow(2_000); // 17 × 2초 = 34초 뒤 칸 채우기 — 마감까지 몇 개만
+    const r = await slow.poll.execute();
+    const started = slow.asked.filter((c) => REALTIME.includes(c)).length;
+    assert.ok(started > 0 && started < slot1.length, `시작 ${started} / 칸 ${slot1.length}`);
+    assert.equal(r.skipped === false && r.deferred, slot1.length - started);
+    assert.ok(KR_FIELD_REFRESH_DEADLINE_MS < 60_000);
+  });
+
+  it("넘긴 칸은 다음 회차가 제 분 칸보다 먼저 받는다", async () => {
+    const { poll, asked, nextMinute } = setupSlow(2_000);
+    await poll.execute();
+    const deferred = REALTIME.filter((c) => krFieldRefreshSlot(c) === 1 && !asked.includes(c));
+    asked.length = 0;
+    nextMinute();
+    await poll.execute();
+    const firstField = asked.filter((c) => REALTIME.includes(c));
+    assert.ok(firstField.length > 0);
+    assert.deepEqual(firstField, deferred.slice(0, firstField.length));
+  });
+
+  it("실측 부하(조회당 1.3초)에선 10분 안에 모든 실시간 종목을 받는다", async () => {
+    const { poll, asked, nextMinute } = setupSlow(1_300);
+    for (let i = 0; i < 10; i++) {
+      await poll.execute();
+      nextMinute();
+    }
+    for (const code of REALTIME) assert.ok(asked.includes(code), code);
   });
 });
 

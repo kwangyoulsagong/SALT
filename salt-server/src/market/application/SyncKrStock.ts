@@ -496,6 +496,14 @@ const OFF_REGULAR_EVERY_MINUTES = 5;
  * **0(:x0 · :x5)은 쓰지 않는다** — :x0 엔 슬롯 밖 5분봉(`kr-slotless-minute-bars`, 47 ~ 65초)이 같은 KIS 줄을 써서
  * 실시간 9종목만 얹혀도 회차가 50 ~ 75초였다(재기동 뒤 실측, FR-4). 1 ~ 4 네 분에 나눈다
  */
+/**
+ * 회차 시작 뒤 이 시간이 지나면 실시간 종목 칸 채우기를 새로 시작하지 않고 다음 회차로 넘긴다(FR-5). 매분 사슬은 현재가 뒤에
+ * 보유 평가 · 지수 · VI 가 붙고, 같은 KIS 줄을 다른 작업(:x0 슬롯 밖 5분봉 · :x3 프로그램 매매 · :15 · :45 업종)이 나눠 쓴다 —
+ * 분 배정만으로는 그 일정에 끌려다녀 61초 회차가 남았다(#289 재기동 뒤 시간당 3회, 2026-12-09).
+ * 35초 = 마감 전에 시작한 조회(동시 6) 끝 + 사슬 뒤 작업(KIS 3 ~ 5건)이 1분 안에 들어오는 값
+ */
+export const KR_FIELD_REFRESH_DEADLINE_MS = 35_000;
+
 export const krFieldRefreshSlot = (code: string): number => {
   let hash = 0x811c9dc5;
   for (let i = 0; i < code.length; i++) hash = Math.imul(hash ^ code.charCodeAt(i), 0x01000193);
@@ -515,6 +523,8 @@ export const krFieldRefreshSlot = (code: string): number => {
  */
 export class PollKrStockQuotes {
   private polledOnce = false;
+  /** 마감 시각을 넘겨 다음 회차로 넘긴 실시간 종목 칸 채우기 — 다음 정규장 회차가 제 분 종목보다 먼저 받는다 */
+  private readonly deferred = new Set<string>();
 
   constructor(
     private readonly kis: KrStockQuotePort,
@@ -529,19 +539,25 @@ export class PollKrStockQuotes {
     const session = await loadKrSession(this.calendar, at);
     const minute = Math.floor(at.getTime() / 60_000);
     const regular = session.session === "regular" || session.session === "closing_auction";
-    const due = regular || (isKrQuoteWindow(session) && minute % OFF_REGULAR_EVERY_MINUTES === 0);
+    const pollDue = regular || (isKrQuoteWindow(session) && minute % OFF_REGULAR_EVERY_MINUTES === 0);
 
     // 기동 직후 한 번은 받되, 시간외 단일가 중이면 받지 않는다 — 그 시간 현재가는 시간외 값이다(isKrQuoteWindow)
     const bootFill = !this.polledOnce && session.session !== "after_hours_single";
     let codes: string[];
-    if (due || bootFill) {
+    let fieldCodes = new Set<string>();
+    if (pollDue || bootFill) {
       this.polledOnce = true;
       // 실시간 값이 90초 안에 들어온 종목은 체결이 이미 현재가를 준다 — 상하한 · PER 같은 나머지 칸만 5분마다 채운다.
-      // 정규장엔 그 칸 채우기를 종목마다 정해진 분에 나눠 받는다(`krFieldRefreshSlot`). 장 밖 회차(5분마다)는 전부
+      // 정규장엔 그 칸 채우기를 종목마다 정해진 분에 나눠 받는다(`krFieldRefreshSlot`). 장 밖 회차(5분마다)는 전부.
+      // 순서는 폴링 종목(실시간 없음) → 넘겨받은 칸 → 이번 분 칸 — 칸 채우기만 마감에 걸린다(FR-5)
       const slot = minute % OFF_REGULAR_EVERY_MINUTES;
-      const fresh = regular ? await this.store.realtimeFreshCodes(new Date(at.getTime() - 90_000)) : [];
-      const covered = new Set(fresh.filter((code) => krFieldRefreshSlot(code) !== slot));
-      codes = (await this.universe.execute()).filter((code) => !covered.has(code));
+      const fresh = new Set(regular ? await this.store.realtimeFreshCodes(new Date(at.getTime() - 90_000)) : []);
+      const universe = await this.universe.execute();
+      const carried = universe.filter((code) => fresh.has(code) && this.deferred.has(code));
+      const due = universe.filter((code) => fresh.has(code) && !this.deferred.has(code) && krFieldRefreshSlot(code) === slot);
+      this.deferred.clear();
+      fieldCodes = new Set([...carried, ...due]);
+      codes = [...universe.filter((code) => !fresh.has(code)), ...carried, ...due];
     } else {
       // 시간외 단일가 중엔 받지 않는다 — 그 시간 현재가는 시간외 값이다
       if (session.session === "after_hours_single") return { skipped: true as const, session: session.session };
@@ -555,9 +571,15 @@ export class PollKrStockQuotes {
     let failed = 0;
     let tripped = false;
 
+    const startedAt = this.now().getTime();
     await mapConcurrent(codes, KIS_CONCURRENCY, async (code) => {
       // 서킷이 열리면 남은 종목은 부르지 않는다(FR-90) — 장애에 한도만 태우지 않는다
       if (tripped) return;
+      // 칸 채우기는 마감 뒤 새로 시작하지 않는다 — 회차가 1분을 넘겨 다음 분 폴링이 건너뛰지 않게(FR-5)
+      if (fieldCodes.has(code) && this.now().getTime() - startedAt > KR_FIELD_REFRESH_DEADLINE_MS) {
+        this.deferred.add(code);
+        return;
+      }
       try {
         facts.push(await this.kis.quote(code));
         consecutive = 0;
@@ -573,7 +595,7 @@ export class PollKrStockQuotes {
     });
 
     await this.store.upsertQuotes(facts, "poll_1m", this.now());
-    return { skipped: false as const, session: session.session, codes: codes.length, updated: facts.length, failed };
+    return { skipped: false as const, session: session.session, codes: codes.length, updated: facts.length, failed, deferred: this.deferred.size };
   }
 }
 
