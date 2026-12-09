@@ -492,12 +492,14 @@ const OFF_REGULAR_EVERY_MINUTES = 5;
  * 실시간 종목이 나머지 칸(상하한 · PER …)을 받는 분 — `분 % 5` 가 이 값일 때. 종목 코드의 고정 해시(FNV-1a)라
  * 유니버스 · 실시간 슬롯이 바뀌어도 한 종목의 간격은 늘 5분이다.
  * 전: 41종목을 :x0 · :x5 에 몰아 받아(모의 키 초당 1건) 그 회차가 65 ~ 95초 — 다음 분 회차가 매번 건너뛰어
- * 폴링 종목 현재가가 5분마다 2분 묵었다(장중 시간당 12회, 2026-12-09 `SRV-REQ-257`)
+ * 폴링 종목 현재가가 5분마다 2분 묵었다(장중 시간당 12회, 2026-12-09 `SRV-REQ-257`).
+ * **0(:x0 · :x5)은 쓰지 않는다** — :x0 엔 슬롯 밖 5분봉(`kr-slotless-minute-bars`, 47 ~ 65초)이 같은 KIS 줄을 써서
+ * 실시간 9종목만 얹혀도 회차가 50 ~ 75초였다(재기동 뒤 실측, FR-4). 1 ~ 4 네 분에 나눈다
  */
 export const krFieldRefreshSlot = (code: string): number => {
   let hash = 0x811c9dc5;
   for (let i = 0; i < code.length; i++) hash = Math.imul(hash ^ code.charCodeAt(i), 0x01000193);
-  return (hash >>> 0) % OFF_REGULAR_EVERY_MINUTES;
+  return 1 + ((hash >>> 0) % (OFF_REGULAR_EVERY_MINUTES - 1));
 };
 
 /**

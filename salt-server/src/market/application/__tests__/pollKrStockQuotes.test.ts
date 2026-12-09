@@ -96,7 +96,11 @@ describe("PollKrStockQuotes — 실시간 종목 칸 채우기 나누기 (SRV-RE
 
   it("한 종목의 칸은 늘 같은 분 — 유니버스가 바뀌어도 간격 5분", () => {
     assert.equal(krFieldRefreshSlot("005930"), krFieldRefreshSlot("005930"));
-    for (const code of REALTIME) assert.ok([0, 1, 2, 3, 4].includes(krFieldRefreshSlot(code)));
+    for (const code of REALTIME) assert.ok([1, 2, 3, 4].includes(krFieldRefreshSlot(code)));
+  });
+
+  it(":x0 · :x5 엔 실시간 종목 칸을 받지 않는다 — :x0 엔 슬롯 밖 5분봉이 같은 KIS 줄을 쓴다 (FR-4)", async () => {
+    for (const i of [0, 5]) assert.deepEqual((await run(minuteOf(i))).sort(), [...POLLED].sort(), `${i}분`);
   });
 
   it("장전 5분 회차는 실시간 신선 여부와 무관하게 전부 · 그 사이 분엔 0", async () => {
