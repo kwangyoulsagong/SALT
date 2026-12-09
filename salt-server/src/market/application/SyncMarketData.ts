@@ -30,6 +30,8 @@ export class SyncMarketListings {
 
   async execute() {
     const listings = await this.exchange.krwMarkets();
+    // 빈 목록이면 활성 종목 전부가 상장 폐지로 찍힌다 — 거래소 응답 이상이지 상장이 0 인 것이 아니다
+    if (listings.length === 0) throw new Error("거래소 상장 목록이 비었다 — 상장 폐지 반영을 건너뛴다");
 
     await this.assets.upsertListings(listings);
     await this.assets.markDelistedExcept(listings.map((m) => m.symbol));
@@ -42,6 +44,8 @@ export class SyncMarketListings {
 /** 거래소 티커 배치 크기. 원문 상수다. */
 const PRICE_BATCH = 100;
 const PRICE_BATCH_PAUSE_MS = 100;
+/** 답 없는 종목으로 상장 목록을 다시 맞추는 최소 간격(`SRV-REQ-258`) */
+export const RELIST_COOLDOWN_MS = 30 * 60_000;
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
@@ -54,21 +58,43 @@ const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 export class UpdateAllMarketPrices {
   constructor(
     private readonly assets: MarketAssetRepository,
-    private readonly exchange: ExchangeQuotePort
+    private readonly exchange: ExchangeQuotePort,
+    /**
+     * 거래소가 답하지 않은 종목이 있으면 회차 끝에 한 번 — 상장 폐지를 다음 6시간 동기화까지 미루지 않는다(`SRV-REQ-258`).
+     * 거래소가 모르는 종목은 어댑터가 빼고 부르므로(`tickersSkippingUnknown`) 시세는 멈추지 않지만, 활성으로 남으면
+     * 매분 404 → 목록 → 다시 부르기를 되풀이한다
+     */
+    private readonly listings: Pick<SyncMarketListings, "execute"> | null = null,
+    private readonly now: () => number = Date.now
   ) {}
+
+  /** 마지막으로 상장 목록을 다시 맞춘 시각 — 다른 이유로 계속 빠지는 종목이 매분 동기화(300행 upsert)를 부르지 않게 */
+  private relistedAt = -Infinity;
 
   async execute() {
     const symbols = await this.assets.activeSymbols();
+    const missing: string[] = [];
+    let updated = 0;
 
     for (let i = 0; i < symbols.length; i += PRICE_BATCH) {
       const batch = symbols.slice(i, i + PRICE_BATCH);
       const quotes = await this.exchange.currentPrices(batch);
       await this.assets.applyQuotes(quotes);
+      updated += quotes.length;
+
+      const answered = new Set(quotes.map((q) => q.symbol.toUpperCase()));
+      missing.push(...batch.filter((s) => !answered.has(s.toUpperCase())));
 
       if (i + PRICE_BATCH < symbols.length) await sleep(PRICE_BATCH_PAUSE_MS);
     }
 
-    return { updated: symbols.length };
+    if (missing.length > 0 && this.listings && this.now() - this.relistedAt >= RELIST_COOLDOWN_MS) {
+      this.relistedAt = this.now();
+      logger.warn(`시세 갱신 — 거래소가 답하지 않은 종목 ${missing.join(", ")} · 상장 목록을 다시 맞춘다`);
+      await this.listings.execute();
+    }
+
+    return { updated, missing: missing.length };
   }
 }
 
