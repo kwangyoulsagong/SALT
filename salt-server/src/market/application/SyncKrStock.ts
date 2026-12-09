@@ -485,8 +485,20 @@ export class SyncKrFullDailyCandles {
 
 /** 연속 실패가 이만큼이면 이번 회차를 멈춘다(FR-90 서킷) — 장애에 한도만 태우지 않는다 */
 const CIRCUIT_FAILURES = 5;
-/** 장전 · 시간외는 5분 간격(F011 §Worker) */
+/** 장전 · 시간외는 5분 간격(F011 §Worker). 정규장 실시간 종목의 나머지 칸 채우기 주기도 같다 */
 const OFF_REGULAR_EVERY_MINUTES = 5;
+
+/**
+ * 실시간 종목이 나머지 칸(상하한 · PER …)을 받는 분 — `분 % 5` 가 이 값일 때. 종목 코드의 고정 해시(FNV-1a)라
+ * 유니버스 · 실시간 슬롯이 바뀌어도 한 종목의 간격은 늘 5분이다.
+ * 전: 41종목을 :x0 · :x5 에 몰아 받아(모의 키 초당 1건) 그 회차가 65 ~ 95초 — 다음 분 회차가 매번 건너뛰어
+ * 폴링 종목 현재가가 5분마다 2분 묵었다(장중 시간당 12회, 2026-12-09 `SRV-REQ-257`)
+ */
+export const krFieldRefreshSlot = (code: string): number => {
+  let hash = 0x811c9dc5;
+  for (let i = 0; i < code.length; i++) hash = Math.imul(hash ^ code.charCodeAt(i), 0x01000193);
+  return (hash >>> 0) % OFF_REGULAR_EVERY_MINUTES;
+};
 
 /**
  * 현재가 1분 폴링(FR-23). 워커는 매분 부르고, **부를지 말지는 여기서** 장 상태로 정한다.
@@ -522,10 +534,12 @@ export class PollKrStockQuotes {
     let codes: string[];
     if (due || bootFill) {
       this.polledOnce = true;
-      // 실시간 값이 90초 안에 들어온 종목은 체결이 이미 현재가를 준다 — 상하한 · PER 같은 나머지 칸만 5분마다 채운다
-      const fullRefresh = minute % OFF_REGULAR_EVERY_MINUTES === 0;
-      const realtime = fullRefresh ? new Set<string>() : new Set(await this.store.realtimeFreshCodes(new Date(at.getTime() - 90_000)));
-      codes = (await this.universe.execute()).filter((code) => !realtime.has(code));
+      // 실시간 값이 90초 안에 들어온 종목은 체결이 이미 현재가를 준다 — 상하한 · PER 같은 나머지 칸만 5분마다 채운다.
+      // 정규장엔 그 칸 채우기를 종목마다 정해진 분에 나눠 받는다(`krFieldRefreshSlot`). 장 밖 회차(5분마다)는 전부
+      const slot = minute % OFF_REGULAR_EVERY_MINUTES;
+      const fresh = regular ? await this.store.realtimeFreshCodes(new Date(at.getTime() - 90_000)) : [];
+      const covered = new Set(fresh.filter((code) => krFieldRefreshSlot(code) !== slot));
+      codes = (await this.universe.execute()).filter((code) => !covered.has(code));
     } else {
       // 시간외 단일가 중엔 받지 않는다 — 그 시간 현재가는 시간외 값이다
       if (session.session === "after_hours_single") return { skipped: true as const, session: session.session };
