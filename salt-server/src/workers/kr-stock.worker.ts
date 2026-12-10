@@ -114,6 +114,7 @@ export const startKrStockWorkers = () => {
     { name: "kr-news-titles", expression: "* * * * *", run: () => kr.pollNewsTitles.execute() },
     // 과거 제목 백필(F017 단계 6) — 1년 앞까지 닿으면 회차가 바로 끝난다(쿼리 한 번). 매분 수집과 30초 엇갈린다.
     // 매분 수집이 남긴 구멍(맥 수면 등)이 먼저 — 남아 있으면 그 회차 1년 백필은 건너뛴다(`SRV-REQ-064` FR-3)
+    // 1년 백필은 시세 창(개장일 08:30~16:00) 밖에서만 KIS 를 부른다 — 판정은 유스케이스 안(`SRV-REQ-259`). 구멍 메우기는 장중에도 2쪽
     {
       name: "kr-news-backfill",
       expression: "30 * * * * *",

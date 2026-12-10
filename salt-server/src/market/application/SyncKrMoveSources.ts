@@ -15,6 +15,7 @@ import {
   krNewsPageCursor,
   KR_NEWS_RETENTION_DAYS,
   krNewsBackfillPages,
+  KR_NEWS_BACKFILL_OFF_HOURS_PAGES,
   KR_VI_RETENTION_DAYS,
   KR_INDEX_DAILY_PAGE,
   KR_INDEX_DAILY_REFILL_BELOW,
@@ -29,7 +30,7 @@ import {
   type KrProgramFlowFact,
   type KrSectorIndexFact,
 } from "../domain";
-import { loadKrSession, type ResolveKrStockUniverse } from "./SyncKrStock";
+import { loadKrBackfillWindow, loadKrSession, type ResolveKrStockUniverse } from "./SyncKrStock";
 
 /**
  * 국내 등락 원천 수집(F016 단계 B · `SRV-REQ-051` FR-1 · 4 · 5). 워커가 매분 부르고 부를지는 여기서 정한다.
@@ -119,7 +120,9 @@ export class PollKrNewsTitles {
 /**
  * 과거 제목 백필(F017 단계 6 · `SRV-REQ-053` FR-6) — 측정 태그의 "같은 종류 과거 반응"은 1년 표본이 있어야 선다.
  * 표의 가장 이른 제목에서 **뒤로** 쪽을 넘겨 `KR_NEWS_BACKFILL_DAYS` 앞까지 간다(이어 하기 위치 = 표 안의 가장 이른 시각 — 따로 적지 않는다).
- * 쪽은 KIS 한도 맨 뒤(`backfill`), 한 회차 쪽 수는 장 시간이면 2 · 밖이면 30(`krNewsBackfillPages`). 저장 규칙은 매분 수집과 같다
+ * 쪽은 KIS 한도 맨 뒤(`backfill`), 한 회차 30쪽. **시세 창(개장일 08:30~16:00, `krBackfillWindow`)엔 KIS 를 부르지 않는다**(`SRV-REQ-259`) —
+ * 장중 2쪽 회차(26~85초)가 같은 KIS 한도(모의 키 1건/s)를 써 국내 현재가 폴링이 다음 분을 건너뛰었다(12-09 오후 9번 중 가장 잦은 겹침).
+ * 1년 전 제목은 급하지 않다 — 다른 큰 백필(전 종목 일봉 · 5분봉)과 같은 창 밖 규칙. 쉬는 회차도 위치를 그대로 적는다(모니터가 위치를 잃지 않게). 저장 규칙은 매분 수집과 같다
  * (관련 종목 있는 것만 · 광고성 표시). 같은 초에 40건이 몰려 쪽이 안 넘어가면 1초 앞으로 건너뛴다 — 멈춰 서지 않게(그 초의 나머지는 놓친다, 기록만)
  * **정정 2026-12-02(`SRV-REQ-065`)**: 자정에 닿으면 `000000` 을 보내 원천이 그날 저녁을 돌려줬고, 위치가 앞으로 되돌아가 10-28 안에서
  * 2주 헛돌았다. 쪽 입력은 `krNewsPageCursor` 로만 만들고 위치는 뒤로만 간다.
@@ -128,6 +131,7 @@ export class BackfillKrNewsTitles {
   constructor(
     private readonly kis: KrMoveSourcePort,
     private readonly store: KrMoveSourceStore,
+    private readonly calendar: KrMarketCalendarStore,
     private readonly promoPatterns: readonly RegExp[],
     private readonly now: () => Date = () => new Date()
   ) {}
@@ -144,13 +148,20 @@ export class BackfillKrNewsTitles {
     const start = saved0 && saved0.getTime() < earliest.getTime() ? saved0 : earliest;
     if (start.getTime() <= target.getTime()) return { done: true as const, pages: 0, saved: 0 };
 
-    const budget = krNewsBackfillPages(at);
+    const window = await loadKrBackfillWindow(this.calendar, at);
+    if (!window.open) {
+      const reopens = kstHhmmss(window.reopensAt);
+      reportRun({ rows: 0, cursorBefore: start.toISOString(), cursorAfter: start.toISOString(), note: `시세 창 쉼 · ${reopens.hhmmss.slice(0, 2)}:${reopens.hhmmss.slice(2, 4)} 재개 · 목표 ${target.toISOString().slice(0, 10)}` });
+      return { done: false, pages: 0, saved: 0, paused: true as const };
+    }
+    const budget = KR_NEWS_BACKFILL_OFF_HOURS_PAGES;
     let position = start;
     let pages = 0;
     let saved = 0;
     let reached = false;
     try {
-      while (pages < budget) {
+      // 창 밖에서 시작한 회차가 08:30 을 넘기면 그 자리에서 접는다(30쪽 ≈ 30초+)
+      while (pages < budget && this.now().getTime() < window.stopAt.getTime()) {
         const page = await this.kis.newsTitlesPage(krNewsPageCursor(position), { backfill: true });
         pages++;
         if (page.length === 0) {
@@ -188,7 +199,7 @@ export class BackfillKrNewsTitles {
 
 /**
  * 구멍 메우기(`SRV-REQ-064` FR-2) — 매분 수집이 못 닿고 남긴 구간을 `to` 에서 **뒤로** 쪽을 넘겨 `from` 까지. 최근 구간 먼저.
- * 쪽 수 · 우선순위는 1년 백필과 같다(`krNewsBackfillPages` · KIS 한도 맨 뒤). 회차가 끝나면 위치를 `to` 에 적어 다음 회차가 잇는다.
+ * 쪽 수는 `krNewsBackfillPages`(장 시간 2 · 밖 30 — 최근 구간이라 1년 백필과 달리 장중에도 돈다) · KIS 한도 맨 뒤. 회차가 끝나면 위치를 `to` 에 적어 다음 회차가 잇는다.
  * 같은 초에 쪽이 꽉 차면 1초 앞으로 건너뛴다(백필과 같은 규칙 — 그 초의 나머지는 놓친다). 저장 규칙은 매분 수집과 같다.
  * `pending` = 구멍이 남았나 — 남았으면 워커가 그 회차 1년 백필을 건너뛴다(최근 구간이 먼저 쓰인다)
  */
