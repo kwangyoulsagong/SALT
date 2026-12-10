@@ -98,8 +98,11 @@ export const KR_NEWS_FRESHNESS_WINDOW_DAYS = 8;
 /** 과거 제목 백필 목표(F017 단계 6) — 원천이 1년 전 쪽도 준다(2026-11-12 실측 2025-11-03 15:00 쪽 40건) */
 export const KR_NEWS_BACKFILL_DAYS = 365;
 
+/** 1년 제목 백필 한 회차 쪽 수 — 시세 창 밖에서만 돈다(`SRV-REQ-259`, 창 안은 0쪽) */
+export const KR_NEWS_BACKFILL_OFF_HOURS_PAGES = 30;
+
 /**
- * 백필 한 회차 쪽 수 — 장 시간(평일 08:30~16:00 KST)엔 2쪽만(현재가 · 호가가 한도를 쓴다), 그 밖엔 30쪽(1건/s 에서 한 회차가 1분 안에 끝난다).
+ * 구멍 메우기 한 회차 쪽 수 — 장 시간(평일 08:30~16:00 KST)엔 2쪽만(현재가 · 호가가 한도를 쓴다), 그 밖엔 30쪽(1건/s 에서 한 회차가 1분 안에 끝난다).
  * 하루 약 35쪽 × 365일 ≈ 1.3만 쪽 — 장 밖 매분 30쪽이면 약 7시간. 쪽은 KIS 한도 맨 뒤(`backfill`)라 다른 호출을 밀지 않는다
  */
 export const krNewsBackfillPages = (now: Date): number => {

@@ -291,3 +291,22 @@ test("위치 이력 합치기 — 원장 구간은 원장만 · 이력 칸이 �
   assert.equal(mergeBackfillPoints(ticks, []).length, ticks.length);
 });
 
+
+test("B1 국내 제목 1년 — 장중엔 서버가 쉰다(SRV-REQ-259): 같은 위치 회차가 쌓여도 대기 · 16:00 뒤 30분 넘게 그대로면 멈춤", async () => {
+  const { readFile } = await import("node:fs/promises");
+  const conf = JSON.parse(await readFile(new URL("../collectors.json", import.meta.url), "utf8"));
+  const cfg = conf.collectors.find((c) => c.id === "B1");
+  const target = k("2025-12-02 00:00");
+  const pos = k("2026-06-15 15:47");
+  // 08:29 에 마지막으로 움직이고 그 뒤 매분 같은 위치(쉬는 회차)
+  const series = (now) => {
+    const pts = [{ t: k("2026-12-02 08:28"), pos: pos + 10 * M }, { t: k("2026-12-02 08:29"), pos }];
+    for (let t = k("2026-12-02 08:30"); t <= now; t += M) pts.push({ t, pos });
+    return { pos, target, points: pts, runs: pts.map((p) => ({ t: p.t, status: "ok" })) };
+  };
+  assert.equal(judgeBackfill(cfg, series(k("2026-12-02 15:59")), k("2026-12-02 15:59")).state, "wait");
+  assert.equal(judgeBackfill(cfg, series(k("2026-12-02 16:10")), k("2026-12-02 16:10")).state, "run");
+  const late = judgeBackfill(cfg, series(k("2026-12-02 16:40")), k("2026-12-02 16:40"));
+  assert.equal(late.state, "stall");
+  assert.match(late.note, /헛돌기/);
+});

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { runWithProgress, type RunProgress } from "../../../shared/lib/runReport";
 
 import {
   isKrNewsPollMinute,
@@ -47,6 +48,20 @@ const calendar = (open: boolean): KrMarketCalendarStore => ({
     const out = [];
     for (let d = new Date(`${from}T00:00:00Z`); d.toISOString().slice(0, 10) <= to; d = new Date(d.getTime() + 86_400_000)) {
       const date = d.toISOString().slice(0, 10);
+      out.push({ date, isOpen: open, isTradingDay: open, isBusinessDay: open, isSettlementDay: open });
+    }
+    return out;
+  },
+});
+/** 평일 개장 · 주말 휴장 · `holidays` 는 휴장 평일 */
+const weekdayCalendar = (holidays: string[] = []): KrMarketCalendarStore => ({
+  upsertDays: async () => {},
+  daysFromDailyCandles: async () => [],
+  days: async (from, to) => {
+    const out = [];
+    for (let d = new Date(`${from}T00:00:00Z`); d.toISOString().slice(0, 10) <= to; d = new Date(d.getTime() + 86_400_000)) {
+      const date = d.toISOString().slice(0, 10);
+      const open = d.getUTCDay() >= 1 && d.getUTCDay() <= 5 && !holidays.includes(date);
       out.push({ date, isOpen: open, isTradingDay: open, isBusinessDay: open, isSettlementDay: open });
     }
     return out;
@@ -354,7 +369,7 @@ describe("FillKrNewsTitleGaps — 구멍의 to 에서 뒤로 from 까지 · 최�
 });
 
 describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1년 앞까지(F017 단계 6)", () => {
-  const run = async (opts: { pages: Array<KrNewsTitleFact[] | Error>; earliest: Date | null; at?: Date; position?: Date | null }) => {
+  const run = async (opts: { pages: Array<KrNewsTitleFact[] | Error>; earliest: Date | null; at?: Date; position?: Date | null; holidays?: string[]; clock?: () => Date }) => {
     const asked: Array<{ before: { date: string; hhmmss: string } | null; backfill?: boolean }> = [];
     const saved: string[] = [];
     const positions: Date[] = [];
@@ -376,8 +391,14 @@ describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1
       },
     } as unknown as KrMoveSourceStore;
     // 기본 시각 = 장 밖(토요일) — 한 회차 30쪽
-    const result = await new BackfillKrNewsTitles(kis, store, [], () => opts.at ?? kst("11:00", "2026-11-07")).execute();
-    return { asked, saved, result, positions };
+    const at = opts.at ?? kst("11:00", "2026-11-07");
+    const reports: RunProgress[] = [];
+    const progress: RunProgress = {};
+    const result = await runWithProgress(progress, () =>
+      new BackfillKrNewsTitles(kis, store, weekdayCalendar(opts.holidays), [], opts.clock ?? (() => at)).execute()
+    );
+    reports.push(progress);
+    return { asked, saved, result, positions, report: reports[0] };
   };
 
   it("쪽 수 경계 — 평일 08:30~16:00 KST 만 2쪽, 그 밖(평일 08:29 · 16:00 · 주말)은 30쪽", () => {
@@ -423,10 +444,48 @@ describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1
     assert.deepEqual(asked.slice(0, 2).map((a) => a.before?.hhmmss), ["104000", "103959"]);
   });
 
-  it("장 시간이면 2쪽에서 멈춘다 · 한도 초과면 받은 쪽만 저장하고 접는다", async () => {
-    const pages = [[title("3", "10:30")], [title("2", "10:20")], [title("1", "10:10")]];
-    const market = await run({ pages, earliest: kst("10:40", "2026-11-06"), at: kst("11:00", "2026-11-12") });
-    assert.equal(market.asked.length, 2);
+  it("시세 창(개장일 08:30~16:00 · 수능일 ~17:00)엔 KIS 0번 — 밖(08:29 · 16:00 · 주말 · 휴장 평일)은 30쪽까지(SRV-REQ-259)", async () => {
+    const pages = Array.from({ length: 40 }, (_, i) => [title(String(i), `10:${String(39 - i).padStart(2, "0")}`)]);
+    const table: Array<[string, string, string[], number]> = [
+      ["2026-11-06", "08:29", [], 30],
+      ["2026-11-06", "08:30", [], 0],
+      ["2026-11-06", "11:00", [], 0],
+      ["2026-11-06", "15:59", [], 0],
+      ["2026-11-06", "16:00", [], 30],
+      ["2026-11-07", "11:00", [], 30],
+      ["2026-11-06", "11:00", ["2026-11-06"], 30],
+      // 수능일(2026-11-19)은 장이 1시간 늦다 — 장후 시간외 종가가 17:00 에 끝난다
+      ["2026-11-19", "16:30", [], 0],
+      ["2026-11-19", "17:00", [], 30],
+    ];
+    for (const [d, hm, holidays, n] of table) {
+      const r = await run({ pages, earliest: kst("10:40", "2026-11-05"), at: kst(hm, d), holidays });
+      assert.equal(r.asked.length, n, `${d} ${hm} ${holidays.join(",")}`);
+    }
+  });
+
+  it("쉬는 회차도 위치를 그대로 적고 재개 시각을 남긴다 — 모니터가 위치를 잃지 않게 · 위치 저장 0", async () => {
+    const position = kst("09:00", "2026-06-15");
+    const r = await run({ pages: [[title("1", "10:30")]], earliest: kst("10:40", "2026-11-05"), position, at: kst("11:00", "2026-11-06") });
+    assert.equal(r.result.paused, true);
+    assert.equal(r.result.done, false);
+    assert.deepEqual(r.positions, []);
+    assert.equal(r.report?.cursorBefore, position.toISOString());
+    assert.equal(r.report?.cursorAfter, position.toISOString());
+    assert.match(r.report?.note ?? "", /시세 창 쉼 · 08:30 재개|시세 창 쉼 · 16:00 재개/);
+    assert.match(r.report?.note ?? "", /목표 \d{4}-\d{2}-\d{2}/);
+  });
+
+  it("창 밖에서 시작한 회차가 08:30 에 닿으면 그 쪽에서 접는다", async () => {
+    const pages = Array.from({ length: 40 }, (_, i) => [title(String(i), `10:${String(39 - i).padStart(2, "0")}`)]);
+    let calls = 0;
+    // 08:29:50 에서 시계를 읽을 때마다 5초 — 08:30 에 닿으면 다음 쪽을 부르지 않는다
+    const clock = () => new Date(kst("08:29", "2026-11-06").getTime() + 50_000 + 5_000 * calls++);
+    const r = await run({ pages, earliest: kst("10:40", "2026-11-05"), clock });
+    assert.ok(r.asked.length > 0 && r.asked.length < 30, `쪽 ${r.asked.length}`);
+  });
+
+  it("한도 초과면 받은 쪽만 저장하고 접는다", async () => {
     const limited = await run({ pages: [[title("3", "10:30")], rateLimited], earliest: kst("10:40", "2026-11-06") });
     assert.deepEqual(limited.saved, ["3"]);
     assert.equal(limited.result.done, false);
@@ -451,7 +510,7 @@ describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1
   it("관련 종목 없는 구간도 지난 자리를 적고 다음 회차가 거기서 잇는다 — 같은 자리 헛돌기 0(2026-12-07 · SRV-REQ-254)", async () => {
     // 2026-12-07 장중: 08-06 05:00 KST 앞 새벽 제목은 관련 종목이 없어 저장 0 → 가장 이른 제목이 그대로 → 매 회차 같은 2쪽
     const dawn = (serial: string, t: string) => ({ ...titleAt(serial, `2026-08-06T${t}`), codes: [] as string[] });
-    const at = kst("10:12", "2026-12-07");
+    const at = kst("16:12", "2026-12-07"); // 장 마감 뒤(장중은 SRV-REQ-259 로 쉰다)
     const earliest = kstAt("2026-08-06T05:00:00");
     const first = await run({ pages: [[dawn("b", "04:30:00")], [dawn("a", "03:47:36")]], earliest, at });
     assert.deepEqual(first.saved, []);

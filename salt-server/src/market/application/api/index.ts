@@ -549,7 +549,7 @@ const createKrStockUseCases = (
     pollViEvents: new PollKrViEvents(deps.statusSource, deps.status, deps.calendar),
     inferMarketActions: new InferKrMarketActions(deps.supplement, deps.status, deps.calendar),
     pollNewsTitles: new PollKrNewsTitles(deps.moveSourceSource, deps.moveSources, deps.newsPromoPatterns),
-    backfillNewsTitles: new BackfillKrNewsTitles(deps.moveSourceSource, deps.moveSources, deps.newsPromoPatterns),
+    backfillNewsTitles: new BackfillKrNewsTitles(deps.moveSourceSource, deps.moveSources, deps.calendar, deps.newsPromoPatterns),
     fillNewsTitleGaps: new FillKrNewsTitleGaps(deps.moveSourceSource, deps.moveSources, deps.newsPromoPatterns),
     pollSectorIndices: new PollKrSectorIndices(deps.moveSourceSource, deps.moveSources, deps.calendar, universe),
     pollProgramFlows: new PollKrProgramFlows(deps.moveSourceSource, deps.moveSources, deps.calendar, universe),
