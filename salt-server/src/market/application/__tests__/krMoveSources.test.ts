@@ -444,7 +444,7 @@ describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1
     assert.deepEqual(asked.slice(0, 2).map((a) => a.before?.hhmmss), ["104000", "103959"]);
   });
 
-  it("시세 창(개장일 08:30~16:00)엔 KIS 0번 — 밖(08:29 · 16:00 · 주말 · 휴장 평일)은 30쪽까지(SRV-REQ-259)", async () => {
+  it("시세 창(개장일 08:30~16:00 · 수능일 ~17:00)엔 KIS 0번 — 밖(08:29 · 16:00 · 주말 · 휴장 평일)은 30쪽까지(SRV-REQ-259)", async () => {
     const pages = Array.from({ length: 40 }, (_, i) => [title(String(i), `10:${String(39 - i).padStart(2, "0")}`)]);
     const table: Array<[string, string, string[], number]> = [
       ["2026-11-06", "08:29", [], 30],
@@ -454,6 +454,9 @@ describe("BackfillKrNewsTitles — 표의 가장 이른 제목에서 뒤로 · 1
       ["2026-11-06", "16:00", [], 30],
       ["2026-11-07", "11:00", [], 30],
       ["2026-11-06", "11:00", ["2026-11-06"], 30],
+      // 수능일(2026-11-19)은 장이 1시간 늦다 — 장후 시간외 종가가 17:00 에 끝난다
+      ["2026-11-19", "16:30", [], 0],
+      ["2026-11-19", "17:00", [], 30],
     ];
     for (const [d, hm, holidays, n] of table) {
       const r = await run({ pages, earliest: kst("10:40", "2026-11-05"), at: kst(hm, d), holidays });
