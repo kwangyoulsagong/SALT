@@ -43,6 +43,7 @@
 | 공용 크롬(머리 · 탭 · 벨)의 zone 을 넘는 링크가 일반 `ZoneLink` — 대기 문구가 벨 칸에 붙어 머리가 깨지고 미리 그리기 없이 새로 뜸(2026-11-26 투자 → 알림) | `@repo/web-shared` `chromeLink.test.ts` — 크롬은 `ChromeLink` 한 벌 | `pnpm test` |
 | 같은 작업의 봉 길이 둘이 락 · `job_run` 이름을 같이 써 일봉이 매시 1시간봉에 "이미 실행 중"으로 건너뜀 — 그 성공이 운영 점검 · 신선도를 채워 나흘 가려짐(2026-12-07) | `salt-forecast` `tests/jobs/test_ingest_prices_names.py`(봉 길이마다 이름 · 상태 키 따로) | `uv run pytest` |
 | 마감 있는 원장을 마감 창 밖 일정(매일 08:30)에만 둠 — 목표 비중이 월요일 봉 마감 전 · 화요일 마감 30분 앞만 돌아 3주 연속 `late`(2026-12-08) | `salt-forecast` `tests/domain/test_ops_health.py` `test_weekly_weights_due` · 매시 `live.sh` | `uv run pytest` |
+| 매분 불리는 접속이 재시도 대기 중에 또 열려 KIS 앱 키 중복 · 감시 타이머 누수(12-08 부터, 2026-12-14) — 막을 상태를 나열하지 말고 쉬는 중에만 연다 | `salt-server` `kisRealtimeFailover.test.ts` 동시 접속 1 | `npm test` |
 | BFF 컨트롤러 · 라우터가 서버를 직접 부름 · 금액 기본값 `?? 0`(규칙 문서에만 있다가 3파일 · 8곳, 2026-12-03 `BFF-REQ-150`) | `bff` `npm run lint` | `npm run lint` |
 | 프론트 validate 스킬 행을 대조하지 않고 done — 로딩 · 실패 · 로그아웃 · 휴대폰 위치가 빠짐(스킬로 넣은 다음 REQ 에서 바로, 2026-12-04) · 서버 REQ 가 빌드만 돌고 받는 화면 · 휴대폰 · 버그 검증 없이 done(같은 날 `SRV-REQ-247`) | 전 영역 같은 절차 `.claude/rules/validate-procedure.md` · `check-done.mjs` 7번 — done 으로 옮긴 프론트 · BFF · 서버 · 예측 REQ 체크리스트에 그 문서 §4 행(`scripts/validate-rows.test.mjs`) | done 전 |
 | FSD 레이어 · 도메인 경계 · zone 을 넘는 `<Link>` · `axios` · `motion` import | 레이어 훅 · lint(기존) | 쓰기 시점 |
