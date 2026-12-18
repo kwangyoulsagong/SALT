@@ -171,25 +171,41 @@ JUDGMENT_LEDGER = "ledger:judgment_ledger"
 LEDGER_WINDOW_DAYS = 7
 
 
-def check_daily_ledger(dates: Iterable[date], as_of: datetime, window_days: int = LEDGER_WINDOW_DAYS) -> Finding:
+def check_daily_ledger(
+    dates: Iterable[date], active_days: Iterable[date], as_of: datetime, window_days: int = LEDGER_WINDOW_DAYS
+) -> Finding:
     """서버가 매일 발행하는 판단 원장(`public.judgment_ledger`, 라이브 IC 2026-11-23 의 표본)에 빈 날이 있나.
 
     어제까지 최근 `window_days` 일만 본다(오늘 몫은 아직 안 나왔을 수 있다). 첫 발행일 전은 세지 않는다.
     빈 날은 되살릴 수 없다 — 원장은 그날 재료로만 쓴다. 남기는 이유는 표본이 몇 주 모자라는지 알기 위해서다.
+
+    `active_days` = 이 맥에서 무엇이든 돈 날(UTC). 서버 · 예측은 같은 맥의 launchd 라, 그날 한 번이라도 깨어 있었으면
+    서버가 깨는 즉시 놓친 회차를 따라잡아 그날 몫을 낸다(12-13 23:29 UTC 부팅 → 12-13 발행). 하루 내내 꺼져 있던 날은
+    따라잡을 회차 자체가 없다 — 결함이 아니라 "꺼짐"으로 적는다(2026-12-18 `FC-REQ-066`,
+    12-11 18:17 ~ 12-14 08:28 KST 꺼짐).
+    깨어 있었는데 빈 날만 `missing` 이다.
     """
     have = set(dates)
     if not have:
         return Finding(JUDGMENT_LEDGER, "never", None, None)
+    active = set(active_days)
     first = min(have)
     today = as_of.astimezone(UTC).date()
     expected = [today - timedelta(days=k) for k in range(1, window_days + 1)]
-    missing = sorted(d for d in expected if d >= first and d not in have)
+    gaps = sorted(d for d in expected if d >= first and d not in have)
+    missing = [d for d in gaps if d in active]
+    off = [d for d in gaps if d not in active]
     latest = max(have)
     last_at = datetime(latest.year, latest.month, latest.day, tzinfo=UTC)
+    off_note = f"맥 꺼진 날 {len(off)}일({_days(off)}) — 표본에서 빠짐" if off else None
     if missing:
-        days = ", ".join(d.isoformat()[5:] for d in missing)
-        return Finding(JUDGMENT_LEDGER, "missing", last_at, f"최근 {window_days}일 중 {len(missing)}일 없음({days})")
-    return Finding(JUDGMENT_LEDGER, "ok", last_at, None)
+        detail = f"최근 {window_days}일 중 {len(missing)}일 없음({_days(missing)})"
+        return Finding(JUDGMENT_LEDGER, "missing", last_at, f"{detail} · {off_note}" if off_note else detail)
+    return Finding(JUDGMENT_LEDGER, "ok", last_at, off_note)
+
+
+def _days(days: Iterable[date]) -> str:
+    return ", ".join(d.isoformat()[5:] for d in days)
 
 
 def is_healthy(findings: Iterable[Finding]) -> bool:

@@ -102,16 +102,52 @@ def test_due_counts_as_healthy() -> None:
     assert is_healthy([due])
 
 
+ALL_DEC = {date(2026, 12, d) for d in range(1, 32)}
+ALL_AWAKE = {date(2026, 9, 1) + timedelta(days=k) for k in range(60)}
+
+
 def test_daily_ledger_gaps_since_first_publish() -> None:
-    # 2026-10-07 실제 상태 — 09-27 시작, 10-01~10-05 서버가 꺼져 빈 날
+    # 2026-10-07 실제 상태 — 09-27 시작, 10-01~10-05 빈 날. 그 닷새 맥이 깨어 있었다면 서버가 따라잡았어야 한다 → 결함
     real = {date(2026, 9, d) for d in range(27, 31)} | {date(2026, 10, 6), date(2026, 10, 7)}
-    finding = check_daily_ledger(real, NOW)
+    finding = check_daily_ledger(real, ALL_AWAKE, NOW)
     assert finding.subject == JUDGMENT_LEDGER
     assert finding.status == "missing"
     assert finding.detail == "최근 7일 중 5일 없음(10-01, 10-02, 10-03, 10-04, 10-05)"
     # 오늘 몫은 아직 안 나왔어도 빈 날이 아니다 · 첫 발행 전은 세지 않는다
-    assert check_daily_ledger({date(2026, 10, 5), date(2026, 10, 6)}, NOW).status == "ok"
-    assert check_daily_ledger(set(), NOW).status == "never"
+    assert check_daily_ledger({date(2026, 10, 5), date(2026, 10, 6)}, ALL_AWAKE, NOW).status == "ok"
+    assert check_daily_ledger(set(), ALL_AWAKE, NOW).status == "never"
+
+
+D12_18 = datetime(2026, 12, 18, 2, 0, tzinfo=UTC)
+PUBLISHED = {date(2026, 12, d) for d in (9, 10, 11, 13, 14, 15, 16, 17, 18)}
+
+
+@pytest.mark.parametrize(
+    ("published", "active", "status", "detail"),
+    [
+        # 2026-12-18 실제 — 12-12(UTC) 하루 내내 맥 꺼짐(예측 작업 0회) → 결함 아님, 꺼짐으로 적는다
+        (PUBLISHED, ALL_DEC - {date(2026, 12, 12)}, "ok", "맥 꺼진 날 1일(12-12) — 표본에서 빠짐"),
+        # 같은 날 맥이 잠깐이라도 깨어 있었으면 서버가 따라잡았어야 한다 → 결함
+        (PUBLISHED, ALL_DEC, "missing", "최근 7일 중 1일 없음(12-12)"),
+        # 꺼진 날과 깨어 있던 빈 날이 섞이면 결함 · 꺼진 날도 같이 적는다
+        (
+            PUBLISHED - {date(2026, 12, 15)},
+            ALL_DEC - {date(2026, 12, 12)},
+            "missing",
+            "최근 7일 중 1일 없음(12-15) · 맥 꺼진 날 1일(12-12) — 표본에서 빠짐",
+        ),
+        # 빈 날이 없으면 꺼진 날이 있어도 적을 것 없음
+        (PUBLISHED | {date(2026, 12, 12)}, ALL_DEC - {date(2026, 12, 12)}, "ok", None),
+        # 오늘(12-18) 은 창 밖 — 오늘 맥이 꺼져 있었어도 세지 않는다
+        (PUBLISHED - {date(2026, 12, 18)} | {date(2026, 12, 12)}, ALL_DEC - {date(2026, 12, 18)}, "ok", None),
+    ],
+)
+def test_daily_ledger_off_days_are_not_defects(
+    published: set[date], active: set[date], status: str, detail: str | None
+) -> None:
+    finding = check_daily_ledger(published, active, D12_18)
+    assert (finding.status, finding.detail) == (status, detail)
+    assert is_healthy([finding]) == (status == "ok")
 
 
 MON_1130 = datetime(2026, 11, 30, tzinfo=UTC)
