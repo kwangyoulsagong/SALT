@@ -1,0 +1,13 @@
+{
+  "root": true,
+  "extends": ["next/core-web-vitals", "next/typescript"],
+  "plugins": ["@repo/fsd"],
+  "settings": { "next": { "rootDir": "." } },
+  "rules": {
+    "@next/next/no-html-link-for-pages": "off",
+    "@repo/fsd/layers": "error",
+    "@repo/fsd/no-render-read": "error",
+    "@repo/fsd/danger-only-irreversible": "error"
+  },
+  "ignorePatterns": ["node_modules/", "vite.config.ts"]
+}

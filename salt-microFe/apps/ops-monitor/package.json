@@ -1,0 +1,36 @@
+{
+  "name": "ops-monitor",
+  "version": "0.0.0",
+  "private": true,
+  "description": "수집 모니터 화면(OPS-006) — 서비스 밖 로컬 운영 앱. 빌드는 ops/collect-monitor/public 한 파일로 나간다",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --port 4092 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --port 4093 --strictPort",
+    "lint": "eslint . --max-warnings 0",
+    "check-types": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@repo/ui": "workspace:*",
+    "@vanilla-extract/css": "^1.14.0",
+    "lucide-react": "^0.475.0",
+    "react": "18.2.0",
+    "react-dom": "18.2.0"
+  },
+  "devDependencies": {
+    "@repo/eslint-plugin-fsd": "workspace:*",
+    "@repo/typescript-config": "workspace:*",
+    "@types/node": "^20",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "@vanilla-extract/vite-plugin": "^5.1.1",
+    "eslint": "^8",
+    "eslint-config-next": "^15.5.25",
+    "typescript": "^5",
+    "vite": "^7.2.2"
+  },
+  "sideEffects": [
+    "**/*.css.ts"
+  ]
+}
