@@ -2,6 +2,7 @@
 -- 문턱 :panel_stale_h · :body_target_pct 는 ops/collect-monitor/collectors.json 한 곳(OPS-006 — cli.mjs psql-vars).
 -- 줄 = 이름 | 코인 | 국내. 칸마다 "지금 n · 평소 n · 대체 n · 결함 n", 결함 > 0 이면 앞에 ✗ (FR-1).
 -- 회사 사정은 추출 사실(DART 공시 · 켜진 매체 본문 — F017 v4 2b · 2c)이 없는 종목이면 결함 — 숨기지 않는다.
+-- 단 쓸 수 있는 원천(켜진 매체 제목 · DART 공시)이 365일 안에 하나도 없는 종목은 '소식 없음'(tier none — SRV-REQ-261)으로 따로 센다. 결함 아님.
 with last as (select max(run_at) as at from panel_cell_check),
 cur as (select c.* from panel_cell_check c, last where c.run_at = last.at),
 names(cell_key, label, ord) as (values
@@ -11,15 +12,17 @@ names(cell_key, label, ord) as (values
 cell as (
   select n.ord, n.label, m.market,
          count(*) filter (where c.tier = 'now') as now_n, count(*) filter (where c.tier = 'usual') as usual_n,
-         count(*) filter (where c.tier = 'longer') as longer_n, count(*) filter (where c.tier = 'defect') as defect_n
+         count(*) filter (where c.tier = 'longer') as longer_n, count(*) filter (where c.tier = 'defect') as defect_n,
+         count(*) filter (where c.tier = 'none') as none_n
     from names n cross join (values ('crypto'), ('kr')) m(market)
     left join cur c on c.cell_key = n.cell_key and c.market = m.market
    group by n.ord, n.label, m.market),
 fmt as (
   select ord, label, market,
-         case when now_n + usual_n + longer_n + defect_n = 0 then '?'
+         case when now_n + usual_n + longer_n + defect_n + none_n = 0 then '?'
               else (case when defect_n > 0 then '✗ ' else 'ok ' end)
-                   || '지금 ' || now_n || ' · 평소 ' || usual_n || ' · 대체 ' || longer_n || ' · 결함 ' || defect_n end as v
+                   || '지금 ' || now_n || ' · 평소 ' || usual_n || ' · 대체 ' || longer_n
+                   || case when ord = 7 then ' · 소식 없음 ' || none_n else '' end || ' · 결함 ' || defect_n end as v
     from cell)
 select * from (
 select 0 as k, '마지막 실측',
@@ -45,32 +48,63 @@ select 21, '새 종목 빈 칸',
                || count(distinct symbol) filter (where tier = 'defect' and cell_key <> 'company') || ' / 새 ' || count(distinct symbol)
           from cur where new_symbol and market = 'kr')
 union all
--- FR-6 — AI 경로 본문 덮임(SRV-REQ-058 FR-6). 지난 24시간(1시간 전까지) 종목에 묶인 제목 중 1시간 안에 본문이 생긴 비율.
+-- FR-6 — AI 경로 본문 덮임. 지난 25시간 종목에 묶인 제목 중 깨어 있던 시간 1시간 안에 본문이 생긴 비율.
 -- 앞 숫자 = 제목 전체 기준 · '허용' = 약관 · robots 가 허락한 매체 제목만(목표 90% — 미만 ✗) · '막힘' = 매체가 막아 못 덮는 몫
 -- 덮음 = 그 제목이 이어진 원문 주소의 본문이 게시 1시간 안에 있다 — 어느 행이 받았든(SRV-REQ-072: 매체 RSS 항목 행이 원장 제목보다 먼저 받는다)
 -- '모음' = 모음 원천(KIS '인포스탁' 등) 제목 중 어느 매체 RSS 에도 없는 몫(매체 없이 unmatched — SRV-REQ-070). 매체가 아니라 허용 분모 밖
+-- '1시간 안'은 깨어 있던 시간이다 — 맥 수면 · 꺼짐은 세지 않는다(아래 [awake-clock], OPS-008). 아직 판정할 때가 안 된 제목은 빠진다
 -- 매체별 · 빠진 매체 상위는 ops/ai-body-coverage.sql
 select 22, '본문 덮임', cov.coin, cov.kr from (
-  with win as (select now() - interval '25 hours' as lo, now() - interval '1 hour' as hi),
+  with win as (select now() - interval '25 hours' as lo, now() as hi),
   titles as (
-    select 'kr' as market, 'kr:' || t.serial as key from kr_news_title t, win
+    select 'kr' as market, 'kr:' || t.serial as key, t.published_at at time zone 'utc' as pub from kr_news_title t, win
      where t.kind = 'news' and not t.promo
        and t.published_at >= (win.lo at time zone 'utc') and t.published_at < (win.hi at time zone 'utc')
        and (select count(*) from kr_news_title_symbol s where s.serial = t.serial) between 1 and 2
     union all
-    select 'coin', 'coin:' || a.id from news_articles a, win
+    select 'coin', 'coin:' || a.id, a.published_at at time zone 'utc' from news_articles a, win
      where a.published_at >= (win.lo at time zone 'utc') and a.published_at < (win.hi at time zone 'utc')
        and cardinality(a.symbols) between 1 and 2),
-  joined as (
-    select t.market, b.status, o.enabled, (b.status = 'unmatched' and b.outlet_id is null) as aggregate_miss,
-           ((b.status = 'ok' and b.fetched_at <= b.title_published_at + interval '1 hour') or exists (select 1 from news_ai_body s where s.item_url = b.item_url and s.status = 'ok' and s.fetched_at <= b.title_published_at + interval '1 hour')) as covered
+  base as (
+    select t.market, t.key, t.pub, b.status, b.fetched_at, b.item_url, o.enabled,
+           (b.status = 'unmatched' and b.outlet_id is null) as aggregate_miss
       from titles t left join news_ai_body b on b.key = t.key left join news_outlet o on o.id = b.outlet_id),
+  -- [awake-clock] 깨어 있던 시간으로 잰다(OPS-008). 맥이 자거나 꺼지면 아무것도 못 받고, 깨면 따라잡는다(서버 catchUp ·
+  -- 뉴스 워커). 그래서 '1시간 안'은 벽시계가 아니라 깨어 있던 시간이다 — 모니터 나이가 수면에 자라지 않는 것과 같다(calendar.mjs).
+  --   잠 = 실행 원장(collector_run)이 3분 넘게 빈 구간. 10분 안 되는 깸(덮개 닫힘의 15분마다 1분 깸)은 잠으로 합친다
+  --   due     = 게시 뒤 깨어 있던 시간 ≥ 1시간 — 아직 아니면 판정하지 않는다(분모 밖)
+  --   covered = 게시 → 본문을 받을 때까지 깨어 있던 시간 ≤ 1시간(이어진 원문 주소의 본문을 어느 행이 받았든)
+  -- 세 파일(collect-monitor/sql/n6 · ai-body-coverage · panel-cells)이 이 블록을 글자 그대로 같이 쓴다(test/sqlShared.test.mjs).
+  -- 앞에 base(key · pub · status · fetched_at · item_url) 가 있어야 한다
+  sleep_gap as (
+    select p as lo, f as hi from (
+      select f, lag(f) over (order by f) as p from (
+        select finished_at as f from collector_run where finished_at > now() - interval '27 hours'
+        union all select max(finished_at) from collector_run where finished_at <= now() - interval '27 hours'
+        union all select now()) r) g
+     where f - p > interval '3 minutes'),
+  asleep as (
+    select min(lo) as lo, max(hi) as hi from (
+      select lo, hi, sum(case when lo - prev_hi < interval '10 minutes' then 0 else 1 end) over (order by lo) as grp
+        from (select lo, hi, lag(hi) over (order by lo) as prev_hi from sleep_gap) a) b
+     group by grp),
+  judged as (
+    select x.*,
+           (now() - x.pub) - (select coalesce(sum(greatest(interval '0', least(z.hi, now()) - greatest(z.lo, x.pub))), interval '0')
+                                from asleep z) >= interval '1 hour' as due,
+           coalesce((f.at - x.pub) - (select coalesce(sum(greatest(interval '0', least(z.hi, f.at) - greatest(z.lo, x.pub))), interval '0')
+                                        from asleep z) <= interval '1 hour', false) as covered,
+           (f.at is not null and f.at - x.pub > interval '1 hour') as caught_up
+      from base x
+      left join lateral (select least(case when x.status = 'ok' then x.fetched_at end,
+                                      (select min(s.fetched_at) from news_ai_body s where s.item_url = x.item_url and s.status = 'ok')) as at) f on true),
+  -- [/awake-clock]
   agg as (
     select market, count(*) as n, count(*) filter (where covered) as c,
            count(*) filter (where enabled) as allowed_n, count(*) filter (where enabled and covered) as allowed_c,
            count(*) filter (where status = 'blocked' or enabled is false) as blocked_n,
            count(*) filter (where aggregate_miss) as aggregate_n
-      from joined group by market),
+      from judged where due group by market),
   fmt as (
     select market,
            case when n = 0 then '? 제목 0'

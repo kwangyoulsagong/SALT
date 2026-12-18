@@ -58,6 +58,7 @@
 
     { "id": "N1", "group": "news", "name": "뉴스(영문 · 한글)", "procs": ["news"], "signal": { "sql": "n1", "ledger": ["news-crawl"] }, "calendar": "crypto24", "periodMin": 60, "warnMin": 180 },
     { "id": "N2", "group": "news", "name": "매체 RSS 피드", "levelName": "실패 피드", "procs": ["news"], "signal": { "sql": "n2" }, "calendar": "crypto24", "periodMin": 15, "warnMin": 30, "warnAt": 1 },
+    { "id": "N7", "group": "news", "name": "공식 원천", "levelName": "실패 원천", "procs": ["news"], "signal": { "sql": "n7" }, "calendar": "crypto24", "periodMin": 360, "warnMin": 720, "warnAt": 1, "todo": "프로젝트 블로그 피드 1시간 · GitHub 릴리스 6시간(SRV-REQ-264) — 실패는 뉴스 로그 [news] official source failed" },
     { "id": "N3", "group": "news", "name": "AI 본문(매체)", "procs": ["news"], "signal": { "sql": "n3", "ledger": ["news-ai-body"] }, "calendar": "crypto24", "periodMin": 5, "warnMin": 720 },
     { "id": "N4", "group": "news", "name": "DART 공시", "procs": ["news"], "signal": { "sql": "n4", "ledger": ["news-dart"] }, "calendar": "bizday", "periodMin": 5, "warnMin": 1440, "critMin": 4320 },
     { "id": "N5", "group": "news", "name": "DART 실적", "procs": ["news"], "signal": { "sql": "n5", "ledger": ["news-dart-earnings"] }, "calendar": "crypto24", "periodMin": 1200, "warnMin": 1260, "todo": "종목마다 20시간에 한 번 다시 맞춘다(DART_EARNINGS_REFRESH_MS) — 그 사이 새 행 없음은 정상. 회차 실패는 원장 줄이 잡는다" },

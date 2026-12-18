@@ -1,6 +1,7 @@
 // 한 회차(매분) — 신호를 모아 판정하고 이력에 남긴다. 화면 · CLI · 알림은 이 스냅샷만 읽는다.
 import { join } from "node:path";
 import { applyCauses, hysteresis, ICON, judgeBackfill, judgeProcess, mergeBackfillPoints, judgeRow, judgeSources, LABEL, rollup } from "./judge.mjs";
+import { activeMinutes } from "./calendar.mjs";
 import { kisSummary, triadSummary } from "./logtail.mjs";
 import { LABELS, LOGS, toMs } from "./sources.mjs";
 import { jobName, kstFull, opsCheckLine } from "./words.mjs";
@@ -112,13 +113,13 @@ export const createMonitor = ({ db, history, list, io, notify = null, clock = Da
           const q = sigs[s.sql];
           if (q?.error) Object.assign(row, { state: "unk", note: q.error });
           else {
-            const j = judgeSources(c, (q?.rows ?? []).map((r) => ({ source: r.source, success: toMs(r.last_success_at), failure: toMs(r.last_failure_at), error: r.last_error })), now);
+            const j = judgeSources(c, (q?.rows ?? []).map((r) => ({ source: r.source, success: toMs(r.last_success_at), failure: toMs(r.last_failure_at), error: r.last_error })), now, ctx);
             Object.assign(row, { state: j.state, lastAt: j.lastAt, value: j.value, detail: j.detail });
           }
         } else if (c.kind === "backfill") {
           judgeBackfillRow(row, c, s, sigs, runs, now, ctx, history.points(c.id, now - 2 * 86_400_000));
         } else {
-          const sig = signalOf(c, s, sigs, runs, facts, common, now);
+          const sig = signalOf(c, s, sigs, runs, facts, common, now, ctx);
           row.lastAt = sig.lastAt ?? null;
           row.detail = sig.detail;
           row.value = sig.value;
@@ -205,16 +206,34 @@ export const createMonitor = ({ db, history, list, io, notify = null, clock = Da
 
 const first = (q) => q?.rows?.[0] ?? null;
 
+/**
+ * W1 BFF 시세 워커(OPS-008) — 정상 신호는 10분 요약 줄(bff price-summary.ts). 값 = 지난 10분 실패 줄 수.
+ * 요약이 20분 넘게 없으면 워커가 묵음(? — 죽었거나 옛 코드). 요약이 있는데 시세를 10분 넘게 못 받았거나 한 번도 반영 못 했으면 실패로 센다
+ */
+export const bffWorkerSignal = (facts, now, ctx = {}) => {
+  // 맥 수면 · 꺼짐에는 시간이 흐르지 않는다(calendar.mjs) — 마지막 시세 나이는 깨어 있던 분으로, 깬 지 3분 안 실패 줄(잠든 사이
+  // 끊긴 연결의 ECONNRESET)은 세지 않는다. 12-18 12:3x 수면 뒤 '마지막 시세 912초 전'이 멈춤으로 떴다(OPS-008)
+  const awakeMin = (from, to) => activeMinutes(from, to, { calendar: "crypto24" }, ctx);
+  const errs = facts.filter((f) => f.k === "bffError" && f.t > now - 10 * MIN && awakeMin(f.t - 3 * MIN, f.t) >= 2.99);
+  const summary = facts.filter((f) => f.k === "bffSummary" && f.t > now - 20 * MIN).at(-1);
+  if (!summary) {
+    return errs.length ? { value: errs.length, detail: errs.at(-1).msg } : { value: null, detail: "10분 요약 없음 — 워커 묵음" };
+  }
+  const priceAwakeMin = summary.lastAgoSec == null ? null : awakeMin(summary.t - summary.lastAgoSec * 1000, summary.t);
+  const stalled = priceAwakeMin == null || priceAwakeMin > 10 || summary.flushes === 0;
+  const head = `반영 ${summary.flushes} · 구독 ${summary.subscribed} · 마지막 시세 ${summary.lastAgoSec == null ? "-" : summary.lastAgoSec + "초 전"}`;
+  if (errs.length) return { value: errs.length, detail: `${errs.at(-1).msg} · ${head}` };
+  if (stalled) return { value: 1, detail: `시세 반영 멈춤 — ${head}` };
+  return { value: 0, detail: head };
+};
+
 /** 실시간 · 점검 줄의 신호 */
-const signalOf = (c, s, sigs, runs, facts, common, now) => {
+const signalOf = (c, s, sigs, runs, facts, common, now, ctx = {}) => {
   const okRuns = runs.filter((r) => r.status === "ok");
   const ledgerLast = okRuns.at(-1)?.t ?? null;
   if (s.log === "kis") return { ...kisSummary(facts, now), forceNote: "연속 실패" };
   if (s.log === "triad") return triadSummary(facts);
-  if (s.log === "bffWorker") {
-    const errs = facts.filter((f) => f.k === "bffError" && f.t > now - 10 * MIN);
-    return errs.length ? { value: errs.length, detail: errs.at(-1).msg } : { value: null, detail: "정상 신호 없음 — 실패 줄만 센다" };
-  }
+  if (s.log === "bffWorker") return bffWorkerSignal(facts, now, ctx);
   if (s.scheduler) {
     // 지난 1시간 작업 × 상태 수(ledger_hour.sql) — 작업당 30회로 자른 ledger.sql 로 세면 매분 작업이 반만 잡힌다
     const q = common.ledger_hour;
