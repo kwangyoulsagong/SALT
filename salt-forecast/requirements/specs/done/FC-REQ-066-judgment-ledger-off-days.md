@@ -7,7 +7,7 @@ title: "예측 > 운영 점검 > 판단 원장 빠진 날 기능 정의"
 priority: high
 labels: [기능 정의, 예측, 결함]
 created: 2026-12-18
-status: in-progress
+status: done (2026-12-18 — #296 머지 뒤 실행 트리 f84174bd 운영 점검 ok)
 source: requirements/specs/in-progress/OPS-008-monitor-clean-on-sleep.md
 ---
 
