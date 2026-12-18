@@ -63,7 +63,8 @@ describe("PollKrStockQuotes — 시세 없는 종목 채우기", () => {
 });
 
 // SRV-REQ-257 — 실시간 종목의 나머지 칸 채우기를 5분에 나눈다(전: :x0 · :x5 에 몰아 받아 그 회차가 1분을 넘겼다)
-describe("PollKrStockQuotes — 실시간 종목 칸 채우기 나누기 (SRV-REQ-257)", () => {
+// SRV-REQ-265 — 5분 → 10분 · :x0 · :x3 · :x5 비움(KIS 간격 1.2초 뒤 장 마감 전 회차가 1분을 넘김, 2026-12-18)
+describe("PollKrStockQuotes — 실시간 종목 칸 채우기 나누기 (SRV-REQ-265)", () => {
   const REALTIME = Array.from({ length: 41 }, (_, i) => String(100000 + i * 37).padStart(6, "0"));
   const POLLED = ["900001", "900002", "900003"];
   const run = async (at: string) => {
@@ -80,27 +81,27 @@ describe("PollKrStockQuotes — 실시간 종목 칸 채우기 나누기 (SRV-RE
   };
   const minuteOf = (i: number) => new Date(Date.parse(REGULAR) + i * 60_000).toISOString();
 
-  it("정규장 5분 동안 실시간 종목은 저마다 정확히 한 번 · 폴링 종목은 매분", async () => {
+  it("정규장 10분 동안 실시간 종목은 저마다 정확히 한 번 · 폴링 종목은 매분", async () => {
     const counts = new Map<string, number>();
-    for (let i = 0; i < 5; i++) for (const code of await run(minuteOf(i))) counts.set(code, (counts.get(code) ?? 0) + 1);
+    for (let i = 0; i < 10; i++) for (const code of await run(minuteOf(i))) counts.set(code, (counts.get(code) ?? 0) + 1);
     for (const code of REALTIME) assert.equal(counts.get(code), 1, code);
-    for (const code of POLLED) assert.equal(counts.get(code), 5, code);
+    for (const code of POLLED) assert.equal(counts.get(code), 10, code);
   });
 
   it("한 회차에 실시간 종목을 몰아 받지 않는다 — 어느 분도 폴링 종목 + 실시간 절반 미만", async () => {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i < 10; i++) {
       const asked = await run(minuteOf(i));
-      assert.ok(asked.length < POLLED.length + REALTIME.length / 2, `${i}분: ${asked.length}`);
+      assert.ok(asked.length < POLLED.length + REALTIME.length / 4, `${i}분: ${asked.length}`);
     }
   });
 
-  it("한 종목의 칸은 늘 같은 분 — 유니버스가 바뀌어도 간격 5분", () => {
+  it("한 종목의 칸은 늘 같은 분 — 유니버스가 바뀌어도 간격 10분", () => {
     assert.equal(krFieldRefreshSlot("005930"), krFieldRefreshSlot("005930"));
-    for (const code of REALTIME) assert.ok([1, 2, 3, 4].includes(krFieldRefreshSlot(code)));
+    for (const code of REALTIME) assert.ok([1, 2, 4, 6, 7, 8, 9].includes(krFieldRefreshSlot(code)));
   });
 
-  it(":x0 · :x5 엔 실시간 종목 칸을 받지 않는다 — :x0 엔 슬롯 밖 5분봉이 같은 KIS 줄을 쓴다 (FR-4)", async () => {
-    for (const i of [0, 5]) assert.deepEqual((await run(minuteOf(i))).sort(), [...POLLED].sort(), `${i}분`);
+  it(":x0 · :x3 · :x5 엔 실시간 종목 칸을 받지 않는다 — 5분봉(:x0 · :x5) · 프로그램 매매 묶음(:x3)과 겹치지 않게", async () => {
+    for (const i of [0, 3, 5]) assert.deepEqual((await run(minuteOf(i))).sort(), [...POLLED].sort(), `${i}분`);
   });
 
   it("장전 5분 회차는 실시간 신선 여부와 무관하게 전부 · 그 사이 분엔 0", async () => {
