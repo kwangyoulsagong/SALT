@@ -8,6 +8,8 @@ import type {
   AiBodyStore,
   AiSourceStore,
   AiTitle,
+  OfficialItem,
+  OfficialSourceDef,
   OutletDef,
   OutletFeedPort,
   OutletRow,
@@ -208,5 +210,121 @@ describe("CollectAiBodies", () => {
     await h.uc.execute();
     assert.deepEqual([h.rows.get("kr:3")?.status, h.rows.get("kr:3")?.link.outletId], ["ok", "infostock"]);
     assert.deepEqual([h.rows.get("kr:2")?.status, h.rows.get("kr:2")?.link.outletId], ["unmatched", null]);
+  });
+});
+
+describe("CollectAiBodies — 프로젝트 공식 원천(SRV-REQ-264)", () => {
+  const gh = (id: string, symbol: string, over: Partial<OfficialSourceDef> = {}): OfficialSourceDef => ({
+    id: `official_gh_${id}`, name: `${id} GitHub 릴리스`, project: id, symbol, kind: "github_releases",
+    url: `https://api.github.com/repos/${id}/${id}/releases`, terms: { verdict: "ok", note: "테스트 원천 메모", checkedOn: "2026-12-18" }, ...over,
+  });
+  const release = (repo: string, n: number): OfficialItem => ({
+    url: `https://github.com/${repo}/releases/tag/v${n}`, title: `v${n}`, publishedAt: new Date(NOW.getTime() - n * 86_400_000),
+    body: "Mainnet upgrade to protocol 7 activates at block 1200 on December 20; all validators must upgrade.", prerelease: false,
+  });
+
+  const officialHarness = (opts: {
+    sources: OfficialSourceDef[];
+    fetch: (def: OfficialSourceDef) => OfficialItem[] | "fail" | "not_modified";
+    state?: Record<string, { status: string; polledAt: Date }>;
+    robots?: Record<string, RobotsSnapshot>;
+  }) => {
+    const saved: Array<Parameters<AiBodyStore["saveOfficial"]>[0][number]> = [];
+    const states = new Map<string, string>();
+    const fetched: string[] = [];
+    const pageCalls: string[] = [];
+    let synced: OutletRow[] = [];
+    const sources = {
+      syncOutlets: async (r: OutletRow[]) => void (synced = r),
+      enabledOutletIds: async () => new Set<string>(),
+      robots: async () => null,
+      saveRobots: async () => {},
+      feedState: async () => null,
+      saveFeedState: async (url: string, _id: string, s: { status: string }) => void states.set(url, s.status),
+      saveItems: async () => 0,
+      recentItems: async () => [],
+      pruneItems: async () => 0,
+      pollState: async (url: string) => (opts.state?.[url] ? { etag: null, lastModified: null, ...opts.state[url]! } : null),
+    } as unknown as AiSourceStore;
+    const bodies = {
+      statuses: async () => new Map(),
+      saveLinks: async () => {},
+      dueForFetch: async () =>
+        saved.filter((r) => r.body === null).map((r): AiBodyDue => ({ key: r.key, outletId: r.outletId, itemUrl: r.url, title: r.title, attempts: 0 })),
+      saveFetched: async () => {},
+      purgeParagraphs: async () => 0,
+      saveOfficial: async (rows: typeof saved) => (saved.push(...rows), rows.length),
+    } as unknown as AiBodyStore;
+    const uc = new CollectAiBodies(
+      {
+        outlets: [], titles: { recentTitles: async () => [] }, sources, bodies,
+        feeds: { fetchFeed: async () => ({ status: "ok", items: [], etag: null, lastModified: null }), fetchRobots: async (o) => opts.robots?.[o] ?? { status: 404, body: "" } },
+        pages: { paragraphs: async (url: string) => (pageCalls.push(url), ["공식 블로그 본문 첫 문단은 충분히 긴 문장으로 끝납니다. 메인넷은 12월 20일 업그레이드한다."]) },
+        official: {
+          sources: opts.sources,
+          port: {
+            fetch: async (def) => {
+              fetched.push(def.id);
+              const r = opts.fetch(def);
+              if (r === "fail") throw new Error("503");
+              if (r === "not_modified") return { status: "not_modified" };
+              return { status: "ok", items: r, etag: "\"e1\"", lastModified: null };
+            },
+          },
+        },
+      },
+      () => NOW,
+      async () => {},
+    );
+    return { uc, saved, states, fetched, pageCalls, synced: () => synced };
+  };
+
+  it("켜진 원천을 표에 올리고 · 받은 릴리스를 원천의 종목으로 받은 채 저장한다", async () => {
+    const h = officialHarness({ sources: [gh("bor", "POL")], fetch: () => [release("bor/bor", 1), release("bor/bor", 2)] });
+    const tick = await h.uc.execute();
+    assert.deepEqual(h.synced().map((r) => [r.id, r.market, r.enabled]), [["official_gh_bor", "coin", true]]);
+    assert.equal(h.saved.length, 2);
+    assert.ok(h.saved.every((r) => r.key.startsWith("coin:official:") && r.symbols.join() === "POL" && r.body !== null));
+    assert.equal(new Set(h.saved.map((r) => r.key)).size, 2);
+    assert.deepEqual(tick.official, { polled: 1, notModified: 0, failed: 0, skipped: 0, newRows: 2 });
+    assert.equal(h.states.get("https://api.github.com/repos/bor/bor/releases"), "ok");
+  });
+
+  it("약관이 막거나 robots 가 AI 봇을 막은 원천은 꺼지고 부르지 않는다", async () => {
+    const h = officialHarness({
+      sources: [
+        gh("a", "AAA", { terms: { verdict: "blocks", note: "약관 금지 메모", checkedOn: "2026-12-18" } }),
+        gh("b", "BBB", { kind: "rss", url: "https://b.example/feed.xml" }),
+      ],
+      robots: { "https://b.example": { status: 200, body: "User-agent: ClaudeBot\nDisallow: /" } },
+      fetch: () => [release("x/x", 1)],
+    });
+    await h.uc.execute();
+    assert.deepEqual(h.synced().map((r) => [r.id, r.enabled, r.robotsVerdict]), [["official_gh_a", false, "no_feed"], ["official_gh_b", false, "blocked_ai"]]);
+    assert.deepEqual(h.fetched, []);
+  });
+
+  it("간격 안이면 부르지 않는다 · 하나가 실패해도 다음 원천은 간다 · 실패는 상태로 남긴다", async () => {
+    const h = officialHarness({
+      sources: [gh("a", "AAA"), gh("b", "BBB"), gh("c", "CCC")],
+      state: { "https://api.github.com/repos/a/a/releases": { status: "ok", polledAt: new Date(NOW.getTime() - 60_000) } },
+      fetch: (def) => (def.id === "official_gh_b" ? "fail" : [release("c/c", 1)]),
+    });
+    const tick = await h.uc.execute();
+    assert.deepEqual(h.fetched, ["official_gh_b", "official_gh_c"]);
+    assert.equal(h.states.get("https://api.github.com/repos/b/b/releases"), "failed");
+    assert.deepEqual(h.saved.map((r) => r.symbols[0]), ["CCC"]);
+    assert.deepEqual(tick.official, { polled: 2, notModified: 0, failed: 1, skipped: 1, newRows: 1 });
+  });
+
+  it("피드 항목은 원문을 받는다(pending → 같은 회차 받기 단계)", async () => {
+    const h = officialHarness({
+      sources: [gh("blog", "BLG", { kind: "rss", url: "https://blog.example/feed.xml" })],
+      fetch: () => [{ url: "https://blog.example/post-1", title: "Mainnet upgrade", publishedAt: NOW, body: null, prerelease: false }],
+    });
+    await h.uc.execute();
+    assert.equal(h.saved[0]?.body, null);
+    assert.equal(h.saved[0]?.title, "blog Mainnet upgrade");
+    assert.deepEqual(h.pageCalls, ["https://blog.example/post-1"]);
   });
 });

@@ -1061,7 +1061,8 @@ export interface PanelCellCheckRow {
   market: "crypto" | "kr";
   symbol: string;
   cellKey: string;
-  tier: "now" | "usual" | "longer" | "defect";
+  /** `none` = 회사 사정 칸의 원천 없음(결함 아님, `SRV-REQ-261`) */
+  tier: "now" | "usual" | "longer" | "defect" | "none";
   stale: boolean;
   newSymbol: boolean;
 }
@@ -1168,8 +1169,8 @@ export interface FactSourceBody {
   url: string;
   sourceName: string;
   paragraphs: string[];
-  /** 원천 — 공시(`dart`)면 사실의 `source_kind = disclosure` */
-  via: "rss_direct" | "dart" | "coin_rss" | "outlet_list";
+  /** 원천 — 공시(`dart`)면 사실의 `source_kind = disclosure`. 프로젝트 공식 원천(`official`, `SRV-REQ-264`)은 기사와 같이 `article` */
+  via: "rss_direct" | "dart" | "coin_rss" | "outlet_list" | "official";
 }
 
 export interface FactSourceReader {
@@ -1215,6 +1216,14 @@ export interface CompanyFactReader {
 /** 회사 사정 재료 둘째(F017 v4 2b+) — DART 공시 목록 자체를 사실로(LLM 0). `news` 공개 API · 사건 종류는 `market` 공시 규칙 */
 export interface CompanyFilingReader {
   recent(code: string, since: Date, limit: number): Promise<import("./policy/companyBrief").CompanyFact[]>;
+}
+
+/**
+ * 회사 사정 원천 유무(`SRV-REQ-261`) — `since` 뒤 **쓸 수 있는 원천**(켜진 매체 제목 · DART 공시)이 하나라도 있는 종목. `news` 공개 API ·
+ * 여러 종목을 한 번에(쿼리 수는 종목 수와 무관). 사실이 없을 때 결함(원천은 있는데 못 뽑음) · 소식 없음(원천 0)을 가른다
+ */
+export interface CompanySourceProbe {
+  withAllowedSource(symbols: readonly string[], since: Date): Promise<Set<string>>;
 }
 
 

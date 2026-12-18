@@ -37,7 +37,13 @@ run "새 종목 빈 칸"        "$COPY update panel_cell_check set new_symbol = 
 run "실측 없음"            "delete from panel_cell_check;" "마지막 실측" 3 "없음"
 run "26시간 넘게 안 돎"     "update panel_cell_check set run_at = run_at - interval '2 days';" "마지막 실측" 4 "✗"
 # FR-6 본문 덮임 — 창 안 제목을 하나 만들고(코인 원장) 켜진 매체 본문을 1시간 안/밖에 붙인다. 나머지 창 안 행은 지운다(트랜잭션 안)
-COIN_ONE="delete from news_ai_body; insert into news_outlet (id, name, market, enabled, robots_verdict, terms_verdict, terms_note, checked_at)
+# 바탕은 '지난 28시간 내내 깨어 있음' — 실행 원장을 1분마다 한 줄로 채운다(실제 원장의 수면에 시험이 흔들리지 않게, OPS-008)
+AWAKE="delete from collector_run where finished_at > now() - interval '28 hours';
+  insert into collector_run (id, job, process, started_at, finished_at, status, duration_ms)
+  select 't_run_' || g, 't', 't', now() - g * interval '1 minute', now() - g * interval '1 minute', 'ok', 0 from generate_series(0, 28 * 60) g;"
+# 그 사이 잠: 지금 기준 $1 분 전 ~ $2 분 전 줄을 지운다
+SLEEP() { print -r -- "delete from collector_run where id like 't_run_%' and finished_at < now() - interval '$2 minutes' and finished_at > now() - interval '$1 minutes';" }
+COIN_ONE="$AWAKE delete from news_ai_body; insert into news_outlet (id, name, market, enabled, robots_verdict, terms_verdict, terms_note, checked_at)
   values ('t_outlet', 't', 'coin', true, 'allowed', 'ok', 't', now()) on conflict (id) do update set enabled = true;
   delete from news_articles where published_at > (now() at time zone 'utc') - interval '26 hours';
   insert into news_articles (id, title, content, url, source, symbols, published_at, updated_at)
@@ -54,5 +60,19 @@ AGG="insert into news_articles (id, title, content, url, source, symbols, publis
   values ('coin:t_agg', 'coin', 't2', now() - interval '2 hours', null, null, 'unmatched', now());"
 run "본문 덮임 모음 원천 분모 밖" "$COIN_ONE $AGG $BODY '90 minutes');" "본문 덮임" 3 "ok 50% · 허용 100% · 막힘 0% · 모음 50%"
 run "본문 덮임 제목 0"       "$COIN_ONE delete from news_articles where id = 't_cov';" "본문 덮임" 3 "? 제목 0"
+# 깨어 있던 시간 시계(OPS-008) — 제목은 2시간 전 게시. 벽시계로는 다 1시간 밖이다
+# 아래 둘은 3시간 전 게시 — 깬 시간이 1시간을 넘겨 판정할 때가 된 상태에서 경계를 가른다
+OLD1=${COIN_ONE//2 hours/3 hours}; OLD2=${BODY//2 hours/3 hours}
+run "본문 덮임 자는 동안 늦게 받음"  "$OLD1 $(SLEEP 170 60) $OLD2 '15 minutes');" "본문 덮임" 3 "ok 100%"
+run "본문 덮임 깨어 있었는데 늦게"   "$COIN_ONE $BODY '10 minutes');" "본문 덮임" 3 "✗ 0%"
+# 잠 170~140 · 5분 깸 · 잠 135~100 → 합치면 깬 시간 58분(덮음), 안 합치면 63분(못 덮음)
+run "본문 덮임 짧은 깸은 잠으로"     "$OLD1 $(SLEEP 170 140) $(SLEEP 135 100) $OLD2 '52 minutes');" "본문 덮임" 3 "ok 100%"
+run "본문 덮임 긴 깸은 깸으로"       "$OLD1 $(SLEEP 170 140) $(SLEEP 125 90) $OLD2 '52 minutes');" "본문 덮임" 3 "✗ 0%"
+run "본문 덮임 깬 지 1시간 안 · 미수신" "$COIN_ONE $(SLEEP 110 5);" "본문 덮임" 3 "? 제목 0"
+run "본문 덮임 깬 지 1시간 넘게 미수신" "$COIN_ONE $(SLEEP 110 70);" "본문 덮임" 3 "✗ 0%"
+# SRV-REQ-261 — 회사 사정 '소식 없음'(none)은 따로 세고 결함이 아니다. 섞이면 결함만 ✗
+run "회사 사정 소식 없음은 결함 아님" "$COPY update panel_cell_check set tier = 'none' where run_at = $LAST and cell_key = 'company' and market = 'crypto';" "회사 사정" 3 "ok 지금 0 · 평소 0 · 대체 0 · 소식 없음 "
+run "회사 사정 소식 없음 + 결함 하나" "$COPY update panel_cell_check set tier = case when symbol = $ONE then 'defect' else 'none' end where run_at = $LAST and cell_key = 'company' and market = 'crypto';" "회사 사정" 3 "✗ 지금 0 · 평소 0 · 대체 0 · 소식 없음 "
+run "다른 칸엔 소식 없음 글자 없음" "select 1;" "원인 근거 결과" 3 "ok 지금 "
 run "되돌린 뒤 코인 원인"   "select 1;" "원인 근거 결과" 3 "ok"
 exit $fail

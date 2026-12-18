@@ -57,6 +57,20 @@ def weekly_recorded(engine: Engine, as_of: datetime) -> dict[datetime, datetime]
         return {rebalance: recorded for rebalance, recorded in rows}
 
 
+def active_dates(engine: Engine, since: date, as_of: datetime) -> set[date]:
+    """이 맥에서 예측 작업이 하나라도 시작된 날(UTC) — 맥이 하루 내내 꺼져 있던 날을 가른다(`check_daily_ledger`).
+
+    `job_run` 은 예측 자기 표라 `public` 직접 읽기를 늘리지 않는다.
+    매시 · 5분마다 도는 작업이 있어 깨어 있던 날엔 늘 행이 있다.
+    표가 작다(하루 약 300행 · 보관 90일) — 시작 시각 인덱스 없이 훑는다."""
+    day = func.date(func.timezone("UTC", job_run.c.started_at))
+    with engine.connect() as conn:
+        rows = conn.execute(
+            select(day).where(job_run.c.started_at >= since, job_run.c.started_at <= as_of).distinct()
+        ).all()
+    return {r[0] for r in rows}
+
+
 def judgment_ledger_dates(engine: Engine, since: date, as_of: datetime) -> set[date]:
     """서버 판단 원장의 라이브 **코인** 발행일 — `public` 읽기(db-contract.md §1). as_of 뒤에 쓰인 행은 보지 않는다.
 

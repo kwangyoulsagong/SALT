@@ -2,6 +2,8 @@ import type {
   AiBodyForExtraction,
   AiBodyStore,
   AiSourceStore,
+  OfficialSourceDef,
+  OfficialSourcePort,
   AiTitleSource,
   DartEarningsStore,
   DartFilingStore,
@@ -86,6 +88,11 @@ export interface NewsApi {
   markAiBodyExtraction(key: string, outcome: "done" | "failed", at: Date): Promise<void>;
   /** 한 종목의 DART 공시 목록(최신순) — 회사 사정 칸이 목록 자체를 사실로 쓴다(F017 v4 2b). 화면 링크는 `url` */
   recentDartFilings(code: string, since: Date, limit: number): Promise<Array<StoredDartFiling & { url: string; what: string }>>;
+  /**
+   * 쓸 수 있는 원천이 있는 종목(`SRV-REQ-261`) — `since` 뒤 켜진 매체 제목 · DART 공시(원문 행 · 목록)가 하나라도 있으면 든다.
+   * 약관 · robots 판정(`news_outlet.enabled`)이 곧 "쓸 수 있음"이다. 쿼리 둘(종목 수와 무관). `coach` 회사 사정 칸이 부른다
+   */
+  symbolsWithAllowedSource(symbols: readonly string[], since: Date): Promise<string[]>;
 }
 
 export type { AiBodyForExtraction } from "../../domain";
@@ -109,6 +116,8 @@ export interface NewsDependencies {
     pages: ArticlePagePort;
     sources: AiSourceStore;
     bodies: AiBodyStore;
+    /** 프로젝트 공식 원천(`SRV-REQ-264`) — 종목이 원천으로 정해진 피드 · GitHub 릴리스 */
+    official?: { sources: readonly OfficialSourceDef[]; port: OfficialSourcePort };
   };
   /** DART 공시(F017 v4 2b) — 키가 없으면 `port: null`(회차가 아무것도 하지 않는다) */
   dart: { port: DartPort | null; universe: KrUniverseSource; filings: DartFilingStore; earnings: DartEarningsStore };
@@ -185,6 +194,15 @@ export const createNewsApplication = (deps: NewsDependencies) => {
     // 읽기 · 표시 한 줄 — 유스케이스 없이 저장소 그대로(규칙은 SQL + `isAiReadable` 두 겹, `PrismaAiBodyStore.pendingExtraction`)
     aiBodiesForExtraction: (limit) => deps.aiBody.bodies.pendingExtraction(limit),
     markAiBodyExtraction: (key, outcome, at) => deps.aiBody.bodies.markExtraction(key, outcome, at),
+    symbolsWithAllowedSource: async (symbols, since) => {
+      if (symbols.length === 0) return [];
+      const codes = symbols.filter((s) => /^\d{6}$/.test(s));
+      const [titled, filed] = await Promise.all([
+        deps.aiBody.bodies.symbolsWithAllowedTitle(symbols, since),
+        codes.length > 0 ? deps.dart.filings.codesWithFilings(codes, since) : Promise.resolve([]),
+      ]);
+      return [...new Set([...titled, ...filed])];
+    },
     recentDartFilings: async (code, since, limit) =>
       (await deps.dart.filings.recent(code, since, limit)).map((f) => ({ ...f, url: dartViewerUrl(f.rceptNo), what: dartFilingWhat(f.reportName) })),
   };

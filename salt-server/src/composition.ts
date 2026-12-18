@@ -5,6 +5,7 @@ import { GeminiCoachExplainer } from "./coach/infrastructure/GeminiCoachExplaine
 import { detectLocalCli, LocalCliCoachExplainer } from "./coach/infrastructure/LocalCliCoachExplainer";
 import { RoutingCoachExplainer } from "./coach/infrastructure/RoutingCoachExplainer";
 import { CompanyFilingAdapter } from "./coach/infrastructure/CompanyFilingAdapter";
+import { CompanySourceAdapter } from "./coach/infrastructure/CompanySourceAdapter";
 import { FactSourceAdapter } from "./coach/infrastructure/FactSourceAdapter";
 import { LlmFactExtractor } from "./coach/infrastructure/LlmFactExtractor";
 import { LlmAgentPlanner } from "./coach/infrastructure/LlmAgentPlanner";
@@ -80,6 +81,8 @@ import { ArticleBodyAdapter } from "./market/infrastructure/ArticleBodyAdapter";
 import { UpbitClient } from "./market/infrastructure/UpbitClient";
 import { createNewsApplication } from "./news/application/api";
 import { OUTLETS } from "./news/domain/Outlets";
+import { OFFICIAL_SOURCES } from "./news/domain/OfficialSources";
+import { OfficialSourceClient } from "./news/infrastructure/OfficialSourceClient";
 import { AiTitleAdapter } from "./news/infrastructure/AiTitleAdapter";
 import { CoinNameAdapter } from "./news/infrastructure/CoinNameAdapter";
 import { DartClient } from "./news/infrastructure/DartClient";
@@ -153,6 +156,8 @@ const news = createNewsApplication({
     outlets: OUTLETS,
     titles: new AiTitleAdapter(() => market.api, coinNames, OUTLETS),
     feeds: new OutletFeedClient(),
+    // 프로젝트 공식 원천(SRV-REQ-264) — 피드는 매체 RSS 클라이언트 그대로, GitHub 는 REST API(토큰 선택)
+    official: { sources: OFFICIAL_SOURCES, port: new OfficialSourceClient(new OutletFeedClient(), env.GITHUB_TOKEN ?? null) },
     pages: new ArticlePageFetcher(),
     sources: new PrismaAiSourceStore(),
     bodies: new PrismaAiBodyStore(),
@@ -405,6 +410,8 @@ const coach = createCoachApplication({
   companyFacts: new PrismaCompanyFactReader(),
   // 공시 목록 사실 — news 공개 API(목록) + market(공시 사건 규칙)
   companyFilings: new CompanyFilingAdapter(news.api, market.api),
+  // 회사 사정 원천 유무(SRV-REQ-261) — 사실이 없을 때 결함 · 소식 없음을 가른다. news 공개 API 만
+  companySources: new CompanySourceAdapter(news.api),
   // 사실 추출(F017 v4 2c) — 재료는 news AI 경로 본문 · market 사건 종류 사전(공개 API), 사실 저장은 coach. 해설 LLM 을 끄면 같이
   factExtraction: {
     sources: new FactSourceAdapter(news.api, market.api),

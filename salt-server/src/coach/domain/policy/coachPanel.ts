@@ -5,7 +5,8 @@
  *
  * - `tier` — `now`(지금 조건 · 제 값) → `usual`(평소 · 이전 값) → `longer`(대신 채운 값 — 긴 지평 · 과거 검산 · 사실표 문장)
  *   → `defect`(아직 말할 수 없다 — "아직 n번뿐" · 재료 없음 · 읽기 실패). 상태 점검이 이 값으로 종목 × 칸을 센다
- * - `status` — 화면이 쓰는 세 값. `ok`(now) · `fallback`(usual · longer) · `degraded`(defect)
+ *   · `none`(회사 사정 칸만 — 쓸 수 있는 공시 · 기사 원천이 365일 안에 하나도 없다. 길은 멀쩡하다 → 결함으로 세지 않는다, `SRV-REQ-261`)
+ * - `status` — 화면이 쓰는 네 값. `ok`(now) · `fallback`(usual · longer) · `degraded`(defect) · `empty`(none — 차분한 안내, 오류 아님)
  *
  * ## 불변식 — 한 칸 실패가 패널을 비우지 않는다
  *
@@ -19,8 +20,9 @@ import { MIN_JUDGMENT_SAMPLE, type JudgmentTrackOrigin } from "./symbolJudgment"
 import type { TradeCheckStatus } from "./tradeCheck";
 import type { CoachMode } from "../model";
 
-export type PanelTier = ScenarioTier;
-export type PanelStatus = "ok" | "fallback" | "degraded";
+/** 칸의 단 — 시나리오 넷과 같은 넷 + 회사 사정 칸만 쓰는 `none`(원천 없음, `SRV-REQ-261`) */
+export type PanelTier = ScenarioTier | "none";
+export type PanelStatus = "ok" | "fallback" | "degraded" | "empty";
 
 /** 상태 점검이 세는 칸 이름 — 시장마다 같은 줄 */
 export type PanelCellKey =
@@ -58,7 +60,7 @@ export interface PanelCellState {
 }
 
 export const panelStatus = (tier: PanelTier): PanelStatus =>
-  tier === "now" ? "ok" : tier === "defect" ? "degraded" : "fallback";
+  tier === "now" ? "ok" : tier === "defect" ? "degraded" : tier === "none" ? "empty" : "fallback";
 
 /**
  * 기간 탭 → 판단 모드. 1시간 · 4시간은 단타 판단(1시간봉 · 판단 기간 몇 시간), 1일 · 5일은 장기 판단(일봉).

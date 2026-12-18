@@ -305,5 +305,25 @@ describe("회사 사정 칸(F017 v4 2d)", () => {
     const vm = toCoachPanelViewModel(panel());
     assert.deepEqual([vm.company.brief?.factCount, vm.company.brief?.headline, tierOf(vm, "company")], [0, null, "defect"]);
   });
+  describe("원천 없음(none — SRV-REQ-261 · BFF-REQ-154)", () => {
+    // [이름, 서버 칸, 기대 단, 기대 상태, 내린 칸으로 세나]
+    const cases: Array<[string, Record<string, unknown>, string, string, boolean]> = [
+      ["원천 없음 · 사실 0 → none · empty 그대로", { tier: "none", status: "empty", brief: emptyBrief }, "none", "empty", false],
+      ["원천 있음 · 사실 0 → defect · degraded 그대로", { tier: "defect", status: "degraded", brief: emptyBrief }, "defect", "degraded", false],
+      ["none 인데 칸 모양이 틀림 → 결함으로 내림", { tier: "none", status: "empty", brief: { headline: null } }, "defect", "degraded", true],
+      ["모르는 단 → 결함", { tier: "nothing", status: "ok", brief: emptyBrief }, "defect", "degraded", false],
+    ];
+    for (const [name, company, tier, status, lowered] of cases) {
+      it(name, () => {
+        const vm = toCoachPanelViewModel(panel({ company }));
+        const row = vm.cells.find((c) => c.key === "company");
+        assert.deepEqual([vm.company.tier, vm.company.status, row?.tier, row?.status, vm.degradedBlocks.includes("company")], [tier, status, tier, status, lowered]);
+      });
+    }
+    it("다른 칸의 none 은 계약 밖 — 결함", () => {
+      const vm = toCoachPanelViewModel(panel({ cause: { tier: "none", status: "empty", cause: null } }));
+      assert.equal(tierOf(vm, "cause"), "defect");
+    });
+  });
 });
 

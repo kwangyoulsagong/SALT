@@ -9,11 +9,14 @@
  * **이름이 같아도 같은 원천이 아니다** — 여러 매체 기사 · 자동 속보를 한 이름으로 섞어 내는 제공처는 매체가 아니라 `AGGREGATE_SOURCES` 에 둔다(`SRV-REQ-070`).
  */
 
-/** AI 경로 본문이 어디서 왔나 — `portal` 행은 AI 가 읽지 않는다(`isAiReadable`) */
-export type AiBodyVia = "rss_direct" | "dart" | "coin_rss" | "outlet_list" | "portal";
+/**
+ * AI 경로 본문이 어디서 왔나 — `portal` 행은 AI 가 읽지 않는다(`isAiReadable`).
+ * `official` = 프로젝트 공식 원천(블로그 피드 · GitHub 릴리스 — 종목이 원천으로 정해진다, `OfficialSources.ts` · `SRV-REQ-264`)
+ */
+export type AiBodyVia = "rss_direct" | "dart" | "coin_rss" | "outlet_list" | "official" | "portal";
 
 /** AI 가 읽어도 되는 원천 — 허용 목록(`portal` · 모르는 값은 빠진다) */
-const AI_VIAS: readonly AiBodyVia[] = ["rss_direct", "dart", "coin_rss", "outlet_list"];
+const AI_VIAS: readonly AiBodyVia[] = ["rss_direct", "dart", "coin_rss", "outlet_list", "official"];
 export const isAiReadable = (via: string): boolean => AI_VIAS.includes(via as AiBodyVia);
 
 export type OutletTermsVerdict = "ok" | "blocks" | "unchecked";
@@ -27,7 +30,7 @@ export interface OutletDef {
   feeds: string[];
   /** 원장 기사 주소가 이미 이 매체 원문인 원천(코인 영문 RSS) — 잇기 없이 그 주소를 받는다 */
   directSources?: string[];
-  via: Exclude<AiBodyVia, "portal" | "dart">;
+  via: Exclude<AiBodyVia, "portal" | "dart" | "official">;
   terms: { verdict: OutletTermsVerdict; note: string; checkedOn: string | null };
 }
 
@@ -87,7 +90,22 @@ export const OUTLETS: readonly OutletDef[] = [
   { id: "digitaltoday", name: "디지털투데이", market: "coin", aliases: ["디지털투데이"], feeds: ["https://www.digitaltoday.co.kr/rss/allArticle.xml"], via: "rss_direct",
     terms: { verdict: "ok", note: "copyright · service — 승낙 없는 복제 · 전송 금지뿐, 수집 · AI 금지 없음. 문장 저장 · 표시 0", checkedOn: "2026-11-14" } },
   { id: "digitalasset", name: "디지털애셋", market: "coin", aliases: ["디지털애셋"], feeds: ["https://www.digitalasset.works/rss/allArticle.xml"], via: "rss_direct",
-    terms: { verdict: "ok", note: "service · copyright — 일반 저작권 조항뿐", checkedOn: "2026-11-14" } },
+    // 2026-12-18 막음 — 약관 페이지는 일반 조항뿐이지만 기사마다 하단에 "무단전재 및 재배포, AI학습 및 활용 금지"(idxno=45048 · 45050 원문 확인).
+    // 매체가 기사에 직접 적은 AI 금지도 그 매체의 저작권 정책이다(SRV-REQ-262)
+    terms: { verdict: "blocks", note: "기사 하단 저작권 표기 — AI학습 및 활용 금지", checkedOn: "2026-12-18" } },
+  // 2026-12-18 켬(SRV-REQ-263) — 넷 다 같은 기사 관리 솔루션 표준 약관 · 저작권보호정책. 원문을 사람이 읽었다: 이용약관 제10조 "사전 승낙 없이
+  // 복제, 출판, 전송, 배포, 방송 기타 방법에 의하여 이용하거나 제3자에게 이용하게 할 수 없으며" · 저작권보호정책 제2조 "회사의 승낙 없이 복제, 출판,
+  // 전송, 배포, 판매, 변형, 방송 등의 행위를 금지" — 자동 수집 · AI 금지 없음. 기사 2건씩 하단 "무단전재 및 재배포 금지"뿐(AI 문구 없음 · noai 메타 없음).
+  // 우리는 문장을 싣지 않는다(사실만 · 매체 이름 · 원문 링크) — 디지털투데이와 같은 판정. robots 는 `*` 에 /admin/ · /bbs 만 막는다
+  { id: "pinpointnews", name: "핀포인트뉴스", market: "coin", aliases: ["핀포인트뉴스"], feeds: ["https://www.pinpointnews.co.kr/rss/allArticle.xml"], via: "rss_direct",
+    terms: { verdict: "ok", note: "com/service.html 제10조 · com/copyright.html 제2조 — 승낙 없는 복제 · 전송 · 배포 금지뿐, 자동 수집 · AI 금지 없음. 기사 하단 AI 문구 없음", checkedOn: "2026-12-18" } },
+  { id: "jemin", name: "제민일보", market: "coin", aliases: ["제민일보"], feeds: ["https://www.jemin.com/rss/allArticle.xml"], via: "rss_direct",
+    terms: { verdict: "ok", note: "com/service.html 제10조 · com/copyright.html 제2조 — 승낙 없는 복제 · 전송 · 배포 금지뿐, 자동 수집 · AI 금지 없음. 기사 하단 AI 문구 없음", checkedOn: "2026-12-18" } },
+  { id: "gukjenews", name: "국제뉴스", market: "coin", aliases: ["국제뉴스"], feeds: ["https://www.gukjenews.com/rss/allArticle.xml"], via: "rss_direct",
+    terms: { verdict: "ok", note: "com/service.html 제10조 · com/copyright.html 제2조 — 승낙 없는 복제 · 전송 · 배포 금지뿐, 자동 수집 · AI 금지 없음. 기사 하단 AI 문구 없음", checkedOn: "2026-12-18" } },
+  // "Korea IT Times"(다른 매체)는 이름이 아니다 — 구글 뉴스 꼬리는 "IT타임스"
+  { id: "ittimes", name: "IT타임스", market: "coin", aliases: ["IT타임스"], feeds: ["https://www.ittimes.com/rss/allArticle.xml"], via: "rss_direct",
+    terms: { verdict: "ok", note: "com/service.html 제10조 · com/copyright.html 제2조 — 승낙 없는 복제 · 전송 · 배포 금지뿐, 자동 수집 · AI 금지 없음. 기사 하단 AI 문구 없음", checkedOn: "2026-12-18" } },
   { id: "coinreaders", name: "코인리더스", market: "coin", aliases: ["코인리더스"], feeds: ["https://www.coinreaders.com/rss/rss_news.php"], via: "rss_direct",
     terms: { verdict: "blocks", note: "robots — GPTBot 전부 막음", checkedOn: "2026-11-14" } },
   { id: "cointelegraph", name: "Cointelegraph", market: "coin", aliases: ["Cointelegraph"], feeds: [], directSources: ["cointelegraph"], via: "coin_rss",

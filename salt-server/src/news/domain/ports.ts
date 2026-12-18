@@ -151,6 +151,21 @@ export interface AiSourceStore {
   saveItems(items: import("./AiBody").RssItem[], at: Date): Promise<number>;
   recentItems(outletIds: string[], since: Date): Promise<import("./AiBody").RssItem[]>;
   pruneItems(before: Date): Promise<number>;
+  /** 공식 원천(`SRV-REQ-264`) 마지막 부른 상태 — 검증자 · 결과 · 시각. 부를 때인지는 도메인(`officialPollDue`) */
+  pollState(url: string): Promise<{ etag: string | null; lastModified: string | null; status: string; polledAt: Date } | null>;
+}
+
+/** 공식 원천 받기 결과 — 항목은 도메인 모양(`OfficialItem`) */
+export type OfficialFetchResult =
+  | { status: "not_modified" }
+  | { status: "ok"; items: import("./OfficialSources").OfficialItem[]; etag: string | null; lastModified: string | null };
+
+/**
+ * 프로젝트 공식 원천 받기(`SRV-REQ-264`) — 피드 · GitHub REST API. 조건부 GET · 타임아웃. 실패는 던진다(부르는 쪽이 원천 하나만 건너뛴다).
+ * 트랜잭션 밖에서 부른다
+ */
+export interface OfficialSourcePort {
+  fetch(def: import("./OfficialSources").OfficialSourceDef, state: { etag: string | null; lastModified: string | null } | null): Promise<OfficialFetchResult>;
 }
 
 export interface AiBodyDue {
@@ -191,6 +206,17 @@ export interface AiBodyStore {
   replaceDisclosureBody(row: { key: string; paragraphs: string[]; hash: string; chars: number }, at: Date): Promise<void>;
   /** 문단을 지우고 해시 · 길이만 — 추출이 끝났거나 보관 기한이 지난 행. 지운 수 */
   purgeParagraphs(before: Date, at: Date): Promise<number>;
+  /**
+   * 쓸 수 있는 제목이 붙은 종목(`SRV-REQ-261`) — `since` 뒤 게시 · 켜진 매체(`news_outlet.enabled`) 또는 DART 원문 행 · 원문 주소를 못 찾은 행(`unmatched`)만 뺀다.
+   * 한 문장(종목 수와 무관). 회사 사정 칸이 "원천 없음"과 "추출 결함"을 가른다
+   */
+  symbolsWithAllowedTitle(symbols: readonly string[], since: Date): Promise<string[]>;
+  /**
+   * 공식 원천 본문 행(`via: official`, `SRV-REQ-264`) — 한 문장 · 같은 키 한 번(`ON CONFLICT DO NOTHING`). 문단이 있으면 `ok`(받은 채),
+   * 없으면 `pending`(원문 받기 단계가 받는다). 넣은 수
+   */
+  saveOfficial(rows: Array<{ key: string; outletId: string; title: string; publishedAt: Date; symbols: string[]; url: string;
+    body: { paragraphs: string[]; hash: string; chars: number } | null }>, at: Date): Promise<number>;
 }
 
 // ── DART 공시(F017 v4 2b) ─────────────────────────────────────────────────────
@@ -229,6 +255,8 @@ export interface DartFilingStore {
   withoutBody(codes: string[], since: Date): Promise<import("./Dart").DartFiling[]>;
   /** 한 종목 공시 목록(최신순) */
   recent(code: string, since: Date, limit: number): Promise<import("./Dart").StoredDartFiling[]>;
+  /** `since` 뒤 접수 공시가 하나라도 있는 종목 코드 — 한 문장(`SRV-REQ-261`) */
+  codesWithFilings(codes: readonly string[], since: Date): Promise<string[]>;
 }
 
 /** 코인 마스터 이름(활성 코인 한글명 · 영문명 · 심볼) — `market` 공개 API. 기사 종목 태그의 사전(`SRV-REQ-072`) */

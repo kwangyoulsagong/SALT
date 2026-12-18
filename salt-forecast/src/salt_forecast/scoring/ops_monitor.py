@@ -35,5 +35,7 @@ def run_checks(engine: Engine, as_of: datetime) -> list[Finding]:
     return [
         *check_jobs(states, as_of),
         check_weekly_ledger(ops.weekly_recorded(engine, as_of), as_of, LIVE_START),
-        check_daily_ledger(ops.judgment_ledger_dates(engine, since, as_of), as_of),
+        check_daily_ledger(
+            ops.judgment_ledger_dates(engine, since, as_of), ops.active_dates(engine, since, as_of), as_of
+        ),
     ]

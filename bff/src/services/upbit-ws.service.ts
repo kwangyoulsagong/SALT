@@ -27,6 +27,7 @@ export class UpbitWebSocketService {
   private subscribedSymbols: Set<string> = new Set();
   private reconnectTimeout: NodeJS.Timeout | null = null;
   private priceCache: Map<string, any> = new Map();
+  private lastPriceAt: number | null = null;
   /** `close()` 뒤에는 다시 붙지 않는다 — close 이벤트가 재연결을 예약하던 것을 막는다 */
   private stopped = false;
 
@@ -136,6 +137,7 @@ export class UpbitWebSocketService {
 
     // 캐시 저장
     this.priceCache.set(symbol, priceData);
+    this.lastPriceAt = Date.now();
 
     // WebSocket으로 구독자들에게 전송
     connectionManager.broadcastToSubscribers(symbol, {
@@ -159,6 +161,11 @@ export class UpbitWebSocketService {
   /**
    * 현재 캐시된 가격 데이터 가져오기
    */
+  /** 시세를 마지막으로 받은 시각(ms) — 워커 10분 요약(`price-summary.ts`)이 읽는다 */
+  getLastPriceAt(): number | null {
+    return this.lastPriceAt;
+  }
+
   getPriceCache(): Map<string, any> {
     return this.priceCache;
   }

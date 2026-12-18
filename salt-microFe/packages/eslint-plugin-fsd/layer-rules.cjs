@@ -72,6 +72,8 @@ const REGISTRY = {
     "household",
     // 금융 팁 — 공개 글 · 메타 · 확인 필요(`FE-REQ-058`, 2026-11-05 금융 팁 S2a). 서버는 `content` 서비스(글 하나 = tip)
     "tip",
+    // 수집 모니터(OPS-006, 2026-12-18) — 서비스 밖 로컬 운영 앱 `apps/ops-monitor`. 수집기 판정 · 추이 · 상세(모니터 서버 계약)
+    "collector",
   ],
   features: [
     "ask-coach",
@@ -143,6 +145,8 @@ const REGISTRY = {
     // 셸 S3a(2026-11-06) — 온보딩 도메인 고르기 · 끝내기(옛 3스텝의 "건너뛰기" `skip-onboarding-step` 은 만들지 않고 이 "나중에 하기"로 대체) / 홈 카드 순서 · 숨김
     "choose-domains",
     "arrange-home",
+    // 수집 모니터 — 찾기 · 문제만(OPS-006, 2026-12-18)
+    "filter-collectors",
   ],
   widgets: [
     "home-briefing",
@@ -166,6 +170,10 @@ const REGISTRY = {
     "weekly-plan",
     // 저축 도구(나눠 넣기 · 저울 · 엽서) — 데스크톱 `/goals` 사이드와 휴대폰 `/m/goals` 가 같이 쓴다(`FE-REQ-072`)
     "goal-tools",
+    // 수집 모니터(OPS-006, 2026-12-18) — 요약 띠 · 추이 / 지금 볼 것 · 묶음 표 · 백필 / 상세 서랍
+    "collect-overview",
+    "collector-board",
+    "collector-detail",
   ],
   pages: [
     "home",
@@ -212,6 +220,8 @@ const REGISTRY = {
     "onboarding",
     "login",
     "streaming-probe",
+    // 수집 모니터 한 화면(OPS-006, 2026-12-18)
+    "collect-monitor",
     // "not-found" — 404 는 zone 이 같이 쓴다 → `@repo/web-shared/layout` (FE-REQ-044 P-15 → FE-REQ-053)
   ],
   // 휴대폰 진입점(`FE-REQ-072`, `ADR-012`) — 도메인 패키지 `src/mobile/<slice>`, 이름은 짝이 되는 데스크톱 `pages` 슬라이스와 같다.

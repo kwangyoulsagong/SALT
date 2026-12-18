@@ -6,7 +6,10 @@
  * - **한 사실은 한 칸에만** — 걸리는 점이 먼저 갖고(늘 보이게), 남은 것에서 실적 · 오늘. 한 줄로 올린 사실은 실적 · 오늘에 다시 싣지 않는다
  *   (걸리는 점이면 그 칸에도 — 걸리는 점은 빠지지 않는다). 2026-11-14 실측: 같은 사실이 네 칸 중 셋에 반복됐다
  * - '오늘' 칸은 **게시 시각**이 KST 오늘인 사실 — 우리가 오늘 받은 어제 기사는 오늘 일이 아니다(실측 결함 2026-11-14)
- * - 단(`tier`): 게시 7일 안 사실 = now · 90일 = usual · 365일 = longer · 없음 = defect("확인된 공시 · 기사 사실이 아직 없어요" — 빈 칸이 아니라 결함으로 센다)
+ * - 단(`tier`): 게시 7일 안 사실 = now · 90일 = usual · 365일 = longer. 365일 안 사실이 없으면 둘로 가른다(`SRV-REQ-261`, 2026-12-18):
+ *   - 쓸 수 있는 원천(켜진 매체 제목 · DART 공시)이 창 안에 있는데 사실이 없다 = defect("확인된 공시 · 기사 사실이 아직 없어요" — 추출 길의 결함)
+ *   - 쓸 수 있는 원천이 창 안에 하나도 없다 = none(소식 없음 — 길은 멀쩡하고 뽑을 재료가 없다. 결함으로 세지 않는다)
+ *   - 원천을 못 읽었으면(`null`) 결함 쪽 — 모르는 것을 "없음"으로 접지 않는다
  * - `available_at` 이 지금보다 뒤인 사실은 쓰지 않는다
  */
 
@@ -59,10 +62,10 @@ export interface CompanyBriefView {
   factCount: number;
 }
 
-export type CompanyTier = "now" | "usual" | "longer" | "defect";
+export type CompanyTier = "now" | "usual" | "longer" | "defect" | "none";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-export const COMPANY_WINDOWS: ReadonlyArray<{ days: number; tier: Exclude<CompanyTier, "defect"> }> = [
+export const COMPANY_WINDOWS: ReadonlyArray<{ days: number; tier: Exclude<CompanyTier, "defect" | "none"> }> = [
   { days: 7, tier: "now" },
   { days: 90, tier: "usual" },
   { days: 365, tier: "longer" },
@@ -138,21 +141,36 @@ const dedupe = (facts: CompanyFact[]) => {
   });
 };
 
+/** 창 고르기 — 알게 된(`available_at` ≤ 지금) 사실 중 게시 시각이 가장 짧은 창 안. 없으면 null */
+const pickWindow = (facts: readonly CompanyFact[], now: Date) => {
+  const known = facts.filter((f) => f.availableAt.getTime() <= now.getTime());
+  // 창 · 최근은 **게시 시각**으로 — 1년 백필한 작년 공시가 받은 시각(오늘) 때문에 "7일 안"이 되지 않게. 아직 몰랐던 사실은 위에서 뺐다
+  const window = COMPANY_WINDOWS.find((w) => known.some((f) => now.getTime() - f.publishedAt.getTime() <= w.days * DAY_MS));
+  return window ? { window, known } : null;
+};
+
+/** 창(365일) 안에 칸에 실을 사실이 있나 — 없을 때만 원천 유무를 묻는다(`SRV-REQ-261` — 사실이 있는 종목은 쿼리 0) */
+export const hasCompanyWindow = (facts: readonly CompanyFact[], now: Date): boolean => pickWindow(facts, now) !== null;
+
+/** 사실이 없을 때의 단 — 원천이 없다고 **확인된** 때만 none. 모르면(`null`) 결함 */
+export const emptyCompanyTier = (allowedSource: boolean | null): "defect" | "none" => (allowedSource === false ? "none" : "defect");
+
 export const assembleCompanyBrief = (
   facts: readonly CompanyFact[],
   sector: readonly CompanySectorLine[],
   now: Date,
   todayStart: Date,
+  /** 창 안에 쓸 수 있는 원천(켜진 매체 제목 · DART 공시)이 있나 — 사실이 없을 때 결함 · 소식 없음을 가른다. 모르면 null(결함 쪽) */
+  allowedSource: boolean | null = null,
 ): { tier: CompanyTier; brief: CompanyBriefView } => {
-  const known = facts.filter((f) => f.availableAt.getTime() <= now.getTime());
-  // 창 · 최근은 **게시 시각**으로 — 1년 백필한 작년 공시가 받은 시각(오늘) 때문에 "7일 안"이 되지 않게. 아직 몰랐던 사실은 위에서 뺐다
-  const window = COMPANY_WINDOWS.find((w) => known.some((f) => now.getTime() - f.publishedAt.getTime() <= w.days * DAY_MS));
-  if (!window) {
+  const picked = pickWindow(facts, now);
+  if (!picked) {
     return {
-      tier: "defect",
+      tier: emptyCompanyTier(allowedSource),
       brief: { headline: null, earnings: [], today: [], recent: [], sector: [...sector], concern: [], windowDays: null, factCount: 0 },
     };
   }
+  const { window, known } = picked;
   const inWindow = known.filter((f) => now.getTime() - f.publishedAt.getTime() <= window.days * DAY_MS);
   // 최근 순(오늘 칸 · 한 줄) · 순위 순(실적 · 걸리는 점)
   const recent = dedupe([...inWindow].sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime()));

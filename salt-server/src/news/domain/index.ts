@@ -11,3 +11,4 @@ export * from "./Robots";
 export * from "./NewsGap";
 export * from "./CoinTags";
 export * from "./OutletRssTitles";
+export * from "./OfficialSources";

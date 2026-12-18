@@ -57,6 +57,10 @@ test("맥 수면 — 잠든 동안의 구멍은 나이에 넣지 않는다 · �
   const r = judgeRow(coin, { lastAt: k("2026-12-02 09:00") }, now, { lastWake: k("2026-12-02 10:38") });
   assert.equal(r.state, "warn");
   assert.match(r.note, /깬 직후/);
+  // 지연(값 문턱)은 깬 직후 쉼 — 따라잡는 중(OPS-008) · 10분 지나면 그대로 지연
+  const gap = { calendar: "crypto24", warnAt: 1 };
+  assert.equal(judgeRow(gap, { value: 15 }, now, { lastWake: k("2026-12-02 10:38") }).state, "rest");
+  assert.equal(judgeRow(gap, { value: 15 }, now, { lastWake: k("2026-12-02 10:25") }).state, "warn");
 });
 
 test("값 문턱 · 기한 · ?", () => {
@@ -208,6 +212,9 @@ test("예측 원천 — 실패는 성공과 견준다 · 폐기 · 꺼짐은 뺀
   assert.equal(judgeSources(cfg, [r("kis_minutes", 31, null)], now).state, "warn");
   assert.equal(judgeSources(cfg, [r("kis_minutes", 61, null)], now).state, "crit");
   assert.equal(judgeSources(cfg, [r("fred", 1500, null)], now).state, "ok");
+  // 잠(OPS-008) — 성공 61분 전이어도 그중 35분을 잤으면 깨어 있던 26분 — 정상
+  const slept = { sleeps: [[now - 60 * 60_000, now - 25 * 60_000]] };
+  assert.equal(judgeSources(cfg, [r("kis_minutes", 61, null)], now, slept).state, "ok");
   assert.equal(judgeSources(cfg, [], now).state, "unk");
 });
 

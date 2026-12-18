@@ -93,8 +93,10 @@ export const judgeRow = (cfg, sig, now, ctx = {}) => {
   const nonRest = parts.filter((p) => p.state !== "rest").map((p) => p.state);
   let state = parts.some((p) => p.state === "rest") && nonRest.every((s) => s === "ok") ? "rest" : worst(...nonRest);
   const notes = parts.map((p) => p.note).filter(Boolean);
-  if (state === "crit" && ctx.lastWake != null && now - ctx.lastWake < WAKE_GRACE_MIN * MIN) {
-    state = "warn";
+  // 깬 직후 10분 — 깨면 따라잡는다. 중단은 지연까지만 낮추고(잠들기 전부터 고장이면 보이게), 지연은 쉼으로(OPS-008 — 12-18 C3
+  // 깬 뒤 밀린 종목 50 → 14 를 따라잡는 동안 지연이 떴다)
+  if (ctx.lastWake != null && now - ctx.lastWake < WAKE_GRACE_MIN * MIN && (state === "crit" || state === "warn")) {
+    state = state === "crit" ? "warn" : "rest";
     notes.push("깬 직후 — 따라잡는 중");
   }
   return { state, age: fresh?.age ?? null, next: fresh?.next ?? null, note: notes.join(" · ") || undefined };
@@ -244,7 +246,8 @@ export const hysteresis = (prev, state) => {
  * 성공이 원천 문턱(분, 없으면 cfg.warnMin)을 넘으면 지연, 두 배를 넘으면 중단.
  * rows = [{ source, success: ms|null, failure: ms|null, error }]
  */
-export const judgeSources = (cfg, rows, now) => {
+// 원천 나이도 활동 시간이다 — 맥 수면에는 자라지 않는다(12-18 12:25 ~ 12:59 수면 뒤 kis_minutes · upbit_5m '1시간 전' 경고, OPS-008)
+export const judgeSources = (cfg, rows, now, ctx = {}) => {
   const retired = new Set(cfg.retiredSources ?? []);
   const disabled = new Set(cfg.disabledSources ?? []);
   const per = rows
@@ -253,7 +256,7 @@ export const judgeSources = (cfg, rows, now) => {
       const lim = cfg.sourceWarnMin?.[r.source] ?? cfg.warnMin;
       if (r.failure != null && (r.success == null || r.failure > r.success)) return { ...r, state: "crit", why: `실패 중 — ${r.error ?? ""}`.trim() };
       if (r.success == null) return { ...r, state: "unk", why: "기록 없음" };
-      const age = (now - r.success) / 60_000;
+      const age = activeMinutes(r.success, now, { calendar: "crypto24" }, ctx);
       return { ...r, age, state: age > lim * 2 ? "crit" : age > lim ? "warn" : "ok", why: age > lim ? `성공 ${Math.round(age / 60)}시간 전` : "" };
     });
   const bad = per.filter((p) => p.state !== "ok").sort((a, b) => RANK[a.state] - RANK[b.state]);

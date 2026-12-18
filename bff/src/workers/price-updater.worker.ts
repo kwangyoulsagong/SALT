@@ -3,10 +3,15 @@ import { backendApi } from "../services/backend-api.service";
 import { connectionManager } from "../websocket/managers/connection.manager";
 import { logger } from "../config/logger";
 import { isSendablePrice } from "../services/upbit-ticker";
+import { emptyTally, summaryLine } from "./price-summary";
+
+const SUMMARY_MS = 10 * 60 * 1000;
 
 class PriceUpdaterWorker {
   private updateInterval: NodeJS.Timeout | null = null;
   private subscriptionCheckInterval: NodeJS.Timeout | null = null;
+  private summaryInterval: NodeJS.Timeout | null = null;
+  private tally = emptyTally();
 
   async start() {
     logger.info("🔄 Price Updater Worker started");
@@ -23,6 +28,9 @@ class PriceUpdaterWorker {
     this.updateInterval = setInterval(() => {
       this.updateDatabase();
     }, 5000);
+
+    // 4. 10분마다 요약 한 줄 — 수집 모니터 W1 의 정상 신호(OPS-008)
+    this.summaryInterval = setInterval(() => this.logSummary(), SUMMARY_MS);
 
     logger.info("✅ Price Updater Worker running");
   }
@@ -106,8 +114,11 @@ class PriceUpdaterWorker {
         backendApi.updateHoldingPrices(priceData),
       ]);
 
+      this.tally.flushes += 1;
       results.forEach((result, index) => {
         if (result.status === "rejected") {
+          if (index === 0) this.tally.watchlistFailures += 1;
+          else this.tally.holdingFailures += 1;
           logger.error(
             `${index === 0 ? "관심 목록" : "보유 평가"} 시세 반영 실패`,
             result.reason?.message
@@ -121,6 +132,21 @@ class PriceUpdaterWorker {
     }
   }
 
+  private logSummary() {
+    logger.info(
+      summaryLine(
+        this.tally,
+        {
+          subscribed: upbitWSService.getSubscribedSymbols().length,
+          cached: upbitWSService.getPriceCache().size,
+          lastPriceAt: upbitWSService.getLastPriceAt(),
+        },
+        Date.now(),
+      ),
+    );
+    this.tally = emptyTally();
+  }
+
   /**
    * Worker 중지
    */
@@ -130,6 +156,9 @@ class PriceUpdaterWorker {
     }
     if (this.subscriptionCheckInterval) {
       clearInterval(this.subscriptionCheckInterval);
+    }
+    if (this.summaryInterval) {
+      clearInterval(this.summaryInterval);
     }
     upbitWSService.close();
     logger.info("Price Updater Worker stopped");

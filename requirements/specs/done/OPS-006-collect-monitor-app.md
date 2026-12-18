@@ -73,6 +73,8 @@ research: requirements/reports/research/reports/SALT 수집 모니터링 대시�
 
 ## Changelog
 
+- **2026-12-18**: 화면을 디자인 시스템(`@repo/ui`) React 앱으로 다시 만듦 — 소스 `salt-microFe/apps/ops-monitor` · 빌드 한 HTML 을 `public/` 에(서버 그대로). 판정은 맥 수면을 안다(OPS-008)
+
 - **2026-12-07**: done — 장중 실화면(13:51~) 국내 줄 쉼 → 정상 · K7 · K13 실값 확인. 남은 확인(`up` 전체 · 7일 그림 · 수면 묶음 알림)은 체크리스트 미검증 표
 - 구현: `requirements/specs/done/OPS-006-*` · `salt-forecast/requirements/specs/in-progress/FC-REQ-030-target-weight-late-bar-ledger.md` · `salt-forecast/requirements/specs/in-progress/FC-REQ-060-source-status.md`
 - **2026-12-07**: 백필 위치 이력 합치기 — 원장 구간은 원장만(B1 위치 후퇴 오판, OPS-006-03)

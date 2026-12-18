@@ -86,6 +86,7 @@ vanilla-extract 그래프에 들어와 빌드가 깨진다.
 | `tip` | 금융 팁 공개 글 · 메타 다섯 칸 · 확인 필요 · 바뀐 것(`FE-REQ-058`) | `content`(서비스 — 글 하나 = tip) | `tips` |
 | `news` | 뉴스 목록 · 프리뷰 | `news` | `invest` |
 | `notification` | 도메인별 알림 설정 조회(2026-11-06 `FE-REQ-055` FR-6) · 알림 목록 · 한 줄 · 문장(2026-11-18 F006 — 머리 벨의 안 읽은 수 쿼리는 `@repo/web-shared/api`, 벨이 공용 레이아웃이라서) | `notification`(Kotlin 서비스) | 셸 |
+| `collector` | 수집 모니터 판정 · 추이 · 상세 표시(OPS-006 — 모니터 서버 `/api/*` 계약, 서비스 밖 로컬 앱 `apps/ops-monitor`) — 기능 `filter-collectors` · 화면 `collect-monitor` | — (모니터 서버) | `apps/ops-monitor` |
 
 도메인 패키지 열은 있는 곳이다 — `invest` = `packages/domain-invest`(2026-11-02 `FE-REQ-053`), 셸 = `apps/web`. `savings` = `packages/domain-savings`(2026-11-03 `FE-REQ-056`). `household` = `packages/domain-household`(2026-11-04 `FE-REQ-057`). `tips` = `packages/domain-tips`(2026-11-05 `FE-REQ-058`). shared 레이어는 `packages/web-shared`(`@repo/web-shared/<세그먼트>`).
 
@@ -114,6 +115,7 @@ vanilla-extract 그래프에 들어와 빌드가 깨진다.
 | `asset-search` | market + 검색어 상태(`search-asset`) + ★(`toggle-watchlist`) — 종목 검색 ~~화면~~ **모달**(머리 칸 · `/` · `/search` 는 연 채로 — 2026-11-09 `FE-REQ-066`) (F000 FR-40 · 41, 2026-10-30) |
 | `onboarding-flow` | auth + `choose-domains` + `accept-invite` — 초대 → 쓸 것 고르기 → 첫 기록(고른 도메인 zone 화면) → 끝(~~초대 → 첫 보유 기록 → 적립액~~ 2026-11-06 S3a `FE-REQ-055` FR-4) |
 | `pc-panel-grid` | `MovableGrid` + 위 widget들 |
+| `collect-overview` · `collector-board` · `collector-detail` | collector + `filter-collectors` — 수집 모니터 요약 띠 · 추이 / 지금 볼 것 · 묶음 표 · 백필 / 상세 서랍(OPS-006, 2026-12-18) |
 
 ## 5. Next.js 라우팅과 FSD의 관계
 

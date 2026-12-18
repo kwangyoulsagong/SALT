@@ -45,6 +45,8 @@ const deps = (over: Partial<GetCoachPanelDeps> = {}, calls: string[] = []): GetC
   tradePlans: { listOwned: async () => [] },
   companyFacts: { recent: async () => [] },
   companyFilings: { recent: async () => [] },
+  // 기본은 원천 있음 — 사실 0 이면 결함(예전 그대로)
+  companySources: { withAllowedSource: async (symbols) => new Set(symbols) },
   now: () => new Date("2026-11-13T06:00:00Z"),
   ...over,
 });
@@ -145,6 +147,44 @@ describe("GetCoachPanel", () => {
     it("보유를 못 읽으면 '보유 없음'이 아니라 degraded", async () => {
       const view = await new GetCoachPanel(deps({ portfolio: { getHolding: async () => Promise.reject(new Error("down")) } })).execute(user, "BTC");
       assert.deepEqual(view.mine, { status: "degraded", view: null });
+    });
+  });
+
+  describe("회사 사정 — 결함 · 소식 없음 경계(SRV-REQ-261)", () => {
+    const NOW = new Date("2026-11-13T06:00:00Z");
+    const fact = (daysAgo: number) => ({
+      who: "BTC", what: "현물 ETF 순유입", amount: "100", unit: "억원", comparedTo: null, whenText: null, eventKind: "other",
+      sourceKind: "article" as const, sourceName: "매체", sourceUrl: `https://x.example/${daysAgo}`,
+      publishedAt: new Date(NOW.getTime() - daysAgo * 86_400_000), availableAt: new Date(NOW.getTime() - daysAgo * 86_400_000),
+    });
+    const cases: Array<[string, Partial<GetCoachPanelDeps>, string, string, number]> = [
+      // [이름, 의존, 단, 상태, 원천 질문 수]
+      ["원천 있음 · 사실 0 → 결함", { companySources: { withAllowedSource: async (s) => new Set(s) } }, "defect", "degraded", 1],
+      ["원천 0 · 사실 0 → 소식 없음", { companySources: { withAllowedSource: async () => new Set() } }, "none", "empty", 1],
+      ["다른 종목만 원천 → 소식 없음", { companySources: { withAllowedSource: async () => new Set(["ETH"]) } }, "none", "empty", 1],
+      ["원천을 못 읽으면 결함(없음으로 접지 않는다)", { companySources: { withAllowedSource: async () => Promise.reject(new Error("down")) } }, "defect", "degraded", 1],
+      ["창 밖(400일) 사실뿐 · 원천 0 → 소식 없음", { companyFacts: { recent: async () => [fact(400)] }, companySources: { withAllowedSource: async () => new Set() } }, "none", "empty", 1],
+      ["사실 7일 안 → now · 원천을 묻지 않는다", { companyFacts: { recent: async () => [fact(2)] }, companySources: { withAllowedSource: async () => new Set() } }, "now", "ok", 0],
+      ["사실 90일 안 → usual", { companyFacts: { recent: async () => [fact(30)] }, companySources: { withAllowedSource: async () => new Set() } }, "usual", "fallback", 0],
+      ["사실 365일 안 → longer", { companyFacts: { recent: async () => [fact(200)] }, companySources: { withAllowedSource: async () => new Set() } }, "longer", "fallback", 0],
+    ];
+    for (const [name, over, tier, status, asks] of cases) {
+      it(name, async () => {
+        let asked = 0;
+        const probe = over.companySources ?? deps().companySources;
+        const view = await new GetCoachPanel(
+          deps({ ...over, companySources: { withAllowedSource: (s, since) => ((asked += 1), probe.withAllowedSource(s, since)) } }),
+        ).execute(user, "btc");
+        assert.deepEqual([view.company.tier, view.company.status, tierOf(view.cells, "company"), asked], [tier, status, tier, asks]);
+        assert.equal(view.cells.find((c) => c.key === "company")?.status, status);
+      });
+    }
+    it("원천 질문은 대문자 종목 하나 · 365일 창", async () => {
+      const seen: Array<[readonly string[], number]> = [];
+      await new GetCoachPanel(
+        deps({ companySources: { withAllowedSource: async (s, since) => (seen.push([s, Math.round((NOW.getTime() - since.getTime()) / 86_400_000)]), new Set()) } }),
+      ).execute(user, "lpt");
+      assert.deepEqual(seen, [[["LPT"], 365]]);
     });
   });
 });

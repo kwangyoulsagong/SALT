@@ -11,7 +11,7 @@ import { MeasurePanelCells, PANEL_CHECK_KEEP_DAYS } from "../MeasurePanelCells";
 const NOW = new Date("2026-11-13T07:30:00Z");
 const cells = (tier: "now" | "defect" = "now") => PANEL_CELL_KEYS_ALL.map((key) => ({ key, tier: key === "company" ? "defect" : tier, status: "ok" }));
 
-const setup = (opts: { symbols: string[]; previous?: string[]; fail?: string[]; stale?: string[]; lowered?: Record<string, string> }) => {
+const setup = (opts: { symbols: string[]; previous?: string[]; fail?: string[]; stale?: string[]; lowered?: Record<string, string>; noSource?: string[] }) => {
   const saved: { runAt: Date; rows: PanelCellCheckRow[] }[] = [];
   const pruned: Date[] = [];
   let inFlight = 0;
@@ -23,7 +23,7 @@ const setup = (opts: { symbols: string[]; previous?: string[]; fail?: string[]; 
       await new Promise((ok) => setTimeout(ok, 5));
       inFlight -= 1;
       if (opts.fail?.includes(symbol)) throw new Error("down");
-      const c = cells();
+      const c = cells().map((x) => (x.key === "company" && opts.noSource?.includes(symbol) ? { ...x, tier: "none", status: "empty" } : x));
       const low = opts.lowered?.[symbol];
       return {
         market: /^\d{6}$/.test(symbol) ? "kr" : "crypto",
@@ -60,6 +60,14 @@ describe("MeasurePanelCells", () => {
     assert.equal(r.defects, 3);
     assert.equal(saved[0]!.rows.find((x) => x.symbol === "BTC" && x.cellKey === "cause")!.tier, "defect");
     assert.equal(saved[0]!.rows.find((x) => x.symbol === "005930")!.market, "kr");
+  });
+
+  it("회사 사정 '소식 없음'(none)은 그대로 남기고 결함으로 세지 않는다(SRV-REQ-261)", async () => {
+    const { m, saved } = setup({ symbols: ["LPT", "BTC"], noSource: ["LPT"] });
+    const r = await m.execute();
+    assert.equal(saved[0]!.rows.find((x) => x.symbol === "LPT" && x.cellKey === "company")!.tier, "none");
+    // BTC 회사 사정 결함 1 — LPT 의 none 은 세지 않는다
+    assert.equal(r.defects, 1);
   });
 
   it("패널이 실패한 종목도 칸 11줄(전부 결함) — 빈 줄 0", async () => {

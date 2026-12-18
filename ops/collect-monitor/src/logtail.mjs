@@ -23,6 +23,12 @@ export const parseLines = (text, source = "server", carry = null) => {
     if (!last) continue;
     const t = last.t;
     if (source === "bff-worker") {
+      // 10분 요약(bff/src/workers/price-summary.ts) — 정상 신호. 줄에 '실패' 낱말이 있어 오류 판정보다 먼저 가른다(OPS-008)
+      const sm = line.match(/BFF 시세 10분: 반영 (\d+) · 관심 실패 (\d+) · 보유 실패 (\d+) · 구독 (\d+) · 캐시 (\d+) · 마지막 시세 (?:(\d+)초 전|-)/);
+      if (sm) {
+        facts.push({ k: "bffSummary", t, flushes: +sm[1], fails: +sm[2] + +sm[3], subscribed: +sm[4], cached: +sm[5], lastAgoSec: sm[6] == null ? null : +sm[6] });
+        continue;
+      }
       if (/\[error\]|\bError\b|실패/.test(line)) facts.push({ k: "bffError", t, msg: line.slice(0, 200) });
       continue;
     }
