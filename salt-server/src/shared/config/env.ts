@@ -119,6 +119,11 @@ const envSchema = z.object({
    * (원본이 작은 종목은 이니셜). 서버 밖으로 나가지 않는다
    */
   DART_API_KEY: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).optional()),
+  /**
+   * GitHub 토큰(선택, 권한 없는 읽기 전용이면 충분) — 코인 공식 원천의 릴리스 목록(`SRV-REQ-264`). 없으면 인증 없이 부른다(한도 시간당 60 —
+   * 원천 17곳 × 6시간마다면 남는다). 서버 밖으로 나가지 않는다
+   */
+  GITHUB_TOKEN: z.preprocess((v) => (v === "" ? undefined : v), z.string().min(1).optional()),
   KR_LOGO_DEV_TOKEN: z.preprocess(
     (v) => (v === "" ? undefined : v),
     z.string().startsWith("pk_", "logo.dev 퍼블리셔블 키(pk_)만 넣는다").optional(),

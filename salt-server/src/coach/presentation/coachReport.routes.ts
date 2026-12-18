@@ -245,7 +245,8 @@ export const createCoachReportRouter = (useCases: CoachUseCases): Router => {
    *       - `cells` 는 상태 점검(`OPS-004`)이 세는 칸 표(11줄 — 지평 넷 · 점검 · 원인 · 회사 사정 · 성적 둘 · 해설 둘)
    *       - `horizonMode` — 기간 탭 → 판단 모드(1h · 4h = 단타, 1d · 5d = 장기). 성적 · 해설 칸은 모드마다 `modes` 에
    *       - `company` — 추출 사실(공시 · 기사 — `extracted_fact`)과 원인 칸 업종 근거로 `brief{ headline, earnings[], today[], recent[], sector[], concern[], windowDays, factCount }`.
-   *         단 = 7일 안 사실 `now` · 90일 `usual` · 365일 `longer` · 없음 `defect`(빈 칸들). **걸리는 점(`concern`)은 사실이 있으면 늘**.
+   *         단 = 7일 안 사실 `now` · 90일 `usual` · 365일 `longer`. 사실이 없으면 쓸 수 있는 원천(켜진 매체 제목 · DART 공시)이 365일 안에 있을 때
+   *         `defect` · `degraded`(추출 결함), 하나도 없을 때 `none` · `empty`(소식 없음 — 결함 아님, `SRV-REQ-261`). 둘 다 빈 칸들. **걸리는 점(`concern`)은 사실이 있으면 늘**.
    *         숫자 · 단위는 원문 그대로 · 칸마다 출처(이름 · 주소 · 시각). 읽기 실패면 `brief: null` · `degraded`
    *       - `mine` 은 보유가 있을 때만(아니면 null) · 토큰의 사용자 것만 · 매입가 숨김이면 평단 · 평가 손익 null.
    *         보유를 못 읽었으면 `status: degraded` + `view: null`(보유 없음으로 접지 않는다)
@@ -308,8 +309,8 @@ export const createCoachReportRouter = (useCases: CoachUseCases): Router => {
    *                     company:
    *                       type: object
    *                       properties:
-   *                         tier: { type: string, enum: [now, usual, longer, defect] }
-   *                         status: { type: string, enum: [ok, fallback, degraded] }
+   *                         tier: { type: string, enum: [now, usual, longer, defect, none] }
+   *                         status: { type: string, enum: [ok, fallback, degraded, empty] }
    *                         brief:
    *                           type: object
    *                           nullable: true
@@ -346,8 +347,8 @@ export const createCoachReportRouter = (useCases: CoachUseCases): Router => {
    *                         type: object
    *                         properties:
    *                           key: { type: string }
-   *                           tier: { type: string, enum: [now, usual, longer, defect] }
-   *                           status: { type: string, enum: [ok, fallback, degraded] }
+   *                           tier: { type: string, enum: [now, usual, longer, defect, none], description: "`none` 은 company 칸만" }
+   *                           status: { type: string, enum: [ok, fallback, degraded, empty], description: "`empty` 은 company 칸만" }
    *       400:
    *         description: 심볼 형식 오류
    *       401:

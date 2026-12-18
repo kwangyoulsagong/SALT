@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { type CompanyFact, assembleCompanyBrief, companyFactText, formatFactAmount, isConcernFact, mergeFilingFacts } from "..";
+import { type CompanyFact, assembleCompanyBrief, companyFactText, emptyCompanyTier, formatFactAmount, hasCompanyWindow, isConcernFact, mergeFilingFacts } from "..";
 
 /** F017 v4 2d — 회사 사정 칸(SRV-REQ-053 FR-12): 창 · 단 · 걸리는 점 늘 · 공시 먼저 · 숫자 원문 그대로 */
 
@@ -33,6 +33,36 @@ describe("단 — 창 7 · 90 · 365일", () => {
     const r = assembleCompanyBrief([f({ availableAt: day(2), publishedAt: day(2) }), f({ what: "옛 영업손실", availableAt: day(50), publishedAt: day(50) })], [], NOW, TODAY);
     const all = [r.brief.headline, ...r.brief.earnings, ...r.brief.today, ...r.brief.concern].map((e) => e?.what);
     assert.deepEqual(all, ["3분기 누적 연결 매출액"]);
+  });
+});
+
+describe("사실이 없을 때 — 원천 유무로 결함 · 소식 없음(SRV-REQ-261)", () => {
+  // [이름, 사실, 원천(있음 true · 없음 false · 모름 null), 단]
+  const cases: Array<[string, CompanyFact[], boolean | null, string]> = [
+    ["원천 있음 · 사실 0 → 결함", [], true, "defect"],
+    ["원천 없음 · 사실 0 → 소식 없음", [], false, "none"],
+    ["원천 모름 · 사실 0 → 결함(없음으로 접지 않는다)", [], null, "defect"],
+    ["원천 없음 · 창 밖 사실뿐 → 소식 없음", [f({ availableAt: day(400), publishedAt: day(400) })], false, "none"],
+    ["원천 있음 · 아직 몰랐던 사실뿐 → 결함", [f({ availableAt: new Date(NOW.getTime() + 60_000) })], true, "defect"],
+    ["사실 있음(7일)이면 원천 값과 무관 → now", [f({ availableAt: day(1), publishedAt: day(1) })], false, "now"],
+    ["사실 있음(90일) → usual", [f({ availableAt: day(30), publishedAt: day(30) })], false, "usual"],
+    ["사실 있음(365일) → longer", [f({ availableAt: day(200), publishedAt: day(200) })], false, "longer"],
+  ];
+  for (const [name, facts, source, tier] of cases) {
+    it(name, () => assert.equal(assembleCompanyBrief(facts, [], NOW, TODAY, source).tier, tier));
+  }
+  it("원천 인자를 안 주면(해설 재료) 예전 그대로 결함", () => assert.equal(assembleCompanyBrief([], [], NOW, TODAY).tier, "defect"));
+  it("소식 없음도 빈 칸들 · 업계 줄은 싣는다", () => {
+    const r = assembleCompanyBrief([], [{ text: "반도체 지수 +1%", source: "KRX", at: null }], NOW, TODAY, false);
+    assert.deepEqual([r.brief.headline, r.brief.factCount, r.brief.windowDays, r.brief.sector.length], [null, 0, null, 1]);
+  });
+  it("hasCompanyWindow — 창 안 알게 된 사실이 있을 때만", () => {
+    assert.equal(hasCompanyWindow([f({ availableAt: day(1), publishedAt: day(1) })], NOW), true);
+    assert.equal(hasCompanyWindow([f({ availableAt: day(400), publishedAt: day(400) })], NOW), false);
+    assert.equal(hasCompanyWindow([], NOW), false);
+  });
+  it("emptyCompanyTier — false 만 none", () => {
+    assert.deepEqual([emptyCompanyTier(true), emptyCompanyTier(false), emptyCompanyTier(null)], ["defect", "none", "defect"]);
   });
 });
 

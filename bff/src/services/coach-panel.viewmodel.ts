@@ -20,8 +20,10 @@ import { toCaveats, toTier, type CoachMode, type FailureCase, type JudgmentCavea
 import { TradeCheckContractError, toTradeCheckViewModel, type TradeCheckViewModel } from "./trade-check.viewmodel";
 import { toMoveCauseVM, type MoveCauseViewVM } from "./why-moved.viewmodel";
 
-export type PanelTier = "now" | "usual" | "longer" | "defect";
-export type PanelStatus = "ok" | "fallback" | "degraded";
+/** `none` 은 회사 사정 칸만 — 쓸 수 있는 공시 · 기사 원천이 365일 안에 없다(결함 아님, `BFF-REQ-154` · 서버 `SRV-REQ-261`) */
+export type PanelTier = "now" | "usual" | "longer" | "defect" | "none";
+/** `empty` = `none` 의 화면 상태 — 차분한 안내(오류 표시 아님) */
+export type PanelStatus = "ok" | "fallback" | "degraded" | "empty";
 
 export const PANEL_CELL_KEYS = [
   "scenario.1h",
@@ -110,7 +112,10 @@ export interface CoachPanelViewModel {
   scenario: { horizons: PanelScenarioCell[]; disclaimer: string };
   verdict: PanelCell & { check: TradeCheckViewModel | null };
   cause: PanelCell & { cause: MoveCauseViewVM | null };
-  /** 회사 사정(F017 v4 2d · `SRV-REQ-053` FR-12) — 서버 문구 그대로. 사실 칸이 틀리면 그 사실만 버린다 · 칸 모양이 틀리면 `brief: null` */
+  /**
+   * 회사 사정(`BFF-REQ-154` · F017 v4 2d · 서버 FR-12) — 서버 문구 그대로. 사실 칸이 틀리면 그 사실만 버린다 · 칸 모양이 틀리면 `brief: null`.
+   * 사실이 없으면 서버 단 그대로 — `defect` · `degraded`(원천은 있는데 못 뽑음) 또는 `none` · `empty`(원천 없음, `SRV-REQ-261`)
+   */
   company: PanelCell & { brief: CompanyBriefVM | null };
   modes: { scalp: PanelModeView; longTerm: PanelModeView };
   mine: { status: "ok" | "degraded"; view: PanelMineView | null } | null;
@@ -133,9 +138,12 @@ const str = (v: unknown): string | null => (typeof v === "string" ? v : null);
 const TIERS: readonly unknown[] = ["now", "usual", "longer", "defect"];
 const toTierValue = (v: unknown): PanelTier | null => (TIERS.includes(v) ? (v as PanelTier) : null);
 
+/** 회사 사정 칸 단 — 넷 + `none`. 다른 칸이 `none` 을 주면 계약 밖(결함으로) */
+const toCompanyTierValue = (v: unknown): PanelTier | null => (v === "none" ? "none" : toTierValue(v));
+
 /** 서버 `coachPanel.ts` `panelStatus` 와 같은 표 */
 export const panelStatus = (tier: PanelTier): PanelStatus =>
-  tier === "now" ? "ok" : tier === "defect" ? "degraded" : "fallback";
+  tier === "now" ? "ok" : tier === "defect" ? "degraded" : tier === "none" ? "empty" : "fallback";
 const cell = (tier: PanelTier): PanelCell => ({ tier, status: panelStatus(tier) });
 
 const DEFAULT_HORIZON_MODE: Record<ScenarioHorizon, CoachMode> = { "1h": "scalp", "4h": "scalp", "1d": "long_term", "5d": "long_term" };
@@ -319,7 +327,7 @@ export const toCoachPanelViewModel = (raw: unknown): CoachPanelViewModel => {
 
   const co = raw.company as Obj;
   const brief = companyBrief(co.brief);
-  const companyServerTier = toTierValue(co.tier) ?? "defect";
+  const companyServerTier = toCompanyTierValue(co.tier) ?? "defect";
   // 칸 모양이 틀렸으면 결함으로 내린다(서버가 결함이 아닌 단을 줬을 때만 내린 칸으로 센다). 사실이 0 이어도 brief 는 있다
   if (!brief && co.brief !== null && co.brief !== undefined && companyServerTier !== "defect") lowered.push("company");
   const company = brief

@@ -23,6 +23,9 @@ export const PANEL_MESSAGES = {
   companyNone: "확인된 공시 · 기사 사실이 아직 없어요",
   companyNoneNote: "약관이 허락한 매체 기사와 공시에서 뽑은 사실만 보여요",
   companyDefect: "회사 사정을 지금 불러오지 못했어요",
+  // 원천 없음(tier none — SRV-REQ-261): 길은 멀쩡하고 약관상 읽을 수 있는 원천이 1년 안에 없다. 결함이 아니라 차분한 안내
+  companyNoSource: "이 종목은 아직 쓸 수 있는 공시 · 기사 원천이 없어요",
+  companyNoSourceNote: "약관이 허락한 매체 기사와 공시만 읽어요 — 원천이 생기면 사실을 뽑아 여기에 보여요",
   companyGroups: { earnings: "실적", today: "오늘", recent: "최근", sector: "업계", concern: "걸리는 점" },
   companyWindow: (days: 90 | 365) => `최근 7일 안 사실이 없어 최근 ${days}일 사실이에요`,
   companyCount: (n: number) => `사실 ${n}개 중 일부`,

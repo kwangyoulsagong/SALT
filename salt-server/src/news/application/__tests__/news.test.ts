@@ -291,3 +291,40 @@ describe("공개 API", () => {
     assert.equal(received, "BTC");
   });
 });
+
+describe("symbolsWithAllowedSource(SRV-REQ-261) — 켜진 매체 제목 ∪ DART 공시 목록", () => {
+  const make = (titled: string[], filed: string[], seen: { titled?: readonly string[]; filed?: readonly string[] }) =>
+    createNewsApplication({
+      articles: fakeArticles(),
+      bookmarks: fakeBookmarks(),
+      feed: fakeFeed([], []),
+      coinNames: { coinNames: async () => COIN_NAMES },
+      gap: { feed: { fetchKoreanDay: async () => ({ items: [], failed: 0 }) }, ledger: { lastKoreanFetchedAt: async () => null } },
+      body: { search: { enabled: false, search: async () => [] }, pages: { paragraphs: async () => [] }, bodies: { find: async () => null, save: async () => {} } },
+      aiBody: {
+        outlets: [],
+        titles: { recentTitles: async () => [] },
+        feeds: { fetchFeed: async () => ({ status: "not_modified" }), fetchRobots: async () => ({ status: 404, body: "" }) },
+        pages: { paragraphs: async () => [] },
+        sources: {} as never,
+        bodies: { symbolsWithAllowedTitle: async (s: readonly string[]) => ((seen.titled = s), titled) } as never,
+      },
+      dart: { port: null, universe: { codes: async () => [] }, filings: { codesWithFilings: async (c: readonly string[]) => ((seen.filed = c), filed) } } as never,
+    } as never).api;
+
+  it("둘을 합치고 겹침은 한 번 · 공시는 6자리 코드만 묻는다", async () => {
+    const seen: { titled?: readonly string[]; filed?: readonly string[] } = {};
+    const got = await make(["BTC", "005930"], ["005930", "000660"], seen).symbolsWithAllowedSource(["BTC", "LPT", "005930", "000660"], new Date());
+    assert.deepEqual([...got].sort(), ["000660", "005930", "BTC"]);
+    assert.deepEqual(seen.filed, ["005930", "000660"]);
+  });
+  it("코인만이면 공시 쿼리 0 · 빈 입력이면 쿼리 0", async () => {
+    const seen: { titled?: readonly string[]; filed?: readonly string[] } = {};
+    const api = make([], [], seen);
+    assert.deepEqual(await api.symbolsWithAllowedSource(["LPT"], new Date()), []);
+    assert.equal(seen.filed, undefined);
+    const seen2: { titled?: readonly string[]; filed?: readonly string[] } = {};
+    assert.deepEqual(await make([], [], seen2).symbolsWithAllowedSource([], new Date()), []);
+    assert.equal(seen2.titled, undefined);
+  });
+});

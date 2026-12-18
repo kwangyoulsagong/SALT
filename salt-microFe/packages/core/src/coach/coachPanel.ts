@@ -13,8 +13,10 @@ import type { ScenarioHorizonKey, ScenarioHorizonView } from "./shortScenario";
 import type { FailureCase, JudgmentCaveat, JudgmentTier, JudgmentTierBasis } from "./symbolCoach";
 import type { TradeCheckResult } from "./tradeCheck";
 
-export type PanelTier = "now" | "usual" | "longer" | "defect";
-export type PanelStatus = "ok" | "fallback" | "degraded";
+/** `none` 은 회사 사정 칸만 — 쓸 수 있는 공시 · 기사 원천이 365일 안에 없다(결함 아님, `SRV-REQ-261` · `BFF-REQ-154` · `FE-REQ-433`) */
+export type PanelTier = "now" | "usual" | "longer" | "defect" | "none";
+/** `empty` = `none` 의 화면 상태 — 차분한 안내로 그린다(오류 표시 아님) */
+export type PanelStatus = "ok" | "fallback" | "degraded" | "empty";
 export type PanelMode = "scalp" | "long_term";
 
 export interface PanelCell {

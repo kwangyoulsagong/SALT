@@ -32,6 +32,7 @@ import type {
   MoveCardReader,
   CompanyFactReader,
   CompanyFilingReader,
+  CompanySourceProbe,
   ExtractedFactStore,
   FactExtractor,
   FactSourceReader,
@@ -163,6 +164,8 @@ export interface CoachDependencies {
   companyFacts?: CompanyFactReader;
   /** 공시 목록 사실(F017 v4 2b+) */
   companyFilings?: CompanyFilingReader;
+  /** 회사 사정 원천 유무(`SRV-REQ-261`) — 없으면 늘 "원천 있음"(사실이 없으면 결함 — 예전 그대로) */
+  companySources?: CompanySourceProbe;
   /** 에이전트 도구(O3 · `SRV-REQ-059`) — 예측 계약 읽기 + 고르기 모델. 지금은 A/B 측정(`compareAgentExplanation`)만 쓴다 */
   agentTools?: { reader: AgentToolReader; planner?: AgentPlanner };
   /** 사실 추출(F017 v4 2c · `SRV-REQ-053` FR-14) — AI 경로 본문 → 사실. 없으면 배치 0 */
@@ -390,6 +393,7 @@ export const createCoachApplication = (deps: CoachDependencies) => {
     // 회사 사정(F017 v4 2d) — 없으면 빈 재료(늘 결함 단)
     companyFacts: deps.companyFacts ?? { recent: async () => [] },
     companyFilings: deps.companyFilings ?? { recent: async () => [] },
+    companySources: deps.companySources ?? { withAllowedSource: async (symbols) => new Set(symbols) },
   });
 
   const useCases: CoachUseCases = {

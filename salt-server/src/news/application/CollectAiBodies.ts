@@ -3,10 +3,13 @@ import { createHash } from "node:crypto";
 import {
   AI_BODY_KEEP_MS,
   AI_LINK_WINDOW_MS,
+  OFFICIAL_KEY_PREFIX,
   type AiBodyStore,
   type AiSourceStore,
   type AiTitleSource,
   type ArticlePagePort,
+  type OfficialSourceDef,
+  type OfficialSourcePort,
   type OutletDef,
   type OutletFeedPort,
   type OutletRow,
@@ -17,6 +20,8 @@ import {
   linkTitle,
   needsLink,
   nextFetchAt,
+  officialBodies,
+  officialPollDue,
   robotsVerdictFor,
   titleSourceResolver,
 } from "../domain";
@@ -37,6 +42,8 @@ export interface AiBodyTick {
   feeds: { polled: number; notModified: number; failed: number; newItems: number };
   linked: { pending: number; unmatched: number; blocked: number; noOutlet: number };
   fetched: { ok: number; empty: number; failed: number; robotsBlocked: number };
+  /** 공식 원천(`SRV-REQ-264`) — 부름 · 바뀜 없음 · 실패 · 간격 안이라 건너뜀 · 새 본문 행 */
+  official: { polled: number; notModified: number; failed: number; skipped: number; newRows: number };
   purged: number;
 }
 
@@ -57,6 +64,8 @@ export class CollectAiBodies {
       pages: ArticlePagePort;
       sources: AiSourceStore;
       bodies: AiBodyStore;
+      /** 프로젝트 공식 원천(`SRV-REQ-264`) — 없으면 그 단계가 없다 */
+      official?: { sources: readonly OfficialSourceDef[]; port: OfficialSourcePort };
     },
     private readonly now: () => Date = () => new Date(),
     private readonly sleep: (ms: number) => Promise<void> = (ms) => new Promise((r) => setTimeout(r, ms)),
@@ -68,12 +77,13 @@ export class CollectAiBodies {
     this.robotsMemo = new Map();
     const enabled = await this.syncOutlets();
     const feeds = await this.pollFeeds(enabled);
+    const official = await this.pollOfficial(enabled);
     const linked = await this.link(enabled);
     const fetched = await this.fetchBodies();
     const at = this.now();
     const purged = await this.deps.bodies.purgeParagraphs(new Date(at.getTime() - AI_BODY_KEEP_MS), at);
     await this.deps.sources.pruneItems(new Date(at.getTime() - ITEM_KEEP_MS));
-    return { feeds, linked, fetched, purged };
+    return { feeds, linked, fetched, official, purged };
   }
 
   /** 약관 판정 + robots(RSS 주소 전부가 허락해야) → 켜짐. 표를 목록 그대로 다시 쓴다 */
@@ -89,6 +99,14 @@ export class CollectAiBodies {
         robotsVerdict,
         termsVerdict: o.terms.verdict,
         termsNote: o.terms.note,
+      });
+    }
+    // 공식 원천도 같은 표 · 같은 판정(약관 ok + 받는 주소 robots 허락) — 매체만 다시 쓰면 목록 밖이라 꺼진다(`syncOutlets`)
+    for (const o of this.deps.official?.sources ?? []) {
+      const robotsVerdict = o.terms.verdict === "ok" ? robotsVerdictFor(await this.robotsFor(o.url), o.url) : "no_feed";
+      rows.push({
+        id: o.id, name: o.name, market: "coin", enabled: o.terms.verdict === "ok" && robotsVerdict === "allowed",
+        robotsVerdict, termsVerdict: o.terms.verdict, termsNote: o.terms.note,
       });
     }
     await this.deps.sources.syncOutlets(rows, this.now());
@@ -143,6 +161,48 @@ export class CollectAiBodies {
           out.failed += 1;
           logger.warn("[news] ai-body feed failed", { outlet: o.id, url, message: String((error as Error).message ?? "").slice(0, 120) });
         }
+      }
+    }
+    return out;
+  }
+
+  /**
+   * 공식 원천 — 켜진 원천만 · 간격이 지난 것만(`officialPollDue`) · 하나씩 차례로(GitHub 한도 · 상대 서버). 항목 → 본문 행은 도메인(`officialBodies`),
+   * 받은 채 본문이 있으면 `ok`, 없으면 `pending` 으로 넣어 아래 받기 단계가 원문을 받는다(항목 주소 robots 를 다시 본다)
+   */
+  private async pollOfficial(enabled: Set<string>): Promise<AiBodyTick["official"]> {
+    const out = { polled: 0, notModified: 0, failed: 0, skipped: 0, newRows: 0 };
+    const official = this.deps.official;
+    if (!official) return out;
+    for (const def of official.sources) {
+      if (!enabled.has(def.id)) continue;
+      const state = await this.deps.sources.pollState(def.url);
+      if (!officialPollDue(def.kind, state, this.now())) {
+        out.skipped += 1;
+        continue;
+      }
+      out.polled += 1;
+      try {
+        const res = await official.port.fetch(def, state);
+        if (res.status === "not_modified") {
+          out.notModified += 1;
+          await this.deps.sources.saveFeedState(def.url, def.id, { etag: null, lastModified: null, status: "not_modified" }, this.now());
+          continue;
+        }
+        const rows = officialBodies(def, res.items, this.now()).map((r) => {
+          const joined = r.paragraphs?.join("\n") ?? "";
+          return {
+            key: OFFICIAL_KEY_PREFIX + createHash("md5").update(r.url).digest("hex"),
+            outletId: r.outletId, title: r.title, publishedAt: r.publishedAt, symbols: r.symbols, url: r.url,
+            body: r.paragraphs ? { paragraphs: r.paragraphs, hash: createHash("sha256").update(joined).digest("hex"), chars: joined.length } : null,
+          };
+        });
+        out.newRows += await this.deps.bodies.saveOfficial(rows, this.now());
+        await this.deps.sources.saveFeedState(def.url, def.id, { etag: res.etag, lastModified: res.lastModified, status: "ok" }, this.now());
+      } catch (error) {
+        out.failed += 1;
+        logger.warn("[news] official source failed", { source: def.id, message: String((error as Error).message ?? "").slice(0, 120) });
+        await this.deps.sources.saveFeedState(def.url, def.id, { etag: null, lastModified: null, status: "failed" }, this.now());
       }
     }
     return out;

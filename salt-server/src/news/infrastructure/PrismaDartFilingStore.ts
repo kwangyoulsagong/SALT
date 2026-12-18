@@ -50,4 +50,13 @@ export class PrismaDartFilingStore implements DartFilingStore {
     });
     return rows.map((r) => ({ rceptNo: r.rceptNo, stockCode: r.stockCode, corpName: r.corpName, reportName: r.reportName, rceptDate: ymd(r.rceptDate), firstSeenAt: r.firstSeenAt }));
   }
+
+  async codesWithFilings(codes: readonly string[], since: Date): Promise<string[]> {
+    if (codes.length === 0) return [];
+    // 종목마다 인덱스(`stock_code, rcept_date DESC`) 한 번 찍기 — GROUP BY 로 표를 훑지 않는다
+    const rows = await prisma.$queryRaw<Array<{ code: string }>>`
+      SELECT c.code FROM unnest(${[...codes]}::text[]) AS c(code)
+      WHERE EXISTS (SELECT 1 FROM dart_filing f WHERE f.stock_code = c.code AND f.rcept_date >= ${since}::date)`;
+    return rows.map((r) => r.code);
+  }
 }

@@ -23,6 +23,7 @@ describe("단 → 화면 상태", () => {
     ["usual", "fallback"],
     ["longer", "fallback"],
     ["defect", "degraded"],
+    ["none", "empty"],
   ] as const) {
     it(`${tier} → ${status}`, () => assert.equal(panelStatus(tier), status));
   }

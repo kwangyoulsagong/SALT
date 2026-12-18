@@ -4,6 +4,7 @@ import {
   COMPANY_LOOKBACK_DAYS,
   PANEL_CELL_KEYS_ALL,
   assembleCompanyBrief,
+  hasCompanyWindow,
   mergeFilingFacts,
   PANEL_HORIZON_MODE,
   causeTier,
@@ -18,6 +19,7 @@ import {
   type CompanyFactReader,
   type CompanyFilingReader,
   type CompanySectorLine,
+  type CompanySourceProbe,
   type MoveCauseReader,
   type PanelCellKey,
   type PanelCellState,
@@ -77,8 +79,9 @@ export interface CoachPanelView {
   verdict: CellBase & { check: TradeCheckView | null };
   cause: CellBase & { cause: PanelMoveCause | null };
   /**
-   * 회사 사정(FR-12 · F017 v4 2d) — 추출 사실(공시 · 기사)과 원인 칸 업종 근거. 사실이 없으면 `defect` + 빈 칸들(화면은 "확인된 사실이
-   * 아직 없어요"), 읽기 실패면 `brief: null` · `degraded`
+   * 회사 사정(FR-12 · F017 v4 2d) — 추출 사실(공시 · 기사)과 원인 칸 업종 근거. 사실이 없으면 빈 칸들 + 단 둘 중 하나(`SRV-REQ-261`):
+   * 쓸 수 있는 원천은 있는데 사실이 없으면 `defect` · `degraded`(화면은 "확인된 사실이 아직 없어요"), 원천이 365일 안에 하나도 없으면
+   * `none` · `empty`(화면은 차분한 안내 — 결함 아님). 읽기 실패면 `brief: null` · `degraded`
    */
   company: CellBase & { brief: CompanyBriefView | null };
   modes: { scalp: PanelModeView; longTerm: PanelModeView };
@@ -103,6 +106,8 @@ export interface GetCoachPanelDeps {
   companyFacts: CompanyFactReader;
   /** 공시 목록 사실(F017 v4 2b+) — 국내만 */
   companyFilings: CompanyFilingReader;
+  /** 회사 사정 원천 유무(`SRV-REQ-261`) — 사실이 없을 때만 묻는다. 실패하면 모름(결함 쪽) */
+  companySources: CompanySourceProbe;
   now?: () => Date;
 }
 
@@ -175,17 +180,27 @@ export class GetCoachPanel {
       settle("해설", symbol, () => this.deps.explanation.executeModes(symbol, ["scalp", "long_term"]), timings),
       marketP.then((market) => settle("원인", symbol, () => this.deps.causes.cause(market, symbol), timings)),
       marketP.then((market) => settle("내 기준", symbol, () => this.mine(user.userId, symbol, market), timings)),
-      settle("회사 사정", symbol, async () =>
-        mergeFilingFacts(
+      settle("회사 사정", symbol, async () => {
+        const merged = mergeFilingFacts(
           await this.deps.companyFacts.recent(symbol, since, COMPANY_FACT_LIMIT),
           // 공시 목록 실패는 목록 몫만 — 추출 사실은 그대로 싣는다
           await this.deps.companyFilings.recent(symbol, since, COMPANY_FACT_LIMIT).catch((error: unknown) => {
             logger.warn("패널 공시 목록 읽기 실패 — 추출 사실만", { symbol, error: String(error) });
             return [];
           }),
-        ),
-        timings,
-      ),
+        );
+        // 창 안 사실이 없을 때만 원천 유무를 묻는다(사실이 있는 종목은 쿼리 0). 못 읽으면 모름 → 결함 쪽(없음으로 접지 않는다)
+        const allowedSource = hasCompanyWindow(merged, now)
+          ? true
+          : await this.deps.companySources.withAllowedSource([symbol], since).then(
+              (found) => found.has(symbol),
+              (error: unknown) => {
+                logger.warn("패널 회사 사정 원천 읽기 실패 — 결함으로", { symbol, error: String(error) });
+                return null;
+              },
+            );
+        return { facts: merged, allowedSource };
+      }, timings),
     ]);
     const totalMs = Math.round(performance.now() - startedAt);
     if (totalMs >= PANEL_SLOW_MS) logger.warn("패널 느림", { symbol, totalMs, cells: timings });
@@ -197,7 +212,7 @@ export class GetCoachPanel {
       : [];
     const verdict = { ...cell(check ? verdictTier(check.status) : "defect"), check };
     const causeCell = { ...cell(causeTier(cause ? (cause.causes[0]?.strength ?? "none") : null)), cause };
-    const assembled = facts ? assembleCompanyBrief(facts, sectorLines(cause), now, kstTodayStart(now)) : null;
+    const assembled = facts ? assembleCompanyBrief(facts.facts, sectorLines(cause), now, kstTodayStart(now), facts.allowedSource) : null;
     const company = assembled
       ? { ...cell(assembled.tier), brief: assembled.brief }
       : { tier: "defect" as const, status: "degraded" as const, brief: null };
