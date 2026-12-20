@@ -504,10 +504,22 @@ const OFF_REGULAR_EVERY_MINUTES = 5;
  */
 export const KR_FIELD_REFRESH_DEADLINE_MS = 35_000;
 
+/**
+ * 실시간 종목 나머지 칸(상하한 · PER …) 채우기 주기 — 10분(SRV-REQ-265). 5분이던 때 KIS 간격을 1.2초로 넓히자
+ * 장 마감 전 현재가 회차가 1분을 넘겨 15시에 11번 건너뛰었다(2026-12-18). 상하한은 하루 하나 · PER 은 현재가로
+ * 다시 계산되는 값이라 10분이면 충분하다.
+ */
+export const KR_FIELD_REFRESH_EVERY_MINUTES = 10;
+/**
+ * 칸 채우기 분 — :x0(슬롯 밖 5분봉이 같은 KIS 줄) · :x3(프로그램 매매 유니버스 묶음) · :x5(5분봉 다음 회차)는 비운다.
+ * 몰리는 분과 겹치면 그 분 회차만 길어진다
+ */
+export const KR_FIELD_REFRESH_SLOTS: readonly number[] = [1, 2, 4, 6, 7, 8, 9];
+
 export const krFieldRefreshSlot = (code: string): number => {
   let hash = 0x811c9dc5;
   for (let i = 0; i < code.length; i++) hash = Math.imul(hash ^ code.charCodeAt(i), 0x01000193);
-  return 1 + ((hash >>> 0) % (OFF_REGULAR_EVERY_MINUTES - 1));
+  return KR_FIELD_REFRESH_SLOTS[(hash >>> 0) % KR_FIELD_REFRESH_SLOTS.length]!;
 };
 
 /**
@@ -547,10 +559,10 @@ export class PollKrStockQuotes {
     let fieldCodes = new Set<string>();
     if (pollDue || bootFill) {
       this.polledOnce = true;
-      // 실시간 값이 90초 안에 들어온 종목은 체결이 이미 현재가를 준다 — 상하한 · PER 같은 나머지 칸만 5분마다 채운다.
+      // 실시간 값이 90초 안에 들어온 종목은 체결이 이미 현재가를 준다 — 상하한 · PER 같은 나머지 칸만 10분마다 채운다.
       // 정규장엔 그 칸 채우기를 종목마다 정해진 분에 나눠 받는다(`krFieldRefreshSlot`). 장 밖 회차(5분마다)는 전부.
       // 순서는 폴링 종목(실시간 없음) → 넘겨받은 칸 → 이번 분 칸 — 칸 채우기만 마감에 걸린다(FR-5)
-      const slot = minute % OFF_REGULAR_EVERY_MINUTES;
+      const slot = minute % KR_FIELD_REFRESH_EVERY_MINUTES;
       const fresh = new Set(regular ? await this.store.realtimeFreshCodes(new Date(at.getTime() - 90_000)) : []);
       const universe = await this.universe.execute();
       const carried = universe.filter((code) => fresh.has(code) && this.deferred.has(code));
