@@ -164,7 +164,10 @@ export class PrismaAiBodyStore implements AiBodyStore {
       Array<{ key: string; market: string; title: string; title_published_at: Date; fetched_at: Date; symbols: string[];
         item_url: string; outlet_name: string | null; via: string; paragraphs: unknown; extract_attempts: number }>
     >`
-      SELECT b.key, b.market, b.title, b.title_published_at, b.fetched_at, b.symbols, b.item_url,
+      SELECT b.key, b.market, b.title, b.title_published_at, b.fetched_at, b.item_url,
+        -- 같은 기사가 다른 종목 제목으로도 이어졌으면 그 종목까지 — 추출은 한 번이라 먼저 온 제목의 종목만 남던 것(SRV-REQ-273)
+        ARRAY(SELECT DISTINCT s FROM news_ai_body a, unnest(a.symbols) s
+               WHERE a.key = b.key OR (a.item_url = b.item_url AND a.market = b.market AND a.status = 'ok') ORDER BY s) AS symbols,
         COALESCE(o.name, CASE WHEN b.via = 'dart' THEN ${DART_SOURCE_NAME} END) AS outlet_name, b.via,
         b.paragraphs, b.extract_attempts
       FROM news_ai_body b LEFT JOIN news_outlet o ON o.id = b.outlet_id

@@ -83,6 +83,9 @@ export class CrawlKoreanNews {
   }
 }
 
+/** PostgreSQL btree 한 칸 상한(2,704바이트)보다 조금 아래 */
+const URL_MAX_BYTES = 2_600;
+
 /**
  * 한 건의 실패가 회차를 멈추지 않는다.
  *
@@ -94,6 +97,11 @@ export const saveAll = async (articles: ArticleRepository, drafts: ArticleDraft[
   let skippedCount = 0;
 
   for (const draft of await tagger.execute(drafts)) {
+    // 주소 유니크 인덱스가 못 담는 길이 — 저장할 길이 없다. 오류가 아니라 건너뜀으로 센다(SRV-REQ-273)
+    if (Buffer.byteLength(draft.url) > URL_MAX_BYTES) {
+      skippedCount++;
+      continue;
+    }
     try {
       const saved = await articles.saveIfNew(draft);
       if (saved) savedCount++;

@@ -92,13 +92,16 @@ export const isPathAllowedFor = (groups: RobotsGroup[], token: string, path: str
   return best ? best.allow : true;
 };
 
+/** 못 받은 robots(연결 실패 · 5xx) — 매체의 답이 아니다. 하루 저장본으로 삼지 않는다(SRV-REQ-273) */
+export const isRobotsUnreachable = (snapshot: RobotsSnapshot): boolean => snapshot.status === 0 || snapshot.status >= 500;
+
 export type RobotsVerdict = "allowed" | "blocked_ai" | "blocked_all" | "unreachable";
 
 /**
  * AI 경로 판정 — `allowed` 만 받는다. 막힌 까닭을 남긴다(덮임률 리포트가 "막힌 매체 몫"을 따로 센다)
  */
 export const robotsVerdictFor = (snapshot: RobotsSnapshot, url: string): RobotsVerdict => {
-  if (snapshot.status === 0 || snapshot.status >= 500) return "unreachable";
+  if (isRobotsUnreachable(snapshot)) return "unreachable";
   if (snapshot.status >= 400) return "allowed";
   const parsed = new URL(url);
   const path = `${parsed.pathname}${parsed.search}` || "/";
