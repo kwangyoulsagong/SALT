@@ -1,3 +1,4 @@
+import { reportRun } from "../../shared/lib/runReport";
 import { logger } from "../../shared/config/logger";
 import {
   aggregateCandles,
@@ -75,20 +76,25 @@ export class RefreshTechnicalIndicators {
       return { symbols: 0 };
     }
 
+    const failed = new Set<string>();
     for (let i = 0; i < symbols.length; i += BATCH) {
       const batch = symbols.slice(i, i + BATCH);
-      await Promise.all(batch.map((symbol) => this.refreshSymbol(symbol)));
+      await Promise.all(batch.map((symbol) => this.refreshSymbol(symbol, failed)));
     }
+    // 종목마다 삼킨 실패를 회차가 말한다 — 전부 실패해도 원장은 ok 였다(SRV-REQ-274)
+    reportRun({ remaining: failed.size, note: `대상 ${symbols.length} · 실패 ${failed.size}` });
+    if (failed.size === symbols.length) throw new Error(`지표 계산 전부 실패 — ${symbols.length}종목`);
 
     return { symbols: symbols.length };
   }
 
   /** 한 심볼이 실패해도 배치의 나머지는 돈다 — 원문 워커의 try/catch 위치와 같다. */
-  private async refreshSymbol(symbol: string) {
+  private async refreshSymbol(symbol: string, failed: Set<string>) {
     for (const target of TARGETS) {
       try {
         await this.refreshOne(symbol, target);
       } catch (error) {
+        failed.add(symbol);
         logger.error(`Indicator error for ${symbol} ${target.indicator}`, error);
       }
     }

@@ -1,3 +1,4 @@
+import { reportRun } from "../../shared/lib/runReport";
 import { logger } from "../../shared/config/logger";
 import {
   isKrAfterHoursPollMinute,
@@ -125,6 +126,7 @@ export class SyncKrInvestorFlows {
     const codes = universe.filter((code) => !done.has(code));
     if (codes.length === 0) {
       logger.info(`🇰🇷 국내 투자자 동향: 이미 받음 ${done.size}/${universe.length}종목`);
+      reportRun({ rows: 0, remaining: 0, note: `이미 받음 ${done.size}/${universe.length}종목` });
       return { skipped: true as const, reason: "already_collected" as const };
     }
     let saved = 0;
@@ -153,6 +155,8 @@ export class SyncKrInvestorFlows {
     const stopped = yielded ? " · 한도 초과로 양보" : consecutive >= CIRCUIT_FAILURES ? " · 연속 실패로 중단" : "";
     const resumed = done.size > 0 ? ` · 이어 받기(앞서 ${done.size})` : "";
     logger.info(`🇰🇷 국내 투자자 동향: ${saved}/${codes.length}종목 · ${rows}행 · 실패 ${failed}${resumed}${stopped}`);
+    // 53종목 중 15종목만 받고 접은 회차도 원장에는 그냥 ok 였다(12-07)
+    reportRun({ rows, remaining: codes.length - saved, note: `받음 ${saved}/${codes.length}종목 · 실패 ${failed}${stopped}` });
     return { skipped: false as const, codes: codes.length, saved, rows, failed, yielded };
   }
 }

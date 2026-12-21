@@ -21,6 +21,7 @@ import {
 } from "../../domain";
 import { GetKrInvestorFlows, GetKrOrderbook } from "../ReadKrStock";
 import type { ResolveKrStockUniverse } from "../SyncKrStock";
+import { type RunProgress, runWithProgress } from "../../../shared/lib/runReport";
 import { PollKrAfterHours, PollKrIndices, SyncKrInvestorFlows } from "../SyncKrSupplement";
 
 /** F011 슬라이스 6 — 지수 요약(FR-49) · 투자자 순매수(FR-50) · 한도 양보(FR-91) */
@@ -105,6 +106,13 @@ describe("SyncKrInvestorFlows", () => {
     assert.deepEqual(asked, ["005930", "000660"]);
     assert.deepEqual([...saved.keys()], ["005930"]);
     assert.equal(r.skipped === false && r.yielded, true);
+  });
+
+  it("접은 회차는 못 받은 수를 원장에 남긴다(SRV-REQ-274 — 12-07 53종목 중 15종목이 그냥 ok 였다)", async () => {
+    const progress: RunProgress = {};
+    await runWithProgress(progress, () => flowsSetup({ failOn: { "000660": rateLimited } }).sync.execute());
+    assert.equal(progress.remaining, 2);
+    assert.match(progress.note ?? "", /받음 1\/3종목.*한도 초과로 양보/);
   });
 
   it("다른 실패는 그 종목만 건너뛴다", async () => {

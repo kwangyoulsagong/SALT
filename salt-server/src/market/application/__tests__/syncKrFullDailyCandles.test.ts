@@ -3,7 +3,7 @@ import { describe, it } from "node:test";
 
 import type { Candle, KrMarketCalendarStore, KrStockQuotePort, KrStockStore } from "../../domain";
 import { type RunProgress, runWithProgress } from "../../../shared/lib/runReport";
-import { SyncKrDailyCandles, SyncKrFullDailyCandles, type ResolveKrStockUniverse } from "../SyncKrStock";
+import { SyncKrDailyCandles, weekendSaturday, SyncKrFullDailyCandles, type ResolveKrStockUniverse } from "../SyncKrStock";
 
 /** 전 종목 일봉 5년(SRV-REQ-040 FR-40) — 시세 창(개장일 08:30~16:00) 밖에서만 · 저장된 봉이 진행 표시 · 거꾸로 받다 빈 페이지면 끝 */
 
@@ -277,6 +277,26 @@ describe("SyncKrFullDailyCandles — 토요일 회차", () => {
     const r = await new SyncKrFullDailyCandles(kis, store, CALENDAR, () => new Date("2026-10-09T23:00:00Z")).execute();
     assert.deepEqual(replaced, ["093240"]);
     if (!r.skipped) assert.equal(r.rewritten, 1);
+  });
+});
+
+describe("앞쪽 대조는 주말에 한 번(SRV-REQ-274)", () => {
+  for (const [today, want] of [["2026-12-18", null], ["2026-12-19", "2026-12-19"], ["2026-12-20", "2026-12-19"], ["2026-12-21", null]] as const)
+    it(`${today} → ${want ?? "평일"}`, () => assert.equal(weekendSaturday(today), want));
+
+  it("토요일을 놓치면 일요일이 하고, 한 번 마치면 같은 주말엔 다시 안 한다 · 다음 주말엔 다시", async () => {
+    let now = new Date("2026-10-10T23:00:00Z"); // 일요일 08:00
+    const range = new Map([["000001", { earliest: kstMidnight("2021-10-12"), latest: kstMidnight("2026-10-08") }]]);
+    const { sync } = setup({ listings: [{ code: "000001", listedAt: null }], range, clock: () => now });
+    const audits: boolean[] = [];
+    const plan = sync.plan.bind(sync);
+    sync.plan = (...args) => { const work = plan(...args); audits.push(work.some((w) => w.direction === "audit")); return work; };
+    await sync.execute();
+    now = new Date("2026-10-11T01:00:00Z");
+    await sync.execute();
+    now = new Date("2026-10-17T01:00:00Z");
+    await sync.execute();
+    assert.deepEqual(audits, [true, false, true]);
   });
 });
 
