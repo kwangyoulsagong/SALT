@@ -4,6 +4,7 @@ import {
   type KrSessionView,
   type KrStatusBadge,
   kstClockSeconds,
+  kstMonthDay,
   krStaleMinutes,
 } from "@repo/core/marketKr";
 import { Badge } from "@repo/ui/badge";
@@ -54,7 +55,13 @@ export const KrQuoteBadges = ({
       ? null
       : quote.feed === "poll_1m"
         ? { text: M.feed.poll_1m.badge, title: M.feed.poll_1m.title, tone: "neutral" as const }
-        : {
+        : quote.feed === "daily_close"
+          ? {
+              text: M.feed.daily_close.badge(kstMonthDay(quote.priceUpdatedAt)),
+              title: M.feed.daily_close.title,
+              tone: "neutral" as const,
+            }
+          : {
             text: M.feed.stale.badge(krStaleMinutes(quote.priceUpdatedAt, now)),
             title: M.feed.stale.title,
             tone: "warning" as const,

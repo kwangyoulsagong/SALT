@@ -24,6 +24,7 @@ import {
   type SymbolNewsPort,
   type TaggedNewsItem,
 } from "../domain";
+import { latestKrQuote } from "./lib/latestKrQuotes";
 
 const DAY_MS = 86_400_000;
 /** 국내 유니버스 전부(시세 행 — 2026-11-10 56종목, 설정 `KIS_UNIVERSE_TOP_N` + 보유 · 관심). 업종 구성 종목을 고를 때 한 번 읽는다 */
@@ -242,8 +243,14 @@ export class ReadSearchRelated {
     // 업종 검색으로 온 코드가 지금 순위에 없으면(이름 없음 · 지난 값) 없는 업종으로 본다
     if (self === null && !sector) return none;
     const sectors = await kr.moveSources.sectorIndexCodes(universe.map((quote) => quote.code));
-    const items = universe
-      .filter((quote) => quote.code !== self && sectors.get(quote.code) === sectorCode)
+    // 표 전체를 읽어 유니버스에서 빠져 멈춘 행도 섞인다 — 가장 새 행보다 뒤처진 것만 마지막 종가로(SRV-REQ-272)
+    const newest = new Date(Math.max(...universe.map((quote) => quote.priceUpdatedAt.getTime())));
+    const peers = await Promise.all(
+      universe
+        .filter((quote) => quote.code !== self && sectors.get(quote.code) === sectorCode)
+        .map((quote) => latestKrQuote(kr.store, quote, newest)),
+    );
+    const items = peers
       .map((quote) => krRow(quote, kr.logoDevToken))
       .sort(byChangeRateDesc)
       .slice(0, limit);

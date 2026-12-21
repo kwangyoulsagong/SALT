@@ -103,6 +103,20 @@ describe("attachCatchUp — 깸 길(프로세스가 뜬 뒤 첫 회차)", () => 
     assert.equal(runs, 1);
   });
 
+  it("missed 로 돈 회차를 다음 깸이 또 돌리지 않는다(12-17 16:31 · 16:46 패널 실측)", () => {
+    const hub = wakeHub();
+    let next = new Date("2026-12-17T07:30:00Z");
+    const task = fakeTask(() => next);
+    let runs = 0;
+    let t = Date.parse("2026-12-17T07:31:00Z");
+    attachCatchUp(task as never, "t-missed-then-wake", async () => void runs++, () => t, hub.subscribe);
+    next = new Date("2026-12-18T03:30:00Z");
+    task.miss();
+    t = Date.parse("2026-12-17T07:46:00Z");
+    hub.wake("2026-12-17T07:35:00Z", "2026-12-17T07:46:00Z");
+    assert.equal(runs, 1);
+  });
+
   it("제때 돈 회차는 깸에 다시 돌지 않는다 — 시작할 때 다음 회차로 옮긴다", () => {
     const hub = wakeHub();
     let next = new Date("2026-11-16T23:40:00Z");

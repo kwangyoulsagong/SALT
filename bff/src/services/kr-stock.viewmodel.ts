@@ -44,7 +44,7 @@ export const KR_STATUS_BADGES = [
 ] as const;
 export type KrStatusBadge = (typeof KR_STATUS_BADGES)[number];
 
-export const KR_FEEDS = ["realtime", "poll_1m", "stale"] as const;
+export const KR_FEEDS = ["realtime", "poll_1m", "stale", "daily_close"] as const;
 export type KrFeed = (typeof KR_FEEDS)[number];
 
 const KR_MARKETS = ["KOSPI", "KOSDAQ"] as const;
@@ -104,7 +104,8 @@ export interface KrQuoteVM {
   changeRate: number;
   /** 누적 거래량 — 서버가 BigInt 를 문자열로 준다. 숫자로 바꾸지 않는다 */
   volume: string;
-  tradeValue: number;
+  /** 서버가 일봉으로만 아는 종목(유니버스에서 빠짐)은 null */
+  tradeValue: number | null;
   marketCap: number | null;
   basePrice: number | null;
   upperLimit: number | null;
@@ -290,7 +291,7 @@ export const toKrQuoteVM = (raw: unknown): KrQuoteVM => {
     change: num(r, "change"),
     changeRate: num(r, "changeRate"),
     volume: str(r, "volume"),
-    tradeValue: num(r, "tradeValue"),
+    tradeValue: numOrNull(r, "tradeValue"),
     marketCap: numOrNull(r, "marketCap"),
     basePrice: numOrNull(r, "basePrice"),
     upperLimit: numOrNull(r, "upperLimit"),

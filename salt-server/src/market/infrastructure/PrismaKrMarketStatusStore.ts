@@ -9,9 +9,14 @@ import type {
   KrViKind,
 } from "../domain";
 
+const isoOrNull = (d: Date | null) => d?.toISOString() ?? null;
+
 /**
  * 국내 시장 상태 저장소(F016 단계 A · `DB-REQ-041` FR-2 · 3). 쓰기는 `PrismaKrStockStore` 와 같이 `unnest` 한 문장 —
  * 시각은 `timestamptz AT TIME ZONE 'UTC'`(UTC 벽시계 열), 거래일은 `YYYY-MM-DD` 문자열을 `date` 로.
+ * **빌 수 있는 시각 열은 ISO 문자열 배열로 넘긴다**(`isoOrNull`, SRV-REQ-267) — 값이 전부 null 이면 Prisma 가 배열을 `integer[]` 로 묶어
+ * `timestamptz[]` 캐스트가 통째로 실패한다(42846). 장 시작 첫 회차(해제된 VI 0)마다 VI 를 잃었고, 발동 중인 서킷브레이커(끝 = null)는
+ * 저장될 수 없었다.
  * 경합은 `ON CONFLICT` 로 끝낸다(오류 코드로 흐름을 가르지 않는다 — `prisma-database.md`).
  */
 export class PrismaKrMarketStatusStore implements KrMarketStatusStore {
@@ -26,7 +31,7 @@ export class PrismaKrMarketStatusStore implements KrMarketStatusStore {
       SELECT u.code, u.triggered_at AT TIME ZONE 'UTC', u.released_at AT TIME ZONE 'UTC', u.kind, u.trigger_price,
         u.static_gap_rate, u.dynamic_gap_rate, u.trigger_count, (${at}::timestamptz AT TIME ZONE 'UTC')
       FROM unnest(
-        ${col((e) => e.code)}::text[], ${col((e) => e.triggeredAt)}::timestamptz[], ${col((e) => e.releasedAt)}::timestamptz[],
+        ${col((e) => e.code)}::text[], ${col((e) => e.triggeredAt)}::timestamptz[], ${col((e) => isoOrNull(e.releasedAt))}::text[]::timestamptz[],
         ${col((e) => e.kind)}::text[], ${col((e) => e.triggerPrice)}::numeric[], ${col((e) => e.staticGapRate)}::numeric[],
         ${col((e) => e.dynamicGapRate)}::numeric[], ${col((e) => e.count)}::int[]
       ) AS u(code, triggered_at, released_at, kind, trigger_price, static_gap_rate, dynamic_gap_rate, trigger_count)
@@ -87,7 +92,7 @@ export class PrismaKrMarketStatusStore implements KrMarketStatusStore {
       FROM unnest(
         ${col((a) => a.market)}::text[], ${col((a) => a.tradeDate)}::text[], ${col((a) => a.kind)}::text[],
         ${col((a) => a.stage)}::int[], ${col((a) => a.direction)}::text[], ${col((a) => a.startedAt)}::timestamptz[],
-        ${col((a) => a.endedAt)}::timestamptz[], ${col((a) => a.source)}::text[]
+        ${col((a) => isoOrNull(a.endedAt))}::text[]::timestamptz[], ${col((a) => a.source)}::text[]
       ) AS u(market, trade_date, kind, stage, direction, started_at, ended_at, source)
       ON CONFLICT (market, trade_date, kind, stage) DO UPDATE SET
         -- 시작은 처음 본 값 그대로 · 끝은 한 번 보면 지우지 않는다 · 실시간 원천(feed)이 추정을 이긴다

@@ -22,7 +22,8 @@ export const krQuoteToOverviewItem = (quote: KrQuote): MarketOverviewItem => ({
   high24h: quote.highPrice ?? Number.NaN,
   low24h: quote.lowPrice ?? Number.NaN,
   volume24h: Number(quote.volume),
-  tradeValue24h: quote.tradeValue,
+  // 표는 받고 있는 종목만이라 늘 값이 있다. 일봉으로만 아는 종목(null)은 고가 · 저가와 같이 — 0 으로 채우지 않는다
+  tradeValue24h: quote.tradeValue ?? Number.NaN,
   logoUrl: quote.logoUrl ?? "",
   priceUpdatedAt: quote.priceUpdatedAt,
   periodChange: quote.periodChange ?? null,

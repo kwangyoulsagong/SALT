@@ -194,7 +194,9 @@ const krStore = (master: Array<{ code: string; name: string }>, quotes: StoredKr
       master
         .filter((m) => codes.includes(m.code))
         .map((m) => ({ code: m.code, name: m.name, market: "KOSPI", homepage: null, logoSource: null })),
-    quotes: async ({ codes }: { codes?: string[] }) => quotes.filter((q) => codes?.includes(q.code)),
+    // 받고 있는 종목 — 일봉을 볼 일이 없다(멈춘 종목은 latestKrQuotes 시험)
+    quotes: async ({ codes }: { codes?: string[] }) => quotes.filter((q) => codes?.includes(q.code)).map((q) => ({ ...q, priceUpdatedAt: q.priceUpdatedAt ?? new Date() })),
+    candles: async () => [],
   } as unknown as KrStockStore;
   return { store, searched };
 };

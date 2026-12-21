@@ -50,7 +50,7 @@ const memoryWatchlist = (opts: { gate?: Promise<void>; existing?: string[] } = {
 
 const krStore = {
   findListing: async (code: string) => ({ code, name: "삼성전자" }),
-  quote: async () => null,
+  quotes: async () => [],
 } as unknown as KrStockStore;
 
 const exchange = { currentPrice: async () => ({ currentPrice: 1, change24h: 0 }) } as never;

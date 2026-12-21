@@ -20,6 +20,10 @@ export interface PriceFeedState {
   lastPriceAt: number | null;
 }
 
+/** 이보다 오래된 시세는 "지금 가격"이 아니다 — 307종목이면 초마다 온다 */
+export const FEED_STALE_MS = 60_000;
+export const isFreshFeed = (lastPriceAt: number | null, now: number): boolean => lastPriceAt != null && now - lastPriceAt <= FEED_STALE_MS;
+
 export const SUMMARY_TAG = "📊 BFF 시세 10분";
 
 export const summaryLine = (tally: PriceTally, feed: PriceFeedState, now: number): string => {

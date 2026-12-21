@@ -11,7 +11,7 @@ const filing = (rceptNo: string, stockCode: string, over: Partial<DartFiling> = 
   rceptNo, stockCode, corpName: `회사${stockCode}`, reportName: "단일판매ㆍ공급계약체결", rceptDate: "20261114", filer: "x", ...over,
 });
 
-const harness = (opts: { b?: DartFiling[]; i?: DartFiling[]; known?: string[]; fail?: string[]; missingDocs?: Record<string, string>; pages?: number; backfilled?: string[]; past?: DartFiling[]; corpLists?: Record<string, DartFiling[]> }) => {
+const harness = (opts: { b?: DartFiling[]; i?: DartFiling[]; known?: string[]; fail?: string[]; missingDocs?: Record<string, string>; pages?: number; backfilled?: string[]; past?: DartFiling[]; corpLists?: Record<string, DartFiling[]>; clock?: () => Date }) => {
   const saved: Array<{ key: string; symbols: string[]; url: string; publishedAt: Date }> = [];
   const missing: string[] = [];
   const docs: string[] = [];
@@ -47,7 +47,7 @@ const harness = (opts: { b?: DartFiling[]; i?: DartFiling[]; known?: string[]; f
     recent: async () => [],
   };
   const uc = (withDart = true) =>
-    new CollectDartDisclosures({ dart: withDart ? dart : null, universe: { codes: async () => ["005930", "000660"] }, bodies, filings }, () => NOW, async () => {});
+    new CollectDartDisclosures({ dart: withDart ? dart : null, universe: { codes: async () => ["005930", "000660"] }, bodies, filings }, opts.clock ?? (() => NOW), async () => {});
   return { uc, saved, docs, listed, filingsSaved, backfilledMarks, missing };
 };
 
@@ -112,12 +112,32 @@ describe("1년 백필 · 과거 원문(2b+)", () => {
 
   it("원문이 영구히 없으면(013 · 014) 본문 없음으로 남긴다 — 재기동 뒤에도 다시 묻지 않게. 지나가는 실패(020 · 응답 없음)는 남기지 않는다", async () => {
     const h = harness({
-      i: [filing("1", "005930"), filing("2", "000660"), filing("3", "005930"), filing("4", "000660")],
+      // 접수 이틀 뒤 — 이제는 믿는다
+      i: ["1", "2", "3", "4"].map((n, k) => filing(n, k % 2 ? "000660" : "005930", { rceptDate: "20261112" })),
       missingDocs: { "1": "014", "2": "013", "3": "020" },
       fail: ["4"],
     });
     const r = await h.uc().execute();
     assert.deepEqual(h.missing, ["dart:1", "dart:2"]);
     assert.deepEqual([r.missing, r.failed, r.saved], [2, 4, 0]);
+  });
+
+  it("갓 접수된 공시의 014 는 준비 전이다 — 없음으로 적지 않고 다음 회차에 받는다(11-18 ~ 12-21 본문 228건을 버렸다)", async () => {
+    const missingDocs: Record<string, string> = { "1": "014" };
+    const h = harness({ i: [filing("1", "005930")], missingDocs });
+    const uc = h.uc();
+    const first = await uc.execute();
+    assert.deepEqual([first.waiting, first.missing, first.failed, h.missing.length], [1, 0, 0, 0]);
+    delete missingDocs["1"];
+    const second = await uc.execute();
+    assert.deepEqual([second.saved, second.waiting, h.saved.map((x) => x.key)], [1, 0, ["dart:1"]]);
+  });
+
+  it("준비를 기다리는 동안 처음 여섯 번은 회차마다 · 그 뒤 한 시간에 한 번", async () => {
+    let now = NOW.getTime();
+    const h = harness({ i: [filing("1", "005930")], missingDocs: { "1": "014" }, clock: () => new Date(now) });
+    const uc = h.uc();
+    for (let i = 0; i < 24; i++, now += 5 * 60_000) await uc.execute();
+    assert.equal(h.docs.length, 7); // 0 ~ 25분 여섯 번 + 85분에 한 번
   });
 });

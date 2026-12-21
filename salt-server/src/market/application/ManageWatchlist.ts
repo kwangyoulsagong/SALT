@@ -21,6 +21,7 @@ import {
   type WatchlistItemView,
   type WatchlistRepository,
 } from "../domain";
+import { latestKrQuotes } from "./lib/latestKrQuotes";
 
 export interface AddToWatchlistCommand {
   userId: string;
@@ -130,7 +131,7 @@ export class AddToWatchlist {
     if (!listing) throw new KrStockNotAvailableError();
     if (await this.watchlist.exists(command.userId, "kr_stock", code)) throw new WatchlistDuplicateError();
     await this.assertCanTrack(command.userId, "kr_stock", code);
-    const quote = await this.kr.store.quote(code);
+    const [quote] = await latestKrQuotes(this.kr.store, [code]);
     return this.addOrConflict({
       userId: command.userId,
       assetType: "kr_stock",
@@ -256,7 +257,7 @@ export class ListWatchlist {
     const [quotes, krQuotes] = await Promise.all([
       coinSymbols.length ? this.assets.findQuotes(coinSymbols) : Promise.resolve([]),
       krCodes.length && this.kr
-        ? this.kr.store.quotes({ codes: krCodes, limit: krCodes.length, offset: 0 })
+        ? latestKrQuotes(this.kr.store, krCodes)
         : Promise.resolve([]),
     ]);
     const bySymbol = new Map(quotes.map((quote) => [quote.symbol, quote]));

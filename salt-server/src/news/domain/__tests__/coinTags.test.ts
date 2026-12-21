@@ -35,7 +35,23 @@ const MASTER: CoinName[] = [
   { symbol: "SOL", koreanName: "솔라나", englishName: "Solana" },
   { symbol: "ID", koreanName: "스페이스아이디", englishName: "SPACE ID" },
   { symbol: "TRUMP", koreanName: "오피셜트럼프", englishName: "Official Trump" },
+  { symbol: "STABLE", koreanName: "스테이블", englishName: "Stable" },
+  { symbol: "MEME2", koreanName: "밈코인", englishName: "Memecoin" },
+  { symbol: "CVC", koreanName: "시빅", englishName: "Civic" },
 ];
+
+describe("상장명이 일반 낱말인 코인 (SRV-REQ-269)", () => {
+  const rows: Array<[string, string[]]> = [
+    ["카카오페이, 美 코인베이스와 원화 스테이블코인 사업 협력", []],
+    ["프랑스 하원, 스테이블코인 전환 과세안 제외", []],
+    ["신규 밈코인, 시총 1조원 돌파 사례 없어", []],
+    ["Stable coins face new rules under STABLE Act", []],
+    ["CVC캐피탈, 거래소 지분 인수 추진", []],
+    ["스테이블(STABLE), 메인넷 업그레이드", ["STABLE"]],
+    ["밈코인 급락 속 비트코인만 상승", ["BTC"]],
+  ];
+  for (const [title, want] of rows) it(title, () => assert.deepEqual(tagCoinSymbols(title, buildCoinAliases(MASTER)), want));
+});
 const aliases = buildCoinAliases(MASTER);
 const tag = (text: string) => tagCoinSymbols(text, aliases);
 

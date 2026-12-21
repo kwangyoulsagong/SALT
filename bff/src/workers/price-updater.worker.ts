@@ -3,7 +3,7 @@ import { backendApi } from "../services/backend-api.service";
 import { connectionManager } from "../websocket/managers/connection.manager";
 import { logger } from "../config/logger";
 import { isSendablePrice } from "../services/upbit-ticker";
-import { emptyTally, summaryLine } from "./price-summary";
+import { emptyTally, isFreshFeed, summaryLine } from "./price-summary";
 
 const SUMMARY_MS = 10 * 60 * 1000;
 
@@ -92,6 +92,8 @@ class PriceUpdaterWorker {
       if (priceCache.size === 0) {
         return;
       }
+      // 묵은 캐시는 보내지 않는다 — 지난 가격을 "지금"으로 덮는다. 반영 0 이 요약에 남아 모니터 W1 이 멈춤으로 본다(BFF-REQ-155)
+      if (!isFreshFeed(upbitWSService.getLastPriceAt(), Date.now())) return;
 
       // 캐시에서 가격 데이터 추출
       // 보내기 전에 한 번 더 — 유한한 가격만(한 건이 서버 묶음 전체를 500 으로 만들었다, BFF-REQ-058)

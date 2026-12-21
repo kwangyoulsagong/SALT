@@ -33,6 +33,8 @@ export const KR_STOCK_MESSAGES = {
   session: {
     live: "정규장 · 실시간",
     liveRefused: "정규장 · 1분마다 갱신",
+    /** 받지 않는 종목의 상세 — 장은 열려 있지만 이 값은 지난 종가다 */
+    liveDaily: "정규장 · 이 종목은 종가만 보여요",
     notRegular: "정규장 아님",
     /** 평일 휴장 사유가 있으면 상태 이름 뒤에(FR-41) — 없으면 "휴장일"만 */
     holidayWithName: (name: string) => `휴장일(${name})`,
@@ -111,6 +113,8 @@ export const KR_STOCK_MESSAGES = {
   feed: {
     poll_1m: { badge: "1분", title: "실시간 대신 1분마다 갱신되는 시세" },
     stale: { badge: (minutes: number) => `${minutes}분 전 시세`, title: "시세 제공이 늦어져 마지막으로 받은 값이에요" },
+    /** 받지 않는 종목 — 지난 종가를 지금 가격으로 읽지 않게 날짜를 말한다 */
+    daily_close: { badge: (day: string) => `${day} 종가`, title: "실시간으로 받지 않는 종목이라 마지막 거래일 종가를 보여요" },
   } satisfies Record<Exclude<KrFeed, "realtime">, unknown>,
 
   /** 상세(FR-42 · 43 · 44 · 46) */

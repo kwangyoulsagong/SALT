@@ -21,6 +21,8 @@ import {
   dartTitle,
   dartViewerUrl,
   isImportantFiling,
+  DartDocWait,
+  isFinalDartMiss,
   isPermanentDartMiss,
   kstYmd,
 } from "../domain";
@@ -43,6 +45,8 @@ export interface DartTick {
   deferred: number;
   /** 원문이 영구히 없는 공시(013 · 014) — 본문 없음으로 남김 */
   missing: number;
+  /** 갓 접수돼 원문이 아직 준비되지 않은 공시 — 다음 회차에 다시(SRV-REQ-268) */
+  waiting: number;
 }
 
 /**
@@ -57,6 +61,7 @@ export interface DartTick {
  */
 export class CollectDartDisclosures {
   private readonly failures = new Map<string, number>();
+  private readonly waiting = new DartDocWait();
 
   constructor(
     private readonly deps: { dart: DartPort | null; universe: KrUniverseSource; bodies: AiBodyStore; filings: DartFilingStore; earnings?: DartEarningsStore },
@@ -66,7 +71,7 @@ export class CollectDartDisclosures {
 
   async execute(): Promise<DartTick> {
     const out: DartTick = {
-      enabled: this.deps.dart !== null, listed: 0, universe: 0, backfilledStocks: 0, backfilledFilings: 0, fresh: 0, saved: 0, failed: 0, deferred: 0, missing: 0,
+      enabled: this.deps.dart !== null, listed: 0, universe: 0, backfilledStocks: 0, backfilledFilings: 0, fresh: 0, saved: 0, failed: 0, deferred: 0, missing: 0, waiting: 0,
     };
     const dart = this.deps.dart;
     if (!dart) return out;
@@ -100,7 +105,7 @@ export class CollectDartDisclosures {
     const fresh = mine.filter((f) => !known.has(dartKey(f.rceptNo)));
     const past = this.pickPast(await this.deps.filings.withoutBody(codes, new Date(now.getTime() - DART_BODY_BACKFILL_DAYS * 86_400_000)));
     const queue = [...fresh, ...past.filter((p) => !fresh.some((f) => f.rceptNo === p.rceptNo))].filter(
-      (f) => (this.failures.get(f.rceptNo) ?? 0) < DART_DOC_MAX_ATTEMPTS,
+      (f) => (this.failures.get(f.rceptNo) ?? 0) < DART_DOC_MAX_ATTEMPTS && this.waiting.ready(f.rceptNo, now),
     );
     out.fresh = queue.length;
     const batch = queue.slice(0, DART_DOCS_PER_TICK);
@@ -172,9 +177,16 @@ export class CollectDartDisclosures {
         }],
         this.now(),
       );
+      this.waiting.done(f.rceptNo);
     } catch (error) {
-      out.failed += 1;
       const code = (error as { code?: string }).code;
+      if (isPermanentDartMiss(code) && !isFinalDartMiss(code, publishedAt, this.now())) {
+        // 갓 접수된 공시 — 원문이 준비될 때까지 다시 묻는다(시도 횟수에 넣지 않는다)
+        this.waiting.miss(f.rceptNo, this.now());
+        out.waiting += 1;
+        return;
+      }
+      out.failed += 1;
       if (publishedAt && isPermanentDartMiss(code)) {
         // 다시 불러도 같은 답 — 본문 없음으로 남겨 재기동 뒤에도 다시 묻지 않는다
         await this.deps.bodies.markDisclosureMissing(

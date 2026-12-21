@@ -20,10 +20,16 @@ export const FIVE_MINUTE_RETENTION_MS = 30 * 24 * 3600_000;
 /** 회차마다 거래소 호출 상한 — 8건/s 페이서에서 약 75초. 장중 API 와 정기 수집이 거래소 한도를 같이 쓴다 */
 export const CATCH_UP_CALLS_PER_RUN = 600;
 
-/** 따라잡기를 시작할 시각 — 위치가 없거나 보관 창보다 앞이면 창 시작 */
+/**
+ * 따라잡기를 시작할 시각 — 위치가 없거나 보관 창보다 앞이면 창 시작.
+ *
+ * 위치는 "물은 시각"이라 그때 **진행 중이던 봉**의 가운데다 — 그 봉의 시작으로 내려 다시 받는다(SRV-REQ-270). 안 그러면 한 쪽(16시간 40분)보다
+ * 길게 자고 깼을 때 첫 쪽이 다음 봉부터 시작해, 반쯤 만들어진 봉이 그대로 남았다(29일 동안 약 116개 · 종가 최대 14.6% 어긋남)
+ */
 export const catchUpStart = (mark: Date | undefined, now: Date): Date => {
   const floor = now.getTime() - FIVE_MINUTE_RETENTION_MS;
-  return new Date(Math.max(mark?.getTime() ?? floor, floor));
+  const from = mark ? Math.floor(mark.getTime() / FIVE_MINUTE_MS) * FIVE_MINUTE_MS : floor;
+  return new Date(Math.max(from, floor));
 };
 
 /**

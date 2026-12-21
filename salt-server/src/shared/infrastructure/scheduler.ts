@@ -90,7 +90,11 @@ export const attachCatchUp = (
   };
   const nextRun = (): number | null => task.getNextRun?.()?.getTime() ?? null;
   let nextAt = nextRun();
-  task.on("execution:missed", () => fire(""));
+  // 놓친 회차를 돌았으면 다음 회차를 새로 읽는다 — 옛 시각이 남으면 다음 깸이 같은 회차를 또 돌렸다(12-17 16:31 · 16:46 패널 실측)
+  task.on("execution:missed", () => {
+    fire("");
+    nextAt = nextRun();
+  });
   task.on("execution:started", () => {
     nextAt = nextRun();
   });

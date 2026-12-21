@@ -49,6 +49,7 @@ import {
   type SymbolNewsPort,
   UnknownMarketSymbolError,
 } from "../domain";
+import { latestKrQuote } from "./lib/latestKrQuotes";
 import type { TagNews } from "./TagNews";
 import { cryptoMoveEvents, freshCryptoWarning, KR_STATE_BADGES, krMoveEvents, loadBetas, type MoveDependencies } from "./moveCard";
 import { KrStockRead, type KrStockReadDependencies } from "./ReadKrStock";
@@ -204,8 +205,9 @@ export class GetKrWhyMoved extends KrStockRead {
   async execute(code: string, opts: { cause?: boolean } = {}): Promise<WhyMovedView & { code: string }> {
     if (!isKrStockCode(code)) throw new KrStockNotAvailableError();
     const now = this.now();
-    const [session, quote] = await Promise.all([loadKrSession(this.deps.calendar, now), this.deps.store.quote(code)]);
-    if (!quote) throw new KrStockNotAvailableError();
+    const [session, stored] = await Promise.all([loadKrSession(this.deps.calendar, now), this.deps.store.quote(code)]);
+    if (!stored) throw new KrStockNotAvailableError();
+    const quote = await latestKrQuote(this.deps.store, stored, now);
     const today = kstDateOf(now);
     const since = kstStartOfDay(now);
     const marketIndex = KR_MARKET_INDEX_OF[quote.market] ?? "0001";
@@ -226,8 +228,10 @@ export class GetKrWhyMoved extends KrStockRead {
     const index = indexQuotes.find((q) => q.code === marketIndex);
     // 지수가 종목 시세보다 **오래되면**(지수 수집 멈춤) 다른 날 등락을 빼게 된다 — 그때만 막는다. 같거나 늦으면 같은 마지막 거래일 값이다
     // (~~같은 날만~~ 2026-11-09 정정: 주말 재기동 때 지수 첫 회차가 장 밖에서도 돌아 지수 시각이 토요일 · 종목은 금요일이라 주말 내내 분해가 사라졌다)
-    const usableIndex = index && kstDateOf(index.updatedAt) >= stockDate ? index : null;
-    const usableSector = sectorQuote && isUsableSectorQuote(sectorQuote, stockDate, trading, now) ? sectorQuote : null;
+    // 받지 않는 종목(지난 종가)은 "늦으면 같은 거래일"이 성립하지 않는다 — 날짜가 같을 때만 뺀다(SRV-REQ-272)
+    const sameDay = (at: Date) => !quote.dailyOnly || kstDateOf(at) === stockDate;
+    const usableIndex = index && kstDateOf(index.updatedAt) >= stockDate && sameDay(index.updatedAt) ? index : null;
+    const usableSector = sectorQuote && isUsableSectorQuote(sectorQuote, stockDate, trading, now) && sameDay(sectorQuote.updatedAt) ? sectorQuote : null;
 
     const raw = splitDailyMove({
       total: quote.changeRate,

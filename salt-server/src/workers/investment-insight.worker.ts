@@ -1,5 +1,3 @@
-import cron from "node-cron";
-
 import { InvestmentInsightService } from "../modules/investment-insight/investment-insight.service";
 import { WhaleSignalService } from "../modules/investment-insight/whale-signal.service";
 import { PortfolioRebalanceService } from "../modules/investment-insight/portfolio-rebalance.service";
@@ -9,6 +7,7 @@ import { RiskAlertService } from "../modules/investment-insight/risk-alert.servi
 // 워커는 **스케줄과 락만** 갖고 절차는 유스케이스에 있다 (`server-architecture.md` §7).
 import { contextUseCases } from "../composition";
 import { runGuarded, schedule } from "../shared/infrastructure/scheduler";
+import { reportRun } from "../shared/lib/runReport";
 
 export class InvestmentInsightWorker {
   private insightService = new InvestmentInsightService();
@@ -24,13 +23,10 @@ export class InvestmentInsightWorker {
   start() {
     console.log("🚀 Investment Insight Worker started");
 
-    // 서버 시작 시 1회 실행
-    this.run();
-
-    // 10분마다 실행
-    cron.schedule("*/10 * * * *", () => {
-      this.run();
-    });
+    // 10분마다 · 부팅 때 한 번. 공용 스케줄러로(SRV-REQ-271) — 맨 cron 이라 실행 원장에 없었고, 덮개를 닫은 하루(12-19) 내내
+    // 정각에 깨어 있지 않아 한 번도 안 돌아 판단 원장이 통째로 비었다. 깨면 놓친 회차를 한 번 돈다(단계마다 멱등)
+    schedule("investment-insight", "*/10 * * * *", () => this.run(), { catchUp: true });
+    void runGuarded("investment-insight", () => this.run());
 
     // 해설 스냅샷 (F017 v2 단계 3 · SRV-REQ-053 FR-3). LLM 을 부르는 작업이라 DB 만 훑는 10분 회차와 **따로** 돈다
     // (performance-server.md §6 — 앞의 것이 수십 초를 잡으면 뒤가 기다린다). :05 · :15 … — 판단 스냅샷 회차(:00 …) 뒤.
@@ -273,6 +269,7 @@ export class InvestmentInsightWorker {
         console.log("✅ Investment insights generated successfully");
       } else {
         // **부분 성공을 성공으로 적지 않는다.** 무엇이 빠졌는지 남긴다.
+        reportRun({ note: `건너뛴 단계 ${this.failures.length} — ${this.failures.join(", ").slice(0, 200)}` });
         console.warn(
           `⚠️ Investment insights 부분 완료 — 건너뛴 단계: ${this.failures.join(", ")}`
         );
@@ -280,6 +277,7 @@ export class InvestmentInsightWorker {
     } catch (error) {
       // 여기 오는 것은 단계 밖의 실패(사용자 목록 조회)뿐이다.
       console.error("❌ Investment insight worker error:", error);
+      throw error;
     } finally {
       this.running = false;
     }

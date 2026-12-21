@@ -120,7 +120,7 @@ export const createKrStockRouter = (
    *       (정렬 · 순서 · 기간). 정렬 기본(`""` · `all`)은 시가총액. `openPrice` · `highPrice` · `lowPrice` 는 당일 시 · 고 · 저.
    *       `periodChange` 는 기간 변동률(%) — 실시간이면 전일 대비와 같고, 기준 일봉(시세 날짜 이전 N 거래일 —
    *       1d 1 · 7d 5 · 1m 21 · 3m 63 · 6m 126 · 1y 250)이 없으면 null. 정렬은 페이지 전에 매기고 값이 없는 종목은 뒤로.
-   *       `feed` 는 poll_1m · realtime · stale(시세 받는 시간대에 3분 넘게 갱신 없음).
+   *       `feed` 는 poll_1m · realtime · stale(시세 받는 시간대에 3분 넘게 갱신 없음) · daily_close(받지 않는 종목 — 마지막 거래일 종가, 거래대금 null).
    *       `logoUrl` 은 종목마다 판정한 logo.dev 로고 주소(도메인 · 티커) — 키가 없거나 선명한 로고가 없으면 null(화면 이니셜).
    *       `status` 는 halted(거래정지) · paused(임시정지) · vi · administrative · caution · warning · danger · attention(투자유의) ·
    *       liquidation(정리매매) · overheat. `vi` 는 VI 발동 중일 때만 `{ kind: static|dynamic|both|null, triggeredAt, count }`.

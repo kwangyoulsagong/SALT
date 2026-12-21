@@ -10,6 +10,8 @@
 - DB 역할(role)을 나눈다: `salt_forecast` 는 `forecast` 에 쓰기 + `public` 일부 테이블 SELECT 만. 권한으로 강제한다.
 - `salt-server` 는 `forecast` 에 SELECT 만.
 
+- `public.collector_run`(서버 실행 원장)은 운영 점검 하나만 읽는다 — 서버가 돈 날(`store/ops.py` `active_dates`, `FC-REQ-067` 2026-12-21)
+
 ## 2. DDL 은 한 곳에서
 
 > **주인 이전 예정(`ADR-007` §1-4 · `FC-REQ-025`).** 서버 S5(Flyway 전환)에 `forecast` DDL 은 `salt-forecast/migrations/`(plain SQL + `forecast.schema_version`)로, `public` 직접 읽기 ~~4곳~~ **6개 표 7곳 — 정정 2026-11-03**(보유 ∪ 관심 종목 코드 읽기가 빠져 있었다, `DB-REQ-036` 부록 B9)은 export 뷰(`market.v_*_export` · `coach.v_judgment_ledger_export`)로 옮긴다. **그 전까지는 아래 그대로** — 한 시점에 DDL 위치는 하나다.

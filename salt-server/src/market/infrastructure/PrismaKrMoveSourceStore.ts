@@ -140,7 +140,9 @@ export class PrismaKrMoveSourceStore implements KrMoveSourceStore {
       }>
     >`
       SELECT t.serial, t.kind, t.provider_name, t.published_at, t.title,
-        (SELECT json_agg(json_build_object('code', r.code, 'name', m.name, 'change_rate', q.change_rate::text) ORDER BY r.code)
+        (SELECT json_agg(json_build_object('code', r.code, 'name', m.name, 'change_rate',
+            -- 유니버스에서 빠져 멈춘 종목의 몇 주 전 등락률은 싣지 않는다(SRV-REQ-272)
+            CASE WHEN q.price_updated_at > (SELECT max(price_updated_at) FROM kr_stock_quotes) - interval '20 hours' THEN q.change_rate::text END) ORDER BY r.code)
            FROM kr_news_title_symbol r
            JOIN kr_stock_master m ON m.code = r.code
            LEFT JOIN kr_stock_quotes q ON q.code = r.code
@@ -193,7 +195,9 @@ export class PrismaKrMoveSourceStore implements KrMoveSourceStore {
     >`
       SELECT t.serial, t.kind, t.provider_name, t.published_at, t.title,
         -- 관련 종목(뉴스 모달 칩, FE-REQ-065) — 같은 market 표(마스터 이름 · 시세 등락률). 마스터에 없는 코드(ETN 등)는 뺀다
-        (SELECT json_agg(json_build_object('code', r.code, 'name', m.name, 'change_rate', q.change_rate::text) ORDER BY r.code)
+        (SELECT json_agg(json_build_object('code', r.code, 'name', m.name, 'change_rate',
+            -- 유니버스에서 빠져 멈춘 종목의 몇 주 전 등락률은 싣지 않는다(SRV-REQ-272)
+            CASE WHEN q.price_updated_at > (SELECT max(price_updated_at) FROM kr_stock_quotes) - interval '20 hours' THEN q.change_rate::text END) ORDER BY r.code)
            FROM kr_news_title_symbol r
            JOIN kr_stock_master m ON m.code = r.code
            LEFT JOIN kr_stock_quotes q ON q.code = r.code

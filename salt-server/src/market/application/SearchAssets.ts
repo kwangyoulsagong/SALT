@@ -13,6 +13,7 @@ import {
   type WatchlistKrSource,
   type WatchlistTracking,
 } from "./ManageWatchlist";
+import { latestKrQuotes } from "./lib/latestKrQuotes";
 
 /** 한 번에 돌려주는 최대 행 — 검색은 "고르는" 화면이지 시장 목록이 아니다(`FEATURE-000` FR-40) */
 export const ASSET_SEARCH_MAX_LIMIT = 30;
@@ -188,7 +189,7 @@ export class SearchAssets {
     });
   }
 
-  /** 국내 주식 행 — 이름 · 로고는 마스터 전체(유니버스 밖 포함), 시세는 저장값(유니버스 안만). 입력 순서를 지킨다 */
+  /** 국내 주식 행 — 이름 · 로고는 마스터 전체(유니버스 밖 포함), 시세는 저장값(유니버스에서 빠진 종목은 마지막 일봉 종가 — SRV-REQ-272). 입력 순서를 지킨다 */
   private async krItems(
     codes: string[],
     flags: TrackFlags
@@ -196,7 +197,7 @@ export class SearchAssets {
     if (!this.kr || codes.length === 0) return [];
     const [labels, quotes] = await Promise.all([
       this.kr.store.labels(codes),
-      this.kr.store.quotes({ codes, limit: codes.length, offset: 0 }),
+      latestKrQuotes(this.kr.store, codes),
     ]);
     const labelByCode = new Map(labels.map((label) => [label.code, label]));
     const quoteByCode = new Map(quotes.map((quote) => [quote.code, quote]));

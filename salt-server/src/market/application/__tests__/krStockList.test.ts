@@ -69,6 +69,7 @@ const storeWith = (quotes: StoredKrStockQuote[], closes = new Map<string, number
   const calls: number[] = [];
   const store = {
     quotes: async (q: { codes?: string[] }) => (q.codes ? quotes.filter((x) => q.codes!.includes(x.code)) : quotes),
+    candles: async () => [],
     quote: async (code: string) => quotes.find((x) => x.code === code) ?? null,
     findListing: async (code: string) =>
       code === "005930" ? { code, name: "삼성전자", market: "KOSPI" as const } : null,

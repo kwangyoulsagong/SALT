@@ -55,6 +55,7 @@ import { logger } from "../../shared/config/logger";
 import type { TagNews } from "./TagNews";
 import { krMoveEvents, moveCardFlags, type MoveDependencies } from "./moveCard";
 import { loadKrSession } from "./SyncKrStock";
+import { latestKrQuotes } from "./lib/latestKrQuotes";
 
 /**
  * 국내 주식 읽기(F011 · `SRV-REQ-040`) — **저장값만 읽는다.** KIS 를 동기로 부르지 않아 응답 시간이
@@ -72,7 +73,8 @@ export interface KrStockQuoteView {
   change: number;
   changeRate: number;
   volume: string;
-  tradeValue: number;
+  /** 유니버스에서 빠져 일봉으로만 보는 종목은 `null` — 일봉에 거래대금이 없다(SRV-REQ-272) */
+  tradeValue: number | null;
   marketCap: number | null;
   basePrice: number | null;
   upperLimit: number | null;
@@ -219,7 +221,7 @@ const toQuoteBase = (
   changeRate: q.changeRate,
   // 누적 거래량은 2^53 을 넘지 않지만 BigInt 는 JSON 이 못 싣는다 — 문자열로
   volume: q.volume.toString(),
-  tradeValue: won(q.tradeValue),
+  tradeValue: q.dailyOnly ? null : won(q.tradeValue),
   marketCap: wonOrNull(q.marketCap),
   basePrice: wonOrNull(q.basePrice),
   upperLimit: wonOrNull(q.upperLimit),
@@ -309,7 +311,9 @@ export class ListKrStockQuotes extends KrStockRead {
     const [session, quotes] = await Promise.all([
       loadKrSession(this.deps.calendar, now),
       (async () => {
-        const codes = query.codes ?? (this.deps.universe ? await this.deps.universe.execute() : undefined);
+        // 고른 코드(보유)는 막 넣어 아직 안 받은 종목일 수 있다. 유니버스 전체는 받고 있어 그대로 읽는다
+        if (query.codes) return latestKrQuotes(this.deps.store, query.codes, now);
+        const codes = this.deps.universe ? await this.deps.universe.execute() : undefined;
         return this.deps.store.quotes({ codes, limit: KR_LIST_SCAN_LIMIT, offset: 0 });
       })(),
     ]);
@@ -354,7 +358,7 @@ export class GetKrStockDetail extends KrStockRead {
   async execute(code: string) {
     if (!isKrStockCode(code)) throw new KrStockNotAvailableError();
     const now = this.now();
-    const [session, quote] = await Promise.all([loadKrSession(this.deps.calendar, now), this.deps.store.quote(code)]);
+    const [session, [quote]] = await Promise.all([loadKrSession(this.deps.calendar, now), latestKrQuotes(this.deps.store, [code], now)]);
     if (!quote) throw new KrStockNotAvailableError();
     const status = await loadKrStatusContext(this.deps.status, [quote.code], now, session);
 

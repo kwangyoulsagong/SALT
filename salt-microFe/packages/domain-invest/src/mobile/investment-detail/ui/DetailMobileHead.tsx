@@ -1,5 +1,6 @@
 "use client";
 
+import { kstMonthDay } from "@repo/core/marketKr";
 import { AssetIcon } from "@repo/ui/assetIcon";
 
 import { MOBILE_ROUTES } from "@repo/core/mobile";
@@ -72,7 +73,7 @@ const KrHead = ({ code }: { code: string }) => {
       name={quote?.name ?? code}
       price={quote ? `${formatPrice(quote.price)}원` : "—"}
       change={quote ? quote.changeRate : null}
-      changeLabel={M.change}
+      changeLabel={quote?.feed === "daily_close" ? M.dailyClose(kstMonthDay(quote.priceUpdatedAt)) : M.change}
     />
   );
 };

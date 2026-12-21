@@ -120,7 +120,7 @@ const coinArticle = (id: string, title: string, publishedAt: string, symbols: st
   symbols,
 });
 
-const setup = (o: { tagLists?: string[][]; coin?: TaggedNewsItem[]; kr?: StoredKrNewsTitle[] } = {}) => {
+const setup = (o: { tagLists?: string[][]; coin?: TaggedNewsItem[]; kr?: StoredKrNewsTitle[]; stopped?: Record<string, { priceUpdatedAt: Date }>; bars?: Record<string, unknown[]> } = {}) => {
   const calls = { newsSince: [] as Date[], krSearch: 0 };
   const news = {
     searchTitles: async (_q: string, since: Date) => {
@@ -132,7 +132,9 @@ const setup = (o: { tagLists?: string[][]; coin?: TaggedNewsItem[]; kr?: StoredK
   const assets = {
     findViews: async (symbols: string[]) => symbols.filter((s) => s !== "UNLISTED").map((s) => view(s)),
   } as unknown as MarketAssetRepository;
-  const universe = [krQuote("005930", 1.1), krQuote("000660", 3.2), krQuote("066570", -0.5), krQuote("035420", 2.0)];
+  const fresh = { priceUpdatedAt: NOW };
+  const universe = [krQuote("005930", 1.1), krQuote("000660", 3.2), krQuote("066570", -0.5), krQuote("035420", 2.0)].map((q) => ({ ...q, ...fresh, ...o.stopped?.[q.code] }));
+  const bars = new Map(Object.entries(o.bars ?? {}));
   const sectorByCode = new Map([
     ["005930", "0013"],
     ["000660", "0013"],
@@ -140,7 +142,7 @@ const setup = (o: { tagLists?: string[][]; coin?: TaggedNewsItem[]; kr?: StoredK
     ["035420", "0029"],
   ]);
   const kr: SearchKrSource = {
-    store: { quotes: async () => universe } as unknown as KrStockStore,
+    store: { quotes: async () => universe, candles: async (code: string) => bars.get(code) ?? [] } as unknown as KrStockStore,
     moveSources: {
       sectorBoard: async () => BOARD,
       searchNewsTitles: async () => {
@@ -222,6 +224,13 @@ describe("ReadSearchRelated", () => {
     assert.deepEqual(result.sector, { code: "0013", name: "전기·전자", changeRate: 0.73 });
     assert.deepEqual(result.items.map((i) => i.symbol), ["000660", "066570"]);
     assert.equal(result.items[0]!.currentPrice, 1000); // 원 단위 정수
+  });
+
+  it("유니버스에서 빠져 멈춘 종목은 마지막 종가로 — 몇 주 전 등락으로 줄 세우지 않는다(SRV-REQ-272)", async () => {
+    const day = (ago: number, close: number) => ({ open: close, high: close, low: close, close, volume: 1, timestamp: new Date(NOW.getTime() - ago * 86_400_000) });
+    const { news, assets, kr } = setup({ stopped: { "000660": { priceUpdatedAt: new Date(NOW.getTime() - 20 * 86_400_000) } }, bars: { "000660": [day(4, 2000), day(3, 1900)] } });
+    const { items } = await new ReadSearchRelated(news, assets, kr, () => NOW).execute({ assetType: "kr_stock", symbol: "005930" });
+    assert.deepEqual(items.map((i) => [i.symbol, i.currentPrice, i.changeRate]), [["066570", 1000, -0.5], ["000660", 1900, -5]]);
   });
 
   it("업종 — 구성 종목, 지금 순위에 없는 업종은 none", async () => {

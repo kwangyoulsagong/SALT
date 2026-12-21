@@ -14,6 +14,7 @@ import {
   isKrQuoteWindow,
   kstAt,
   krBackfillWindow,
+  lastClosedKrDay,
   krMarketSession,
   krxNoticeDays,
   kstDateOf,
@@ -327,6 +328,8 @@ const BACKFILL = { backfill: true } as const;
 
 export class SyncKrFullDailyCandles {
   private running = false;
+  /** 지금(또는 마지막) 회차의 남은 종목 — 건너뛴 회차도 이 수를 원장에 남긴다. 빈 ok 행이 진짜 남음을 밀어내 모니터가 "끝"이라 했다(12-17) */
+  private remaining: number | null = null;
 
   constructor(
     private readonly kis: KrStockQuotePort,
@@ -335,15 +338,22 @@ export class SyncKrFullDailyCandles {
     private readonly now: () => Date = () => new Date()
   ) {}
 
-  /** 할 일 — 증분 먼저(오늘 값이 빠지지 않게), 토요일이면 앞쪽 끝 대조(FR-42), 그다음 앞쪽 백필 */
+  /**
+   * 할 일 — 증분 먼저(오늘 값이 빠지지 않게), 토요일이면 앞쪽 끝 대조(FR-42), 그다음 앞쪽 백필.
+   *
+   * 증분은 **가장 오래 밀린 종목부터**(SRV-REQ-266) — 코드 순서였을 때 회차가 끊기면 늘 뒤쪽 코드가 남았다(12-21 182종목이 12-16 에
+   * 멈춤). `through` = 일봉이 끝난 마지막 거래일. 이미 거기까지 있는 종목은 할 일이 없다 — 자정 뒤 "오늘"과 비교해 다 받은 종목을
+   * 처음부터 다시 받던 것(12-18 새벽 131호출 · 새 봉 0)
+   */
   plan(
     listings: Array<{ code: string; listedAt: Date | null }>,
     range: Map<string, { earliest: Date; latest: Date }>,
-    today: string
+    today: string,
+    through: string = today
   ): FullWork[] {
     const floor = addKstDays(today, -Math.round(FULL_BACKFILL_YEARS * 365.25));
     const auditDay = new Date(`${today}T00:00:00Z`).getUTCDay() === AUDIT_WEEKDAY;
-    const forward: FullWork[] = [];
+    const forward: Array<FullWork & { latest: string }> = [];
     const audit: FullWork[] = [];
     const backward: FullWork[] = [];
     for (const { code, listedAt } of listings) {
@@ -355,8 +365,8 @@ export class SyncKrFullDailyCandles {
         continue;
       }
       const latest = kstDateOf(r.latest);
-      if (latest < today) {
-        forward.push({ code, from: addKstDays(latest, -REWRITE_OVERLAP_DAYS), to: today, direction: "forward" });
+      if (latest < through) {
+        forward.push({ latest, code, from: addKstDays(latest, -REWRITE_OVERLAP_DAYS), to: through, direction: "forward" });
       }
       if (auditDay) {
         const first = kstDateOf(r.earliest);
@@ -367,18 +377,21 @@ export class SyncKrFullDailyCandles {
         backward.push({ code, from: start, to: addKstDays(earliest, -1), direction: "backward" });
       }
     }
-    return [...forward, ...audit, ...backward];
+    forward.sort((a, b) => a.latest.localeCompare(b.latest));
+    return [...forward.map(({ latest: _latest, ...w }) => w), ...audit, ...backward];
   }
 
   async execute() {
     if (this.running) {
       logger.info("🗄️ 국내 주식 전 종목 일봉 — 이전 회차가 아직 돈다, 건너뜀");
+      this.reportSkipped("이전 회차가 아직 돈다");
       return { skipped: true as const, reason: "running" as const };
     }
     this.running = true;
     try {
       const window = await loadKrBackfillWindow(this.calendar, this.now());
       if (!window.open) {
+        this.reportSkipped("시세 창이라 쉼");
         logger.info(`🗄️ 국내 주식 전 종목 일봉 — 시세 창(개장일 08:30~16:00)이라 건너뜀, ${hhmmKst(window.reopensAt)} 뒤에 잇는다`);
         return { skipped: true as const, reason: "quote_window" as const };
       }
@@ -388,12 +401,18 @@ export class SyncKrFullDailyCandles {
     }
   }
 
+  private reportSkipped(why: string) {
+    reportRun({ ...(this.remaining == null ? {} : { remaining: this.remaining }), note: `${why} — 건너뜀` });
+  }
+
   private async run(stop: Date) {
     const startedAt = this.now();
     const today = kstDateOf(startedAt);
     const listings = await this.store.commonStockListings();
     const range = await this.store.dailyCandleRange(listings.map((l) => l.code));
-    const work = this.plan(listings, range, today);
+    const days = await this.calendar.days(addKstDays(today, -CALENDAR_WINDOW_DAYS), today);
+    const work = this.plan(listings, range, today, lastClosedKrDay(startedAt, new Map(days.map((d) => [d.date, d.isOpen]))));
+    this.remaining = work.length;
     const auditing = work.some((w) => w.direction === "audit");
     const [recent, oldest] = await Promise.all([
       this.store.edgeDailyCloses(listings.map((l) => l.code), "latest", REWRITE_OVERLAP_DAYS),
@@ -454,6 +473,7 @@ export class SyncKrFullDailyCandles {
               }
             }
             done++;
+            this.remaining = work.length - done - failed;
           } catch (error) {
             failed++;
             logger.warn(`국내 주식 전 종목 일봉 실패 — ${w.code}: ${(error as Error).message}`);

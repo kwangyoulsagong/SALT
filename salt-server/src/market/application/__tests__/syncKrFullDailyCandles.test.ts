@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { Candle, KrMarketCalendarStore, KrStockQuotePort, KrStockStore } from "../../domain";
+import { type RunProgress, runWithProgress } from "../../../shared/lib/runReport";
 import { SyncKrDailyCandles, SyncKrFullDailyCandles, type ResolveKrStockUniverse } from "../SyncKrStock";
 
 /** 전 종목 일봉 5년(SRV-REQ-040 FR-40) — 시세 창(개장일 08:30~16:00) 밖에서만 · 저장된 봉이 진행 표시 · 거꾸로 받다 빈 페이지면 끝 */
@@ -80,6 +81,36 @@ describe("SyncKrFullDailyCandles", () => {
       { code: "000001", from: "2021-10-08", to: "2024-10-07", direction: "backward" },
       { code: "000003", from: "2025-03-02", to: "2026-10-08", direction: "backward" },
     ]);
+  });
+
+  it("증분은 가장 오래 밀린 종목부터 — 회차가 끊겨도 늘 같은 뒤쪽 코드가 남지 않는다(12-21 182종목이 12-16 에 멈춤)", () => {
+    const { sync } = setup({ listings: [] });
+    const at = (latest: string) => ({ earliest: kstMidnight("2021-10-12"), latest: kstMidnight(latest) });
+    const range = new Map([["000001", at("2026-10-07")], ["000002", at("2026-10-07")], ["900001", at("2026-10-05")], ["900002", at("2026-10-06")]]);
+    const listings = [...range.keys()].map((code) => ({ code, listedAt: null }));
+    assert.deepEqual(sync.plan(listings, range, "2026-10-08").map((w) => w.code), ["900001", "900002", "000001", "000002"]);
+  });
+
+  it("자정 뒤 회차는 어제까지 받은 종목을 다시 받지 않는다 — 아직 봉이 없는 '오늘'과 비교하지 않는다", async () => {
+    const at = (latest: string) => ({ earliest: kstMidnight("2021-10-12"), latest: kstMidnight(latest) });
+    const range = new Map([["000001", at("2026-10-08")], ["900001", at("2026-10-07")]]);
+    // 금요일 01:00 KST
+    const { sync, calls } = setup({ listings: [...range.keys()].map((code) => ({ code, listedAt: null })), range, clock: () => new Date("2026-10-08T16:00:00Z") });
+    await sync.execute();
+    assert.deepEqual([...new Set(calls.map((c) => c.code))], ["900001"]);
+    assert.equal(calls[0]!.to, "2026-10-08");
+  });
+
+  it("건너뛴 회차도 남은 수를 원장에 남긴다 — 빈 ok 가 진짜 남음을 밀어내지 않게", async () => {
+    const range = new Map([["000001", { earliest: kstMidnight("2021-10-12"), latest: kstMidnight("2026-10-07") }]]);
+    let now = NIGHT;
+    const { sync } = setup({ listings: [{ code: "000001", listedAt: null }], range, clock: () => now });
+    await sync.execute();
+    now = new Date("2026-10-12T01:00:00Z"); // 월 10:00 — 시세 창
+    const progress: RunProgress = {};
+    await runWithProgress(progress, () => sync.execute());
+    assert.equal(progress.remaining, 0);
+    assert.match(progress.note ?? "", /시세 창이라 쉼/);
   });
 
   it("거꾸로 받다 빈 페이지가 나오면 그 종목은 끝 — 상장일을 몰라도 호출을 낭비하지 않는다", async () => {
