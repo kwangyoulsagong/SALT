@@ -2,6 +2,8 @@ import { WebSocketServer } from "ws";
 import { parse } from "url";
 import { randomUUID } from "crypto";
 import { ExtendedWebSocket, WSMessage } from "../types/websocket.types";
+import { upbitWSService } from "../services/upbit-ws.service";
+import { SCREEN_SUMMARY_MS, screenSummaryLine } from "./feed-summary";
 import { connectionManager } from "./managers/connection.manager";
 import { cryptoHandler } from "./handlers/crypto.handler";
 import { krStockHandler } from "./handlers/kr-stock.handler";
@@ -146,11 +148,26 @@ const heartbeatInterval = setInterval(() => {
   });
 }, env.WS_HEARTBEAT_INTERVAL);
 
+/** 화면 시세 10분 요약 — 모니터가 이 줄로 시세 나이를 본다 */
+const summaryInterval = setInterval(() => {
+  logger.info(
+    screenSummaryLine(
+      {
+        clients: connectionManager.getConnectionCount(),
+        subscribed: upbitWSService.getSubscribedSymbols().length,
+        lastPriceAt: upbitWSService.getLastPriceAt(),
+      },
+      Date.now()
+    )
+  );
+}, SCREEN_SUMMARY_MS);
+
 /**
  * 서버 종료 시 정리
  */
 wss.on("close", () => {
   clearInterval(heartbeatInterval);
+  clearInterval(summaryInterval);
 });
 
 logger.info(`🔌 BFF WebSocket Server is running on port ${PORT}`);
