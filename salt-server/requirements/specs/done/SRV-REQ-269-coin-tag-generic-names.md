@@ -35,4 +35,4 @@ source: requirements/specs/in-progress/collector-audit-slice.md
 ## Changelog
 
 - **2026-12-21**: 신규 — 12-04 상장 뒤 일반 스테이블코인 기사가 전부 STABLE 로(사실 541건 중 534건이 무관)
-- 구현: `salt-server/src/news/domain/CoinTags.ts` · `salt-server/src/news/domain/__tests__/coinTags.test.ts`
+- 구현: `salt-server/src/news/domain/CoinTags.ts` · `salt-server/src/news/domain/__tests__/coinTags.test.ts` · `salt-server/scripts/retag-generic-coins.ts`
