@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { krBackfillWindow } from "../KrStock";
+import { krBackfillWindow, lastClosedKrDay } from "../KrStock";
 
 /**
  * 불변식(2026-11-16): KIS 큰 백필(전 종목 일봉 · 5분봉 1년)은 **개장일 08:30~16:00 KST 엔 부르지 않는다.**
@@ -86,4 +86,17 @@ describe("krBackfillWindow — 불변식 전수(2주 · 5분 간격)", () => {
       assert.ok(inQuoteWindow(w.stopAt), `멈춤은 창 시작 — ${w.stopAt.toISOString()}`);
     }
   });
+});
+
+describe("lastClosedKrDay — 일봉이 끝난 마지막 거래일 (SRV-REQ-266)", () => {
+  const rows: Array<[string, string, string]> = [
+    ["2026-11-17T15:59", "장중 — 전날", "2026-11-16"],
+    ["2026-11-17T16:00", "시세 창 끝 — 오늘", "2026-11-17"],
+    ["2026-11-17T23:59", "밤 — 오늘", "2026-11-17"],
+    ["2026-11-18T00:30", "자정 뒤(휴장일) — 어제", "2026-11-17"],
+    ["2026-11-20T00:30", "자정 뒤(개장일) — 아직 없는 오늘이 아니라 어제", "2026-11-19"],
+    ["2026-11-19T07:00", "휴장 다음 날 새벽 — 휴장을 건너뛴다", "2026-11-17"],
+    ["2026-11-22T12:00", "일요일 — 금요일", "2026-11-20"],
+  ];
+  for (const [at, why, want] of rows) it(`${at} ${why}`, () => assert.equal(lastClosedKrDay(kst(at), CALENDAR), want));
 });

@@ -176,7 +176,10 @@ describe("따라잡기 규칙 — 경계", () => {
     assert.deepEqual(catchUpStart(undefined, now), floor);
     assert.deepEqual(catchUpStart(new Date(floor.getTime() - 1), now), floor);
     const mark = new Date(now.getTime() - HOUR);
-    assert.deepEqual(catchUpStart(mark, now), mark);
+    // 물은 시각이 봉 가운데면 그 봉의 시작부터 — 진행 중이던 봉을 다시 받는다(SRV-REQ-270)
+    assert.equal(catchUpStart(mark, now).getTime(), Math.floor(mark.getTime() / 300_000) * 300_000);
+    const mid = new Date("2026-12-20T02:13:00Z");
+    assert.equal(catchUpStart(mid, new Date("2026-12-20T23:33:00Z")).toISOString(), "2026-12-20T02:10:00.000Z");
   });
 
   it("할 일 = 위치가 16시간 40분 창 밖", () => {

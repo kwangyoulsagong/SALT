@@ -585,6 +585,22 @@ export const krBackfillWindow = (now: Date, calendar: ReadonlyMap<string, boolea
 };
 
 /**
+ * 일봉이 끝까지 만들어진 마지막 거래일(SRV-REQ-266) — 오늘은 시세 창(정규장 · 시간외 종가)이 끝난 뒤에만. 자정 뒤 · 휴장일엔
+ * 아직 없는 "오늘" 대신 지난 거래일이다. 달력에 없는 날은 `opensOn` 이 평일로 친다
+ */
+export const lastClosedKrDay = (now: Date, calendar: ReadonlyMap<string, boolean>): string => {
+  const today = kstDateOf(now);
+  const minutes = Math.floor(((now.getTime() + KST_OFFSET_MS) % DAY_MS) / 60_000);
+  if (opensOn(today, calendar) && minutes >= quoteWindowEndOn(today, calendar)) return today;
+  let d = today;
+  for (let i = 0; i < MAX_SCAN_DAYS; i++) {
+    d = addKstDays(d, -1);
+    if (opensOn(d, calendar)) break;
+  }
+  return d;
+};
+
+/**
  * 시세를 받을 시간대인가 — 장전 동시호가 ~ 장후 시간외 종가(08:30~16:00).
  *
  * **시간외 단일가(16:00~18:00)는 뺀다.** 그 시간 실시간 체결(`H0STCNT0`)과 현재가 조회가 시간외 체결값을 준다
