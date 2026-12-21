@@ -10,7 +10,7 @@ const ms = (d, t) => Date.parse(`${d}T${t}+09:00`);
 
 /**
  * 줄들 → 사실. 시각 없는 줄(console.log)은 바로 앞 줄의 시각을 빌린다.
- * source = 'server' | 'bff-worker'
+ * source = 'server' | 'bff-worker' | 'bff-ws'
  */
 export const parseLines = (text, source = "server", carry = null) => {
   const facts = [];
@@ -22,6 +22,12 @@ export const parseLines = (text, source = "server", carry = null) => {
     if (m) last = { d: m[1], t: ms(m[1], m[2]) };
     if (!last) continue;
     const t = last.t;
+    if (source === "bff-ws") {
+      // 10분 요약(bff/src/websocket/feed-summary.ts) — 화면이 받는 시세의 나이(OPS-010)
+      const sm = line.match(/BFF 화면 시세 10분: 접속 (\d+) · 구독 (\d+) · 마지막 시세 (?:(\d+)초 전|-)/);
+      if (sm) facts.push({ k: "wsSummary", t, clients: +sm[1], subscribed: +sm[2], lastAgoSec: sm[3] == null ? null : +sm[3] });
+      continue;
+    }
     if (source === "bff-worker") {
       // 10분 요약(bff/src/workers/price-summary.ts) — 정상 신호. 줄에 '실패' 낱말이 있어 오류 판정보다 먼저 가른다(OPS-008)
       const sm = line.match(/BFF 시세 10분: 반영 (\d+) · 관심 실패 (\d+) · 보유 실패 (\d+) · 구독 (\d+) · 캐시 (\d+) · 마지막 시세 (?:(\d+)초 전|-)/);

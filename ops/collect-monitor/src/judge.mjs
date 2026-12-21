@@ -14,7 +14,7 @@ export const isRed = (s) => s === "crit" || s === "stall";
 
 const calOf = (cfg) => ({ calendar: cfg.calendar ?? "crypto24", window: cfg.window });
 const critOf = (cfg) => cfg.critMin ?? (cfg.warnMin != null ? cfg.warnMin * 2 : null);
-/** 깬 직후 유예 — 따라잡는 동안은 지연까지만(FR-10 "깬 직후 10분은 묶어서") */
+/** 깬 직후 유예 — 따라잡는 동안은 지연까지만(FR-10 "깬 직후 10분은 묶어서"). 잠이 만든 밀림에만 준다(OPS-010) */
 const WAKE_GRACE_MIN = 10;
 
 /**
@@ -76,6 +76,16 @@ export const judgeDue = (cfg, lastDay, now, ctx = {}) => {
   return { state: "ok" };
 };
 
+const isBad = (s) => s === "crit" || s === "warn";
+/**
+ * 이 나쁨을 잠이 만들었나 — 유예는 여기에만 준다. 전엔 깨기만 하면 다 낮춰서, 잠과 무관한 결함(3종 빠짐 · LLM 실패 · 패널 결함)이 가려졌고
+ * 10분마다 깨면 열 시간 멈춘 수집기도 알림이 영영 안 갔다(OPS-010).
+ * - 신선도: 나이는 깨어 있던 분이라 자는 동안 안 자란다 — 깬 뒤 몫을 빼도 문턱을 넘으면 잠들기 전부터 고장이다
+ * - 값 문턱: 깨면 줄어드는 밀림(`wakeCatchUp`)만
+ */
+const causedBySleep = (cfg, { fresh, level }, sinceWakeMin) =>
+  !(fresh && isBad(fresh.state) && (fresh.age == null || fresh.age - sinceWakeMin > (cfg.warnMin ?? 0))) && !(level && isBad(level.state) && !cfg.wakeCatchUp);
+
 /**
  * 실시간 줄 하나 — 신선도 · 값 문턱 · 기한 중 가장 나쁜 것. 셋 다 괜찮고 장 밖이면 쉼.
  * sig = { lastAt?, value?, lastDay?, detail? } · 쿼리 실패면 sig.error
@@ -95,7 +105,7 @@ export const judgeRow = (cfg, sig, now, ctx = {}) => {
   const notes = parts.map((p) => p.note).filter(Boolean);
   // 깬 직후 10분 — 깨면 따라잡는다. 중단은 지연까지만 낮추고(잠들기 전부터 고장이면 보이게), 지연은 쉼으로(OPS-008 — 12-18 C3
   // 깬 뒤 밀린 종목 50 → 14 를 따라잡는 동안 지연이 떴다)
-  if (ctx.lastWake != null && now - ctx.lastWake < WAKE_GRACE_MIN * MIN && (state === "crit" || state === "warn")) {
+  if (ctx.lastWake != null && now - ctx.lastWake < WAKE_GRACE_MIN * MIN && isBad(state) && causedBySleep(cfg, { fresh, level }, (now - ctx.lastWake) / MIN)) {
     state = state === "crit" ? "warn" : "rest";
     notes.push("깬 직후 — 따라잡는 중");
   }
@@ -260,12 +270,14 @@ export const judgeSources = (cfg, rows, now, ctx = {}) => {
       return { ...r, age, state: age > lim * 2 ? "crit" : age > lim ? "warn" : "ok", why: age > lim ? `성공 ${Math.round(age / 60)}시간 전` : "" };
     });
   const bad = per.filter((p) => p.state !== "ok").sort((a, b) => RANK[a.state] - RANK[b.state]);
+  // 일부 항목만 실패한 회차는 성공이다(source_status) — 정상으로 두되 숨기지 않는다. 전엔 구글 검색어 둘이 막혀도 21/21 정상이었다
+  const partial = per.filter((p) => p.state === "ok" && p.error);
   const off = [...retired, ...disabled].filter((s) => rows.some((r) => r.source === s));
   const lastAt = per.filter((p) => p.success != null).reduce((m, p) => Math.min(m, p.success), Infinity);
   return {
     state: bad.length ? bad[0].state : per.length ? "ok" : "unk",
     lastAt: Number.isFinite(lastAt) ? lastAt : null,
     value: bad.length,
-    detail: `${per.length - bad.length}/${per.length} 정상` + (bad.length ? ` · ${bad.slice(0, 4).map((b) => `${b.source} ${b.why}`).join(" · ")}` : "") + (off.length ? ` · 뺌(폐기 · 꺼짐): ${off.join(", ")}` : ""),
+    detail: `${per.length - bad.length}/${per.length} 정상` + (bad.length ? ` · ${bad.slice(0, 4).map((b) => `${b.source} ${b.why}`).join(" · ")}` : "") + (partial.length ? ` · 일부 실패: ${partial.slice(0, 3).map((p) => `${p.source}(${p.error})`).join(" · ")}` : "") + (off.length ? ` · 뺌(폐기 · 꺼짐): ${off.join(", ")}` : ""),
   };
 };

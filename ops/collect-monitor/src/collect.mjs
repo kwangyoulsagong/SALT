@@ -15,10 +15,11 @@ const sqlNames = (c) => [c.signal.sql, c.signal.detail].filter(Boolean);
 
 export const createMonitor = ({ db, history, list, io, notify = null, clock = Date.now }) => {
   const cache = new Map(); // sql 이름 → {at, rows|error, ms}
-  const logState = { server: {}, bff: {} };
+  const logState = { server: {}, bff: {}, ws: {} };
   let runTreeCache = { at: 0, value: null };
   let alerts = history.readJson("alerts.json", {});
   let pendingWake = [];
+  let pendingSince = null;
   let last = null;
 
   const querySql = async (name, heavy, now) => {
@@ -39,7 +40,7 @@ export const createMonitor = ({ db, history, list, io, notify = null, clock = Da
   const tick = async () => {
     const now = clock();
     // 1) 로그 꼬리 → 사실(재기동 뒤에도 남게 이력 파일로)
-    for (const [key, file, source] of [["server", "salt-server.log", "server"], ["bff", "salt-bff-worker.log", "bff-worker"]]) {
+    for (const [key, file, source] of [["server", "salt-server.log", "server"], ["bff", "salt-bff-worker.log", "bff-worker"], ["ws", "salt-bff-ws.log", "bff-ws"]]) {
       const r = io.readTail(join(LOGS, file), logState[key], source);
       logState[key] = r.state;
       if (r.facts.length) history.appendFacts(r.facts);
@@ -169,9 +170,12 @@ export const createMonitor = ({ db, history, list, io, notify = null, clock = Da
     }
     history.writeJson("alerts.json", alerts);
     if (notify) {
-      const inGrace = lastWake != null && now - lastWake < 10 * MIN;
+      // 깬 직후 알림은 묶어 보내되 20분을 넘겨 쥐지 않는다 — 10분마다 깨면 영영 안 갔다(OPS-010)
+      if (fired.length && pendingSince == null) pendingSince = now;
+      const inGrace = lastWake != null && now - lastWake < 10 * MIN && (pendingSince == null || now - pendingSince < 20 * MIN);
       if (inGrace) pendingWake.push(...fired);
       else {
+        pendingSince = null;
         const batch = [...pendingWake, ...fired];
         pendingWake = [];
         if (batch.length) notify(batch);
@@ -230,12 +234,22 @@ export const bffWorkerSignal = (facts, now, ctx = {}) => {
   return { value: 0, detail: head };
 };
 
+/** W2 화면 시세(OPS-010) — bff-ws 는 프로세스 줄만 있어 소켓이 얼어도 정상이었다. 보는 사람이 없으면(구독 0) 안 오는 게 맞다 */
+export const bffScreenSignal = (facts, now, ctx = {}) => {
+  const s = facts.filter((f) => f.k === "wsSummary" && f.t > now - 20 * MIN).at(-1);
+  if (!s) return { value: null, detail: "10분 요약 없음" };
+  if (s.subscribed === 0) return { value: 0, detail: "보는 화면 없음" };
+  const age = s.lastAgoSec == null ? null : activeMinutes(s.t - s.lastAgoSec * 1000, s.t, { calendar: "crypto24" }, ctx);
+  return { value: age == null ? 0 : Math.round(age * 10) / 10, detail: `접속 ${s.clients} · 구독 ${s.subscribed} · 마지막 시세 ${s.lastAgoSec == null ? "아직" : s.lastAgoSec + "초 전"}` };
+};
+
 /** 실시간 · 점검 줄의 신호 */
 const signalOf = (c, s, sigs, runs, facts, common, now, ctx = {}) => {
   const okRuns = runs.filter((r) => r.status === "ok");
   const ledgerLast = okRuns.at(-1)?.t ?? null;
   if (s.log === "kis") return { ...kisSummary(facts, now), forceNote: "연속 실패" };
   if (s.log === "triad") return triadSummary(facts);
+  if (s.log === "bffScreen") return bffScreenSignal(facts, now, ctx);
   if (s.log === "bffWorker") return bffWorkerSignal(facts, now, ctx);
   if (s.scheduler) {
     // 지난 1시간 작업 × 상태 수(ledger_hour.sql) — 작업당 30회로 자른 ledger.sql 로 세면 매분 작업이 반만 잡힌다
