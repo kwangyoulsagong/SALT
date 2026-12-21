@@ -73,6 +73,8 @@ research: requirements/reports/research/reports/SALT 수집 모니터링 대시�
 
 ## Changelog
 
+- **2026-12-21**: 깬 직후 유예를 잠이 만든 밀림에만(판정 규칙은 OPS-006-02 · 근거 `OPS-010`)
+- 구현: `ops/collect-monitor/src/judge.mjs`
 - **2026-12-18**: 화면을 디자인 시스템(`@repo/ui`) React 앱으로 다시 만듦 — 소스 `salt-microFe/apps/ops-monitor` · 빌드 한 HTML 을 `public/` 에(서버 그대로). 판정은 맥 수면을 안다(OPS-008)
 
 - **2026-12-07**: done — 장중 실화면(13:51~) 국내 줄 쉼 → 정상 · K7 · K13 실값 확인. 남은 확인(`up` 전체 · 7일 그림 · 수면 묶음 알림)은 체크리스트 미검증 표

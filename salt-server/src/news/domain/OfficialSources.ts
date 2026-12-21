@@ -12,7 +12,7 @@ import type { OutletTermsVerdict } from "./Outlets";
  * 종류:
  * - `rss` — 공식 블로그 · 변경 기록 피드. 항목 요약은 짧다 → 원문 페이지를 받는다(기존 받기 단계 · 항목 주소 robots 다시 봄)
  * - `github_releases` — GitHub REST API 릴리스 목록(github.com 의 `releases.atom` 은 robots 가 막는다). 본문(마크다운)이 응답에 있다 → 받은 채 `ok`.
- *   시험판(`prerelease`) · 초안은 뺀다. 인증 없는 한도 시간당 60 — 6시간마다 저장소 하나 한 번(토큰은 선택)
+ *   시험판(`prerelease` 표시 또는 이름 — `isTestRelease`) · 초안은 뺀다. 인증 없는 한도 시간당 60 — 6시간마다 저장소 하나 한 번(토큰은 선택)
  */
 
 export type OfficialSourceKind = "rss" | "github_releases";
@@ -120,6 +120,13 @@ export interface OfficialBodyRow {
   paragraphs: string[] | null;
 }
 
+/**
+ * 시험판 — GitHub 표시(`prerelease`)를 안 켠 저장소가 있어 이름도 본다(SRV-REQ-273: Polygon Bor `v2.10.2-beta5` · Story "Testnet ONLY").
+ * 버전에 붙은 꼬리표만 — 숫자 뒤 `-beta` · `rc1` · `.alpha`. 제목에 그 낱말이 그냥 나오는 것("beta program")은 아니다
+ */
+export const isTestRelease = (title: string): boolean =>
+  /\d[-.+_]?(alpha|beta|rc|preview|nightly|canary|snapshot|dev)([-.+_]?\d+)*(?![a-z])/i.test(title) || /\b(testnet|devnet)[ -]only\b/i.test(title);
+
 /** 지금 부를 때인가 — 처음 · 간격이 지남 · 실패 뒤 `OFFICIAL_RETRY_MS` */
 export const officialPollDue = (
   kind: OfficialSourceKind,
@@ -175,7 +182,7 @@ export const markdownParagraphs = (md: string): string[] => {
 
 /**
  * 원천 항목 → 본문 행. 순수 — 고르는 규칙:
- * - 시험판 빼고 · 게시가 `now - OFFICIAL_LOOKBACK_MS` 뒤 · 미래 게시 시각은 지금으로(사실의 시각은 게시 · 받은 시각 중 늦은 쪽이다)
+ * - 시험판 빼고(표시 · 이름) · 게시가 `now - OFFICIAL_LOOKBACK_MS` 뒤 · 미래 게시 시각은 지금으로(사실의 시각은 게시 · 받은 시각 중 늦은 쪽이다)
  * - 최신순 `OFFICIAL_ITEMS_PER_POLL` 개 · 같은 주소 한 번
  * - `body` 가 있는 종류(GitHub): 마크다운 문단이 `OFFICIAL_MIN_BODY_CHARS` 보다 짧으면 버린다. 없는 종류(rss): 문단 `null` = 원문을 받는다
  */
@@ -184,7 +191,7 @@ export const officialBodies = (def: OfficialSourceDef, items: readonly OfficialI
   const seen = new Set<string>();
   const out: OfficialBodyRow[] = [];
   const sorted = [...items]
-    .filter((i) => !i.prerelease && !Number.isNaN(i.publishedAt.getTime()) && i.publishedAt.getTime() >= since && i.url.length > 0)
+    .filter((i) => !i.prerelease && !(def.kind === "github_releases" && isTestRelease(i.title)) && !Number.isNaN(i.publishedAt.getTime()) && i.publishedAt.getTime() >= since && i.url.length > 0)
     .sort((a, b) => b.publishedAt.getTime() - a.publishedAt.getTime());
   for (const item of sorted) {
     if (out.length >= OFFICIAL_ITEMS_PER_POLL) break;

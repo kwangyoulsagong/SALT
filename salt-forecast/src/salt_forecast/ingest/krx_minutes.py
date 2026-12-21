@@ -39,3 +39,22 @@ def to_bars(rows: Iterable[KrMinuteRow], now: datetime, closed: Collection[date]
         if not open_min <= minute < close_min or closes > now:
             continue
         yield Bar(SOURCE, r.code, INTERVAL, r.start, closes, closes, r.open, r.high, r.low, r.close, r.volume)
+
+
+# 서버가 실시간 밖 종목을 10분마다 채운다 — 닫힌 봉이 이만큼 안 오면 멈춘 것이다
+CURRENT_WITHIN = timedelta(minutes=30)
+
+
+def is_current(newest: datetime | None, now: datetime, closed: Collection[date]) -> bool:
+    """받은 5분봉이 지금 것인가 — 정규장이 아니면 늘 참(새 봉이 없는 게 정상). `newest` = 가장 새 봉의 시작 시각.
+
+    개장 뒤 30분은 아직 봉이 없을 수 있어 참, 장중엔 가장 새 봉이 30분 안이어야 참(FC-REQ-068).
+    """
+    local = now + timedelta(hours=9)
+    if local.weekday() >= 5 or local.date() in closed:
+        return True
+    start, end = krx_regular_minutes(local.date(), closed)
+    minute = local.hour * 60 + local.minute
+    if not start + CURRENT_WITHIN.total_seconds() / 60 <= minute <= end:
+        return True
+    return newest is not None and now - newest <= CURRENT_WITHIN

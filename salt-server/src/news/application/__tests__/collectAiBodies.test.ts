@@ -32,6 +32,9 @@ const harness = (opts: {
   robots?: Record<string, RobotsSnapshot>;
   feed?: (url: string) => Array<{ title: string; url: string; publishedAt: Date }> | "fail";
   page?: (url: string) => string[] | "fail";
+  /** 저장된 robots — 회차가 덮으면 바뀐다 */
+  saved?: Map<string, { snapshot: RobotsSnapshot; fetchedAt: Date }>;
+  clock?: () => Date;
 }) => {
   const rows = new Map<string, { status: AiBodyStatus; link: AiBodyLink; attempts: number; paragraphs?: string[] }>();
   const items: RssItem[] = [];
@@ -41,8 +44,8 @@ const harness = (opts: {
   const sources: AiSourceStore = {
     syncOutlets: async (r) => void (synced = r),
     enabledOutletIds: async () => new Set(synced.filter((r) => r.enabled).map((r) => r.id)),
-    robots: async () => null,
-    saveRobots: async () => {},
+    robots: async (o) => opts.saved?.get(o) ?? null,
+    saveRobots: async (o, snapshot, at) => void opts.saved?.set(o, { snapshot, fetchedAt: at }),
     feedState: async () => null,
     saveFeedState: async () => {},
     saveItems: async (xs) => (items.push(...xs), xs.length),
@@ -89,7 +92,7 @@ const harness = (opts: {
       return r;
     },
   };
-  const uc = new CollectAiBodies({ outlets: opts.outlets, titles: { recentTitles: async () => opts.titles }, feeds, pages, sources, bodies }, () => NOW, async () => {});
+  const uc = new CollectAiBodies({ outlets: opts.outlets, titles: { recentTitles: async () => opts.titles }, feeds, pages, sources, bodies }, opts.clock ?? (() => NOW), async () => {});
   return { uc, rows, pageCalls, robotsCalls, synced: () => synced };
 };
 
@@ -173,6 +176,55 @@ describe("CollectAiBodies", () => {
     assert.equal(h.rows.get("kr:1")?.status, "empty");
     await h.uc.execute();
     assert.equal(h.pageCalls.length, 1);
+  });
+
+  describe("robots 를 못 받으면(SRV-REQ-273) — 한 번 실패로 매체를 하루 끄지 않는다", () => {
+    const H = 3_600_000;
+    const down = { "https://a.example": { status: 0, body: "" } };
+    const good = { status: 200, body: "User-agent: *\nAllow: /" };
+    const run = async (saved: { snapshot: RobotsSnapshot; ageH: number } | null, robots: Record<string, RobotsSnapshot> = down) => {
+      const map = new Map(saved ? [["https://a.example", { snapshot: saved.snapshot, fetchedAt: new Date(NOW.getTime() - saved.ageH * H) }]] : []);
+      const h = harness({ outlets: [ok("a")], titles: [], robots, saved: map });
+      await h.uc.execute();
+      return { on: h.synced()[0]!.enabled, asked: h.robotsCalls.length, stored: map.get("https://a.example")?.snapshot.status, h };
+    };
+    const cases: Array<[string, Parameters<typeof run>, [boolean, number, number | undefined]]> = [
+      ["하루 안 저장본 — 묻지 않는다", [{ snapshot: good, ageH: 23 }], [true, 0, 200]],
+      ["하루 지남 · 못 받음 — 마지막 규칙으로 켜 두고 덮지 않는다", [{ snapshot: good, ageH: 25 }], [true, 1, 200]],
+      ["이레 지남 · 못 받음 — 막는다", [{ snapshot: good, ageH: 169 }], [false, 1, 0]],
+      ["저장본 없음 · 못 받음 — 막는다", [null], [false, 1, 0]],
+      ["못 받은 저장본 20분 — 아직 묻지 않는다", [{ snapshot: { status: 503, body: "" }, ageH: 1 / 3 }], [false, 0, 503]],
+      ["못 받은 저장본 40분 — 다시 묻고 살아난다", [{ snapshot: { status: 503, body: "" }, ageH: 2 / 3 }, { "https://a.example": good }], [true, 1, 200]],
+      ["받은 규칙이 막으면 저장본이 허락이어도 꺼진다", [{ snapshot: good, ageH: 25 }, { "https://a.example": { status: 200, body: "User-agent: GPTBot\nDisallow: /" } }], [false, 1, 200]],
+    ];
+    for (const [name, args, want] of cases)
+      it(name, async () => {
+        const r = await run(...args);
+        assert.deepEqual([r.on, r.asked, r.stored], want);
+      });
+
+    it("저장본으로 버티는 동안 30분에 한 번만 다시 묻는다", async () => {
+      let now = NOW.getTime();
+      const saved = new Map([["https://a.example", { snapshot: good, fetchedAt: new Date(now - 25 * H) }]]);
+      const h = harness({ outlets: [ok("a")], titles: [], robots: down, saved, clock: () => new Date(now) });
+      await h.uc.execute();
+      now += 5 * 60_000;
+      await h.uc.execute();
+      assert.equal(h.robotsCalls.length, 1);
+      now += 26 * 60_000;
+      await h.uc.execute();
+      assert.equal(h.robotsCalls.length, 2);
+    });
+
+    it("기사 주소의 robots 를 못 받으면 막힘이 아니라 실패 — 다음에 다시 받는다", async () => {
+      const h = harness({
+        outlets: [ok("a")], titles: [t("kr:1", "가나다 회사 3분기 영업이익 증가", "a")],
+        feed: () => [{ title: "가나다 회사 3분기 영업이익 증가", url: "https://news.a.example/1", publishedAt: NOW }],
+        robots: { "https://news.a.example": { status: 0, body: "" } },
+      });
+      await h.uc.execute();
+      assert.deepEqual([h.rows.get("kr:1")?.status, h.rows.get("kr:1")?.attempts, h.pageCalls.length], ["failed", 1, 0]);
+    });
   });
 
   it("robots 는 회차 안에서 origin 마다 한 번", async () => {

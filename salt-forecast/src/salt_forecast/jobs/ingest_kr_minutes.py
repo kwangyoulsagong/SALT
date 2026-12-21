@@ -46,8 +46,15 @@ def main(argv: list[str] | None = None) -> int:
         if pruned:
             days = [str(d) for d, _, _ in shifted]
             log.info("국내 주식 5분봉 장 밖 정리", extra={"fields": {"job": JOB, "deleted": pruned, "days": days}})
-        # 장 밖 · 휴장에는 새 봉이 없는 게 정상이다 — 0건을 실패로 적지 않는다(신선도는 ops 쿼리가 본다)
-        mark_source(eng, "kis_minutes", ok=True, error=None)
+        # 장 밖 · 휴장에는 새 봉이 없는 게 정상이다. 장중인데 새 봉이 없으면 성공이라 적지 않는다(FC-REQ-068) —
+        # 모니터(F2)가 마지막 성공 나이로 안다. 실패로도 안 적는다: 맥이 막 깬 회차는 서버가 아직 못 채웠을 뿐이다
+        newest = max((b.open_time for b in bars), default=None)
+        if krx_minutes.is_current(newest, now, closed):
+            mark_source(eng, "kis_minutes", ok=True, error=None)
+        else:
+            log.warning(
+                "국내 주식 5분봉 — 장중인데 새 봉이 없다", extra={"fields": {"job": JOB, "newest": str(newest)}}
+            )
         return n
 
     return run_job(JOB, args, body)

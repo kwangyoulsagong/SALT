@@ -18,6 +18,7 @@ import {
   cleanParagraphs,
   linkAggregateTitle,
   linkTitle,
+  isRobotsUnreachable,
   needsLink,
   nextFetchAt,
   officialBodies,
@@ -29,6 +30,10 @@ import { logger } from "../../shared/config/logger";
 
 /** robots 를 다시 읽는 주기(FR-1 하루 한 번) */
 const ROBOTS_TTL_MS = 24 * 60 * 60 * 1000;
+/** 못 받았을 때 다시 묻기까지 — 한 번 실패로 매체가 하루 꺼지던 것(SRV-REQ-273) */
+const ROBOTS_RETRY_MS = 30 * 60 * 1000;
+/** 못 받는 동안 마지막으로 받은 규칙을 쓰는 기한(RFC 9309 §2.4 — 못 받을 때는 하루 넘은 저장본을 써도 된다). 넘으면 막는다 */
+const ROBOTS_KEEP_MS = 7 * 24 * 60 * 60 * 1000;
 /** 한 회차에 받는 원문 수 상한 — 5분 회차 · 매체마다 초당 1건이면 여유 */
 const FETCH_PER_TICK = 60;
 /** 매체 하나에서 연달아 받을 때 간격(FR-4 매체마다 초당 1건) */
@@ -55,6 +60,8 @@ export interface AiBodyTick {
 export class CollectAiBodies {
   private readonly sourceOf: (name: string | null) => TitleSource;
   private robotsMemo = new Map<string, Promise<RobotsSnapshot>>();
+  /** 못 받은 origin → 다시 물을 시각 */
+  private readonly robotsRetryAt = new Map<string, number>();
 
   constructor(
     private readonly deps: {
@@ -122,15 +129,28 @@ export class CollectAiBodies {
     return "allowed";
   }
 
-  /** 주소의 origin robots — 하루 안이면 저장본, 아니면 받아 저장. 회차 안에선 한 번만 */
+  /**
+   * 주소의 origin robots — 하루 안이면 저장본, 아니면 받아 저장. 회차 안에선 한 번만.
+   * 못 받으면 마지막으로 받은 규칙을 그대로 쓰고(저장본을 덮지 않는다) 30분 뒤 다시 묻는다. 쓸 저장본이 없으면 막힘
+   */
   private robotsFor(url: string): Promise<RobotsSnapshot> {
     const origin = new URL(url).origin;
     let memo = this.robotsMemo.get(origin);
     if (!memo) {
       memo = (async () => {
         const cached = await this.deps.sources.robots(origin);
-        if (cached && this.now().getTime() - cached.fetchedAt.getTime() < ROBOTS_TTL_MS) return cached.snapshot;
+        const now = this.now().getTime();
+        const age = cached ? now - cached.fetchedAt.getTime() : Infinity;
+        const known = cached !== null && !isRobotsUnreachable(cached.snapshot);
+        if (cached && age < (known ? ROBOTS_TTL_MS : ROBOTS_RETRY_MS)) return cached.snapshot;
+        const keep = cached && known && age < ROBOTS_KEEP_MS ? cached.snapshot : null;
+        if (keep && now < (this.robotsRetryAt.get(origin) ?? 0)) return keep;
         const fresh = await this.deps.feeds.fetchRobots(origin);
+        if (keep && isRobotsUnreachable(fresh)) {
+          this.robotsRetryAt.set(origin, now + ROBOTS_RETRY_MS);
+          logger.warn("[news] robots 를 못 받아 마지막 규칙을 쓴다", { origin, status: fresh.status });
+          return keep;
+        }
         await this.deps.sources.saveRobots(origin, fresh, this.now());
         return fresh;
       })();
@@ -248,7 +268,10 @@ export class CollectAiBodies {
   private async fetchOne(row: Awaited<ReturnType<AiBodyStore["dueForFetch"]>>[number]) {
     const at = this.now();
     try {
-      if (robotsVerdictFor(await this.robotsFor(row.itemUrl), row.itemUrl) !== "allowed") {
+      const verdict = robotsVerdictFor(await this.robotsFor(row.itemUrl), row.itemUrl);
+      // 못 받은 것은 막힌 것이 아니다 — 실패로 두면 다음에 다시 받는다
+      if (verdict === "unreachable") throw new Error("robots unreachable");
+      if (verdict !== "allowed") {
         await this.deps.bodies.saveFetched(row.key, { status: "robots_blocked" }, at);
         return "robots_blocked" as const;
       }

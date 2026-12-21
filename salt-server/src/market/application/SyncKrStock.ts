@@ -294,6 +294,8 @@ export class SyncKrDailyCandles {
     logger.info(
       `🕯️ 국내 주식 일봉: 종목 ${codes.length} · 요청 ${requests} · 봉 ${candles} · 재작성 ${rewritten} · 실패 ${failed}`
     );
+    // 새 종목 백필(`only`)은 부른 작업의 회차다 — 그 진척을 덮지 않는다
+    if (!only) reportRun({ rows: candles, remaining: failed, note: `대상 ${codes.length} · 실패 ${failed}` });
     return { codes: codes.length, requests, candles, rewritten, failed };
   }
 }
@@ -304,8 +306,14 @@ const FULL_BACKFILL_YEARS = 5;
 const FULL_BACKFILL_SLACK_DAYS = 10;
 type FullWork = { code: string; from: string; to: string; direction: "forward" | "audit" | "backward" };
 
-/** 이 KST 요일(토)의 회차는 전 종목 앞쪽 끝도 한 페이지 받아 대조한다 — 겹침 창이 놓친 재작성(서버가 꺼져 있던 동안 등) */
-const AUDIT_WEEKDAY = 6;
+/**
+ * 주말 회차 하나는 전 종목 앞쪽 끝도 한 페이지 받아 대조한다 — 겹침 창이 놓친 재작성(서버가 꺼져 있던 동안 등).
+ * 그 주말의 토요일 날짜, 평일이면 null. 토요일만 보던 때는 금요일 회차가 락을 쥔 채 넘어와 12월 내내 한 번도 못 돌았다(SRV-REQ-274)
+ */
+export const weekendSaturday = (today: string): string | null => {
+  const day = new Date(`${today}T00:00:00Z`).getUTCDay();
+  return day === 6 ? today : day === 0 ? addKstDays(today, -1) : null;
+};
 /** 계획의 단계 순서 — `plan` 이 돌려주는 순서와 같다 */
 const PHASES = ["forward", "audit", "backward"] as const;
 
@@ -330,6 +338,8 @@ export class SyncKrFullDailyCandles {
   private running = false;
   /** 지금(또는 마지막) 회차의 남은 종목 — 건너뛴 회차도 이 수를 원장에 남긴다. 빈 ok 행이 진짜 남음을 밀어내 모니터가 "끝"이라 했다(12-17) */
   private remaining: number | null = null;
+  /** 앞쪽 대조를 끝까지 마친 주말(그 토요일 날짜) */
+  private auditedWeekend: string | null = null;
 
   constructor(
     private readonly kis: KrStockQuotePort,
@@ -349,10 +359,10 @@ export class SyncKrFullDailyCandles {
     listings: Array<{ code: string; listedAt: Date | null }>,
     range: Map<string, { earliest: Date; latest: Date }>,
     today: string,
-    through: string = today
+    through: string = today,
+    auditDay: boolean = weekendSaturday(today) === today
   ): FullWork[] {
     const floor = addKstDays(today, -Math.round(FULL_BACKFILL_YEARS * 365.25));
-    const auditDay = new Date(`${today}T00:00:00Z`).getUTCDay() === AUDIT_WEEKDAY;
     const forward: Array<FullWork & { latest: string }> = [];
     const audit: FullWork[] = [];
     const backward: FullWork[] = [];
@@ -408,10 +418,11 @@ export class SyncKrFullDailyCandles {
   private async run(stop: Date) {
     const startedAt = this.now();
     const today = kstDateOf(startedAt);
+    const weekend = weekendSaturday(today);
     const listings = await this.store.commonStockListings();
     const range = await this.store.dailyCandleRange(listings.map((l) => l.code));
     const days = await this.calendar.days(addKstDays(today, -CALENDAR_WINDOW_DAYS), today);
-    const work = this.plan(listings, range, today, lastClosedKrDay(startedAt, new Map(days.map((d) => [d.date, d.isOpen]))));
+    const work = this.plan(listings, range, today, lastClosedKrDay(startedAt, new Map(days.map((d) => [d.date, d.isOpen]))), weekend !== null && weekend !== this.auditedWeekend);
     this.remaining = work.length;
     const auditing = work.some((w) => w.direction === "audit");
     const [recent, oldest] = await Promise.all([
@@ -483,6 +494,8 @@ export class SyncKrFullDailyCandles {
     }
 
     const remaining = work.length - done - failed;
+    // 멈추지 않고 대조까지 갔으면 이번 주말 몫은 끝 — 일요일 회차가 또 하지 않는다
+    if (auditing && !stopped) this.auditedWeekend = weekend;
     // 실행 원장(SRV-REQ-066) — 남은 종목이 로그에만 있어 재기동 때 사라졌다(11-20 ~ 12-02, OPS-007)
     reportRun({ rows: candles, remaining, note: `대상 ${listings.length} · 끝 ${done} · 실패 ${failed}${stopped ? " · 시세 창 전 멈춤" : ""}` });
     logger.info(

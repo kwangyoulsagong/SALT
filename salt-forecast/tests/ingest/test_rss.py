@@ -8,7 +8,7 @@ from pathlib import Path
 import pytest
 
 from salt_forecast.ingest.http import SourceError
-from salt_forecast.ingest.rss import feeds, parse_feed
+from salt_forecast.ingest.rss import feeds, fetch_ok, parse_feed
 
 FIX = Path(__file__).parent / "fixtures" / "rss"
 NOW = datetime(2026, 10, 6, 4, 0, tzinfo=UTC)
@@ -67,3 +67,16 @@ def test_gap_feeds_are_separate_sources_with_date_range() -> None:
     got = gap_feeds([date(2026, 11, 10)])
     assert [s for s, _ in got] == [f"rss:google-gap:{q}" for q in GOOGLE_KO_QUERIES]  # 등록 원천과 구분
     assert "비트코인 after:2026-11-10 before:2026-11-11" in unquote(got[3][1])
+
+
+def test_fetch_ok_fails_when_one_whole_group_is_down() -> None:
+    """FC-REQ-068 — 12-18 13:37 구글 한글 10개가 전부 503 인데 영문 3개로 성공이 됐다."""
+    google = [s for s, _ in feeds() if s.startswith("rss:google:")]
+    english = [s for s, _ in feeds() if not s.startswith("rss:google:")]
+    assert len(google) == 10
+    assert english
+    assert fetch_ok([])
+    assert fetch_ok(google[:9])
+    assert fetch_ok([*google[1:], *english[1:], "naver:비트코인"])
+    assert not fetch_ok(google)
+    assert not fetch_ok(english)

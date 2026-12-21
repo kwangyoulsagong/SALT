@@ -92,11 +92,8 @@ def main(argv: list[str] | None = None) -> int:
                 total += written
                 log.info("수집", extra={"fields": {"job": JOB, "items": len(items), "new": written, "failed": failed}})
                 if not args.dry_run:
-                    feeds = len(rss.feeds())
-                    rss_failed = [f for f in failed if f.startswith("rss:")]  # 네이버는 보조 — 성공 판정에 안 넣는다
-                    mark_source(
-                        eng, SOURCE, ok=len(rss_failed) < feeds, error=", ".join(failed[:10]) if failed else None
-                    )
+                    # 네이버는 보조 — 성공 판정에 안 넣는다
+                    mark_source(eng, SOURCE, ok=rss.fetch_ok(failed), error=", ".join(failed[:10]) if failed else None)
 
             if args.no_score:
                 return total

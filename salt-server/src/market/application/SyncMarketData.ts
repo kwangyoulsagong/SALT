@@ -165,16 +165,19 @@ export class CollectPriceHistory {
       ? await this.fillMarks.marks("crypto", "5m", symbols.map((s) => s.toUpperCase()))
       : new Map<string, Date>();
     const advanced: Array<{ symbol: string; filledThrough: Date }> = [];
+    const failed = new Set<string>();
 
     for (let i = 0; i < symbols.length; i += SYMBOL_BATCH) {
       const batch = symbols.slice(i, i + SYMBOL_BATCH);
-      await Promise.all(batch.map((symbol) => this.collectSymbol(symbol, marks, advanced)));
+      await Promise.all(batch.map((symbol) => this.collectSymbol(symbol, marks, advanced, failed)));
       await sleep(SYMBOL_BATCH_PAUSE_MS);
     }
 
     // 회차 끝에 한 문장(행마다 흩지 않는다 — `noParallelRowWrites`)
     if (this.fillMarks) await this.fillMarks.advance("crypto", "5m", advanced, this.now());
     // 보관 기한 지우기는 여기서 하지 않는다 — `PurgePriceHistory`(매시 한 번)
+    reportRun({ remaining: failed.size, note: `대상 ${symbols.length} · 실패 ${failed.size}` });
+    if (symbols.length > 0 && failed.size === symbols.length) throw new Error(`캔들 수집 전부 실패 — ${symbols.length}종목`);
     return { symbols: symbols.length, marksAdvanced: advanced.length };
   }
 
@@ -193,7 +196,8 @@ export class CollectPriceHistory {
   private async collectSymbol(
     symbol: string,
     marks: Map<string, Date>,
-    advanced: Array<{ symbol: string; filledThrough: Date }>
+    advanced: Array<{ symbol: string; filledThrough: Date }>,
+    failed: Set<string>
   ) {
     const upper = symbol.toUpperCase();
     for (const target of COLLECT_TARGETS) {
@@ -210,6 +214,7 @@ export class CollectPriceHistory {
           if (next) advanced.push({ symbol: upper, filledThrough: next });
         }
       } catch (error) {
+        failed.add(symbol);
         logger.warn(`캔들 수집 실패 — ${symbol} ${target.timeframe}`, error);
       }
       await sleep(TIMEFRAME_PAUSE_MS);

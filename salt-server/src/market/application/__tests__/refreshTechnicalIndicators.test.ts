@@ -6,6 +6,7 @@ import type {
   MarketAssetRepository,
   PriceHistoryRepository,
 } from "../../domain";
+import { type RunProgress, runWithProgress } from "../../../shared/lib/runReport";
 import { RefreshTechnicalIndicators } from "../RefreshTechnicalIndicators";
 
 /**
@@ -109,5 +110,23 @@ describe("RefreshTechnicalIndicators", () => {
 
     await new RefreshTechnicalIndicators(assets, prices, indicators).execute();
     assert.deepEqual(written, ["m5", "h1"]);
+  });
+
+  it("종목마다 삼킨 실패를 회차가 말한다 — 일부면 수를 남기고, 전부면 실패(SRV-REQ-274)", async () => {
+    const run = async (bad: string[]) => {
+      const assets = { activeSymbols: async () => ["BTC", "ETH"] } as unknown as MarketAssetRepository;
+      const prices = {
+        recentCandles: async (symbol: string) => {
+          if (bad.includes(symbol)) throw new Error("db");
+          return [];
+        },
+      } as unknown as PriceHistoryRepository;
+      const progress: RunProgress = {};
+      const error = await runWithProgress(progress, () => new RefreshTechnicalIndicators(assets, prices, {} as IndicatorRepository).execute()).then(() => null, (e: Error) => e.message);
+      return [progress.remaining, error];
+    };
+    assert.deepEqual(await run([]), [0, null]);
+    assert.deepEqual(await run(["ETH"]), [1, null]);
+    assert.deepEqual(await run(["BTC", "ETH"]), [2, "지표 계산 전부 실패 — 2종목"]);
   });
 });

@@ -133,7 +133,12 @@ class NewsCrawlerWorker {
         return null;
       });
       if (refetch && refetch.refetched + refetch.failed > 0) logger.info('[news] dart refetch tick', refetch);
-      const tick = await recorded('news-ai-body', () => collectAiBodies.execute());
+      const tick = await recorded('news-ai-body', async () => {
+        const r = await collectAiBodies.execute();
+        const failed = r.feeds.failed + r.official.failed;
+        reportRun({ rows: r.fetched.ok + r.official.newRows, note: `피드 ${r.feeds.polled} · 본문 ${r.fetched.ok} · 원문 실패 ${r.fetched.failed} · 피드 실패 ${failed}` });
+        return r;
+      });
       logger.info('[news] ai-body tick', tick);
     } catch (error: any) {
       logger.error('[news] ai-body tick failed', { message: String(error?.message ?? '').slice(0, 200) });

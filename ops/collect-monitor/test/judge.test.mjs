@@ -54,11 +54,16 @@ test("맥 수면 — 잠든 동안의 구멍은 나이에 넣지 않는다 · �
   const sleeps = [[k("2026-12-02 10:05"), k("2026-12-02 10:38")]];
   assert.equal(judgeFresh(coin, k("2026-12-02 10:00"), now).state, "crit");
   assert.equal(judgeFresh(coin, k("2026-12-02 10:00"), now, { sleeps }).state, "ok");
-  const r = judgeRow(coin, { lastAt: k("2026-12-02 09:00") }, now, { lastWake: k("2026-12-02 10:38") });
+  // 깬 뒤에 문턱을 넘었으면 따라잡는 중 — 중단은 지연, 지연은 쉼
+  const wake = (min) => ({ lastWake: k("2026-12-02 10:40") - min * 60_000 });
+  const caught = judgeRow(coin, { lastAt: k("2026-12-02 10:18") }, now, wake(9.9)); // 나이 22 · 잠들기 전 12
+  assert.equal(caught.state, "crit"); // 잠들기 전 이미 지연이었다
+  const r = judgeRow({ ...coin, critMin: 12 }, { lastAt: k("2026-12-02 10:27") }, now, wake(5)); // 나이 13 · 잠들기 전 8
   assert.equal(r.state, "warn");
   assert.match(r.note, /깬 직후/);
+  assert.equal(judgeRow(coin, { lastAt: k("2026-12-02 10:28") }, now, wake(5)).state, "rest"); // 나이 12 · 잠들기 전 7
   // 지연(값 문턱)은 깬 직후 쉼 — 따라잡는 중(OPS-008) · 10분 지나면 그대로 지연
-  const gap = { calendar: "crypto24", warnAt: 1 };
+  const gap = { calendar: "crypto24", warnAt: 1, wakeCatchUp: true };
   assert.equal(judgeRow(gap, { value: 15 }, now, { lastWake: k("2026-12-02 10:38") }).state, "rest");
   assert.equal(judgeRow(gap, { value: 15 }, now, { lastWake: k("2026-12-02 10:25") }).state, "warn");
 });

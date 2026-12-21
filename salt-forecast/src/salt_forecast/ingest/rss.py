@@ -18,6 +18,7 @@ from __future__ import annotations
 import html
 import re
 import xml.etree.ElementTree as ET
+from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from email.utils import parsedate_to_datetime
@@ -82,6 +83,19 @@ def feeds() -> list[tuple[str, str]]:
     return [(f"rss:google:{q}", google_news_url(q)) for q in GOOGLE_KO_QUERIES] + [
         (f"rss:{name}", url) for name, url in EN_FEEDS.items()
     ]
+
+
+def fetch_ok(failed: Sequence[str]) -> bool:
+    """이번 회차가 성공인가 — 한글 검색(구글) 묶음과 영문 묶음 중 하나라도 **통째로** 실패하면 실패다(FC-REQ-068).
+
+    전엔 13개 중 하나만 받아도 성공이라, 구글이 한글 10개를 전부 막은 회차(12-18 13:37)가 성공으로 남았고
+    그 뒤 긴 잠이면 빈 날 메우기도 건너뛸 수 있었다.
+    """
+    down = set(failed)
+    names = [s for s, _ in feeds()]
+    google = [s for s in names if s.startswith("rss:google:")]
+    english = [s for s in names if not s.startswith("rss:google:")]
+    return not any(group and down.issuperset(group) for group in (google, english))
 
 
 @dataclass(frozen=True, slots=True)
