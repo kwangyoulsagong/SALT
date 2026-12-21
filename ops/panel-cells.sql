@@ -66,7 +66,7 @@ select 22, '본문 덮임', cov.coin, cov.kr from (
      where a.published_at >= (win.lo at time zone 'utc') and a.published_at < (win.hi at time zone 'utc')
        and cardinality(a.symbols) between 1 and 2),
   base as (
-    select t.market, t.key, t.pub, b.status, b.fetched_at, b.item_url, o.enabled,
+    select t.market, t.key, t.pub, b.status, b.fetched_at, b.item_url, b.outlet_id, o.enabled,
            (b.status = 'unmatched' and b.outlet_id is null) as aggregate_miss
       from titles t left join news_ai_body b on b.key = t.key left join news_outlet o on o.id = b.outlet_id),
   -- [awake-clock] 깨어 있던 시간으로 잰다(OPS-008). 맥이 자거나 꺼지면 아무것도 못 받고, 깨면 따라잡는다(서버 catchUp ·
@@ -74,8 +74,11 @@ select 22, '본문 덮임', cov.coin, cov.kr from (
   --   잠 = 실행 원장(collector_run)이 3분 넘게 빈 구간. 10분 안 되는 깸(덮개 닫힘의 15분마다 1분 깸)은 잠으로 합친다
   --   due     = 게시 뒤 깨어 있던 시간 ≥ 1시간 — 아직 아니면 판정하지 않는다(분모 밖)
   --   covered = 게시 → 본문을 받을 때까지 깨어 있던 시간 ≤ 1시간(이어진 원문 주소의 본문을 어느 행이 받았든)
+  --   missed  = 수면 중 놓침 — 잠든 동안 게시됐고 그 뒤 30분 넘게 더 잤는데 원문 주소를 못 이음(unmatched). 매체 RSS 는 최근 것만 준다
+  --             (2026-12-21 실측 가장 짧은 피드 약 30분치 · 제민일보 3시간) — 깨도 따라잡을 길이 없어 분모에서 빼고 수를 따로 적는다.
+  --             더 짧게 잤거나 깨어 있을 때 게시됐으면 이을 수 있었다 — 못 덮음 그대로
   -- 세 파일(collect-monitor/sql/n6 · ai-body-coverage · panel-cells)이 이 블록을 글자 그대로 같이 쓴다(test/sqlShared.test.mjs).
-  -- 앞에 base(key · pub · status · fetched_at · item_url) 가 있어야 한다
+  -- 앞에 base(key · pub · status · fetched_at · item_url · outlet_id) 가 있어야 한다
   sleep_gap as (
     select p as lo, f as hi from (
       select f, lag(f) over (order by f) as p from (
@@ -94,23 +97,26 @@ select 22, '본문 덮임', cov.coin, cov.kr from (
                                 from asleep z) >= interval '1 hour' as due,
            coalesce((f.at - x.pub) - (select coalesce(sum(greatest(interval '0', least(z.hi, f.at) - greatest(z.lo, x.pub))), interval '0')
                                         from asleep z) <= interval '1 hour', false) as covered,
-           (f.at is not null and f.at - x.pub > interval '1 hour') as caught_up
+           (f.at is not null and f.at - x.pub > interval '1 hour') as caught_up,
+           (x.status = 'unmatched' and x.outlet_id is not null and f.at is null
+             and exists (select 1 from asleep z where z.lo <= x.pub and z.hi - x.pub > interval '30 minutes')) as missed
       from base x
       left join lateral (select least(case when x.status = 'ok' then x.fetched_at end,
                                       (select min(s.fetched_at) from news_ai_body s where s.item_url = x.item_url and s.status = 'ok')) as at) f on true),
   -- [/awake-clock]
   agg as (
-    select market, count(*) as n, count(*) filter (where covered) as c,
-           count(*) filter (where enabled) as allowed_n, count(*) filter (where enabled and covered) as allowed_c,
-           count(*) filter (where status = 'blocked' or enabled is false) as blocked_n,
-           count(*) filter (where aggregate_miss) as aggregate_n
+    select market, count(*) filter (where not missed) as n, count(*) filter (where covered) as c,
+           count(*) filter (where enabled and not missed) as allowed_n, count(*) filter (where enabled and covered) as allowed_c,
+           count(*) filter (where not missed and (status = 'blocked' or enabled is false)) as blocked_n,
+           count(*) filter (where aggregate_miss) as aggregate_n, count(*) filter (where missed) as missed_n
       from judged where due group by market),
   fmt as (
     select market,
            case when n = 0 then '? 제목 0'
-                else (case when allowed_n = 0 or allowed_c * 100 < allowed_n * :body_target_pct then '✗ ' else 'ok ' end)
+                else (case when allowed_n = 0 and missed_n > 0 then '? ' when allowed_n = 0 or allowed_c * 100 < allowed_n * :body_target_pct then '✗ ' else 'ok ' end)
                      || round(c * 100.0 / n) || '% · 허용 ' || coalesce(round(allowed_c * 100.0 / nullif(allowed_n, 0)) || '%', '-')
-                     || ' · 막힘 ' || round(blocked_n * 100.0 / n) || '%' || ' · 모음 ' || round(aggregate_n * 100.0 / n) || '%' end as v
+                     || ' · 막힘 ' || round(blocked_n * 100.0 / n) || '%' || ' · 모음 ' || round(aggregate_n * 100.0 / n) || '%' end
+             || case when missed_n > 0 then ' · 수면 중 놓침 ' || missed_n else '' end as v
       from agg)
   select coalesce((select v from fmt where market = 'coin'), '? 제목 0') as coin,
          coalesce((select v from fmt where market = 'kr'), '? 제목 0') as kr

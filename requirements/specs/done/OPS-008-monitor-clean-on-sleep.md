@@ -35,9 +35,12 @@ source: "사용자 2026-12-18 — '문제 없게 다 만들어야돼' · '맥 �
 | 게시 뒤 깨어 있던 시간 < 1시간 · 본문 없음 | 판정 전 — 분모 밖 |
 | 게시 → 본문까지 깨어 있던 시간 ≤ 1시간 | 덮음(벽시계로 늦었으면 "깬 뒤 따라잡음"으로 센다) |
 | 깨어 있던 시간 1시간이 지나도 본문 없음 | 못 덮음 |
+| 자는 동안 게시 · 그 뒤 30분 넘게 더 잠 · 원문 주소를 못 이음 | 수면 중 놓침 — 분모 밖, 수를 따로 적는다 |
+| 원문 주소를 못 이음 · 그 밖(깨어 있을 때 게시 · 30분 안에 깸) | 못 덮음 |
 | 창 | 지난 25시간 게시 |
 
-- N6 줄 문구: `켜진 매체 깨어 1시간 안 136/138 (25시간) · 깬 뒤 따라잡음 12`
+- N6 줄 문구: `켜진 매체 깨어 1시간 안 80/80 (25시간) · 깬 뒤 따라잡음 28 · 수면 중 놓침 36`
+- 패널 칸 줄 끝에도 `수면 중 놓침 25`, 매체별 표에는 열 `missed_asleep`
 
 ---
 
@@ -104,6 +107,8 @@ source: "사용자 2026-12-18 — '문제 없게 다 만들어야돼' · '맥 �
 ---
 
 ## Changelog
+
+- **2026-12-21**: 수면 중 놓침 — 21시간 수면 뒤 N6 68%. 매체 RSS 는 최근 것만 줘서(약 30분 ~ 18시간) 오래 자면 이을 길이 없다
 
 - **2026-12-18**: 신규. 깨어 있던 시간 시계 · 꺼진 날 · 워커 10분 요약 · N2 304 오탐
 - 구현: `ops/collect-monitor/sql/n2.sql` · `ops/collect-monitor/sql/n6.sql` · `ops/ai-body-coverage.sql` · `ops/panel-cells.sql` · `ops/panel-cells.test.sh` · `ops/collect-monitor/src/logtail.mjs` · `ops/collect-monitor/src/collect.mjs` · `ops/collect-monitor/test/sqlShared.test.mjs` · `ops/collect-monitor/test/bffWorker.test.mjs`

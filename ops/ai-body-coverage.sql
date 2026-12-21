@@ -26,8 +26,11 @@ base as (
 --   잠 = 실행 원장(collector_run)이 3분 넘게 빈 구간. 10분 안 되는 깸(덮개 닫힘의 15분마다 1분 깸)은 잠으로 합친다
 --   due     = 게시 뒤 깨어 있던 시간 ≥ 1시간 — 아직 아니면 판정하지 않는다(분모 밖)
 --   covered = 게시 → 본문을 받을 때까지 깨어 있던 시간 ≤ 1시간(이어진 원문 주소의 본문을 어느 행이 받았든)
+--   missed  = 수면 중 놓침 — 잠든 동안 게시됐고 그 뒤 30분 넘게 더 잤는데 원문 주소를 못 이음(unmatched). 매체 RSS 는 최근 것만 준다
+--             (2026-12-21 실측 가장 짧은 피드 약 30분치 · 제민일보 3시간) — 깨도 따라잡을 길이 없어 분모에서 빼고 수를 따로 적는다.
+--             더 짧게 잤거나 깨어 있을 때 게시됐으면 이을 수 있었다 — 못 덮음 그대로
 -- 세 파일(collect-monitor/sql/n6 · ai-body-coverage · panel-cells)이 이 블록을 글자 그대로 같이 쓴다(test/sqlShared.test.mjs).
--- 앞에 base(key · pub · status · fetched_at · item_url) 가 있어야 한다
+-- 앞에 base(key · pub · status · fetched_at · item_url · outlet_id) 가 있어야 한다
 sleep_gap as (
   select p as lo, f as hi from (
     select f, lag(f) over (order by f) as p from (
@@ -46,7 +49,9 @@ judged as (
                               from asleep z) >= interval '1 hour' as due,
          coalesce((f.at - x.pub) - (select coalesce(sum(greatest(interval '0', least(z.hi, f.at) - greatest(z.lo, x.pub))), interval '0')
                                       from asleep z) <= interval '1 hour', false) as covered,
-         (f.at is not null and f.at - x.pub > interval '1 hour') as caught_up
+         (f.at is not null and f.at - x.pub > interval '1 hour') as caught_up,
+         (x.status = 'unmatched' and x.outlet_id is not null and f.at is null
+           and exists (select 1 from asleep z where z.lo <= x.pub and z.hi - x.pub > interval '30 minutes')) as missed
     from base x
     left join lateral (select least(case when x.status = 'ok' then x.fetched_at end,
                                     (select min(s.fetched_at) from news_ai_body s where s.item_url = x.item_url and s.status = 'ok')) as at) f on true),
@@ -56,8 +61,9 @@ select market, name || coalesce(' → ' || outlet_id, '') as outlet,
        case when outlet_id is null and status = 'unmatched' then '모음 — 매체 RSS 에 없음'
             when outlet_id is null then '목록 없음' when enabled then '켜짐'
             when terms_verdict = 'blocks' then '약관 막힘' else 'robots ' || robots_verdict end as verdict,
-       count(*) as titles,
+       count(*) filter (where not missed) as titles,
        count(*) filter (where covered) as covered_1h,
+       count(*) filter (where missed) as missed_asleep,
        string_agg(distinct coalesce(status, '미판정'), ',') as statuses
   from ready
  group by 1, 2, 3

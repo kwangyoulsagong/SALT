@@ -70,6 +70,14 @@ run "본문 덮임 짧은 깸은 잠으로"     "$OLD1 $(SLEEP 170 140) $(SLEEP 
 run "본문 덮임 긴 깸은 깸으로"       "$OLD1 $(SLEEP 170 140) $(SLEEP 125 90) $OLD2 '52 minutes');" "본문 덮임" 3 "✗ 0%"
 run "본문 덮임 깬 지 1시간 안 · 미수신" "$COIN_ONE $(SLEEP 110 5);" "본문 덮임" 3 "? 제목 0"
 run "본문 덮임 깬 지 1시간 넘게 미수신" "$COIN_ONE $(SLEEP 110 70);" "본문 덮임" 3 "✗ 0%"
+# 수면 중 놓침 — 원문 주소를 못 이은(unmatched) 켜진 매체 제목. 자는 동안 게시 + 30분 넘게 더 잠일 때만 분모에서 뺀다
+LOST="insert into news_ai_body (key, market, title, title_published_at, outlet_id, via, status, linked_at)
+  values ('coin:t_cov', 'coin', 't', now() - interval '3 hours', 't_outlet', 'rss_direct', 'unmatched', now());"
+run "놓침 자는 동안 게시 · 오래 잠"    "$OLD1 $(SLEEP 200 90) $LOST" "본문 덮임" 3 "? 제목 0 · 수면 중 놓침 1"
+run "놓침 아님 깨어 있을 때 게시"      "$OLD1 $LOST" "본문 덮임" 3 "✗ 0%"
+run "놓침 아님 게시 뒤 20분만 더 잠"   "$OLD1 $(SLEEP 200 160) $LOST" "본문 덮임" 3 "✗ 0%"
+run "놓침 아님 게시 뒤에 잠듦"         "$OLD1 $(SLEEP 170 90) $LOST" "본문 덮임" 3 "✗ 0%"
+run "놓침 매체 없는 모음은 그대로"     "$OLD1 $(SLEEP 200 90) ${LOST/\'t_outlet\'/null}" "본문 덮임" 3 "✗ 0% · 허용 - · 막힘 0% · 모음 100%"
 # SRV-REQ-261 — 회사 사정 '소식 없음'(none)은 따로 세고 결함이 아니다. 섞이면 결함만 ✗
 run "회사 사정 소식 없음은 결함 아님" "$COPY update panel_cell_check set tier = 'none' where run_at = $LAST and cell_key = 'company' and market = 'crypto';" "회사 사정" 3 "ok 지금 0 · 평소 0 · 대체 0 · 소식 없음 "
 run "회사 사정 소식 없음 + 결함 하나" "$COPY update panel_cell_check set tier = case when symbol = $ONE then 'defect' else 'none' end where run_at = $LAST and cell_key = 'company' and market = 'crypto';" "회사 사정" 3 "✗ 지금 0 · 평소 0 · 대체 0 · 소식 없음 "
