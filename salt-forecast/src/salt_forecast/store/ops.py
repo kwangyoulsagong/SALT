@@ -6,7 +6,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 
 from sqlalchemy import Engine, delete, func, select, text
 from sqlalchemy.dialects.postgresql import insert as pg_insert
@@ -58,15 +58,21 @@ def weekly_recorded(engine: Engine, as_of: datetime) -> dict[datetime, datetime]
 
 
 def active_dates(engine: Engine, since: date, as_of: datetime) -> set[date]:
-    """이 맥에서 예측 작업이 하나라도 시작된 날(UTC) — 맥이 하루 내내 꺼져 있던 날을 가른다(`check_daily_ledger`).
+    """**서버**가 돈 날(UTC) — 하루 내내 꺼져 있던 날을 가른다(`check_daily_ledger`).
 
-    `job_run` 은 예측 자기 표라 `public` 직접 읽기를 늘리지 않는다.
-    매시 · 5분마다 도는 작업이 있어 깨어 있던 날엔 늘 행이 있다.
-    표가 작다(하루 약 300행 · 보관 90일) — 시작 시각 인덱스 없이 훑는다."""
-    day = func.date(func.timezone("UTC", job_run.c.started_at))
+    서버 실행 원장(`public.collector_run`) 읽기 — 원장을 쓰는 것이 서버라서 서버가 돌았는지를 봐야 한다.
+    처음엔 예측 `job_run` 으로 갈음했는데 덮개를 닫은 날은 launchd 작업이 0회여도 서버는 짧은 깸마다 돈다 —
+    12-19 서버 856회 · 원장 0행을 "맥 꺼짐"으로 적어 진짜 누락을 가렸다(FC-REQ-067).
+    서버 보관 30일 > 점검 창 7일 · 인덱스 `collector_run_finished_idx`."""
     with engine.connect() as conn:
         rows = conn.execute(
-            select(day).where(job_run.c.started_at >= since, job_run.c.started_at <= as_of).distinct()
+            text(
+                "SELECT d::date FROM generate_series(CAST(:since AS date), CAST(:until AS date), interval '1 day') d "
+                "WHERE EXISTS (SELECT 1 FROM public.collector_run r WHERE r.process = 'server' "
+                "AND r.finished_at >= (d::date)::timestamp AT TIME ZONE 'UTC' "
+                "AND r.finished_at < (d::date + 1)::timestamp AT TIME ZONE 'UTC' AND r.finished_at <= :as_of)"
+            ),
+            {"since": since, "until": as_of.astimezone(UTC).date(), "as_of": as_of},
         ).all()
     return {r[0] for r in rows}
 
