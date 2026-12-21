@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+import re
 from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 
 import pytest
 
@@ -62,6 +64,17 @@ def test_error_kind_keeps_type_only() -> None:
     assert error_kind("TypeError: Object of type date") == "TypeError"
     assert error_kind("interrupted") == "interrupted"
     assert error_kind(None) is None
+
+
+def test_every_scheduled_step_has_an_expectation() -> None:
+    """FC-REQ-068 — daily.sh 에 단계를 더하고 여기 안 넣으면 실패해도 모니터가 모른다(2026-12-21 15개가 그랬다)."""
+    ops = Path(__file__).parents[2] / "ops"
+    daily = (ops / "daily.sh").read_text()
+    steps = set(re.findall(r"^steps=\((.*?)\)", daily, re.M)[0].split())
+    steps |= set(re.findall(r"steps\+=\((\w+)\)", daily)) - {"ops_monitor"}
+    known = {e.job for e in EXPECTATIONS}
+    assert steps - known == set()
+    assert {"short_direction_live", "short_direction_replay", "short_direction", "base_rate_intraday_stats"} <= known
 
 
 def test_expectations_cover_daily_steps_once() -> None:

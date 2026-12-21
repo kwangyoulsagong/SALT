@@ -30,6 +30,7 @@ class JobExpectation:
 
 
 # ops/daily.sh · live.sh 가 부르는 정기 작업. 수동 작업(백테스트 · 사전등록 실행)은 주기가 없어 넣지 않는다.
+# 5분 작업(ops/intraday.sh)도 넣지 않는다 — 종료 코드(모니터 P9)와 원천 나이(F2)가 더 빨리 안다.
 # 일 작업은 20시간 게이트 + 매시 트리거 → 정상이면 마지막 성공이 21시간 안이다. 26시간 = 하루 + 여유
 EXPECTATIONS: tuple[JobExpectation, ...] = (
     JobExpectation("news", "hourly", 3 * HOUR),
@@ -50,10 +51,32 @@ EXPECTATIONS: tuple[JobExpectation, ...] = (
             "volatility",
             "market_regime",
             "target_weight_live",
+            # 2026-12-21 까지 기준이 없어 하루를 실패해도 다음 매시 회차가 덮으면 아무도 몰랐다(FC-REQ-068)
+            "base_rate",
+            "base_rate_intraday_stats",
+            "trade_check_score",
+            "judgment_tier",
+            "news_reaction",
+            "event_window",
+            "move_news",
+            "vol_range",
+            "ontology_build",
+            "cause_explain",
+            "move_beta",
+            "personal_scoring",
+            "accumulation_band",
+            "market_warning",
+            "short_direction",
         )
     ),
+    # 단타 전진 예측 · 놓친 시각 재생(ops/live.sh 매시 2분)
+    JobExpectation("short_direction_live", "hourly", 3 * HOUR),
+    JobExpectation("short_direction_replay", "hourly", 3 * HOUR),
     # 주 1회 — 6.5일이 지나면 다음 실행이 돈다(daily.sh). 8일 넘게 성공이 없으면 한 주를 건너뛴 것이다
-    JobExpectation("rule_ic", "weekly", 8 * DAY),
+    *(
+        JobExpectation(job, "weekly", 8 * DAY)
+        for job in ("rule_ic", "trade_check_report", "move_explanation_report", "ontology_quality")
+    ),
 )
 
 

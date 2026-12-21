@@ -8,6 +8,7 @@ cd "$(dirname "$0")/.." || exit 1
 # 실행 트리 동기화(ops/sync-run.sh) 중이면 끝날 때까지 기다린다 — 최대 2분. 개발 트리엔 이 파일이 없다
 for _ in {1..24}; do [[ -e ../.salt-sync.lock ]] || break; sleep 5; done
 UV="${UV:-$(command -v uv || echo /opt/homebrew/bin/uv)}"
+rc=0
 echo "[$(date -u +%FT%TZ)] live 시작"
 "$UV" run --frozen python -m salt_forecast.jobs.ingest_prices --interval 1h --days 0.25 >/dev/null || echo "[$(date -u +%FT%TZ)] 1시간봉 증분 실패"
 # 국내 일봉 옮기기 — 16:00 KST 에 공개된 마지막 거래일 봉이 forecast 에 아직 없으면 여기서(서버가 채울 때까지 매시). 매일 배치(20시간 게이트)는 맥이 깨는 아침으로 밀려
@@ -15,7 +16,7 @@ echo "[$(date -u +%FT%TZ)] live 시작"
 if "$UV" run --frozen python -m salt_forecast.jobs.due --job ingest_kr_stock --kr-bar >/dev/null; then
   "$UV" run --frozen python -m salt_forecast.jobs.ingest_kr_stock >/dev/null || echo "[$(date -u +%FT%TZ)] 국내 일봉 옮기기 실패"
 fi
-"$UV" run --frozen python -m salt_forecast.jobs.short_direction live || { echo "[$(date -u +%FT%TZ)] short_direction live 실패"; exit 1; }
+"$UV" run --frozen python -m salt_forecast.jobs.short_direction live || { echo "[$(date -u +%FT%TZ)] short_direction live 실패"; rc=1; }
 # 동결 재생(@4) — 맥이 잠든 동안 놓친 기준 시각을 그 시각 전 적합 · 그 시각까지의 봉 · 같은 코드로 다시 쓴다. 놓친 게 없으면 몇 초
 "$UV" run --frozen python -m salt_forecast.jobs.short_direction replay || echo "[$(date -u +%FT%TZ)] short_direction replay 실패"
 # 목표 비중 라이브 원장 — 월요일 봉(09:00 KST)이 마감한 뒤 첫 회차에 쓴다(FC-REQ-065). 매일 배치(08:30 무렵)만 두면 월요일엔 마감 전,
@@ -27,4 +28,5 @@ if "$UV" run --frozen python -m salt_forecast.jobs.due --job target_weight_live 
 fi
 echo "[$(date -u +%FT%TZ)] live 끝"
 # 실행 트리면 머지된 main 으로 맞춘다 — 재생 뒤(놓친 시각은 옛 코드로 먼저). exec: 이 파일이 바뀌어도 읽던 쪽이 꼬이지 않게
-exec /bin/zsh ops/sync-run.sh
+# 예측이 실패한 회차도 맞춘다 — 실패에서 바로 끝내면 그 버그를 고친 커밋이 영영 안 들어온다(FC-REQ-068). 실패는 종료 코드로 남는다
+exec /bin/zsh -c '/bin/zsh ops/sync-run.sh || exit 1; exit $1' live-sync "$rc"

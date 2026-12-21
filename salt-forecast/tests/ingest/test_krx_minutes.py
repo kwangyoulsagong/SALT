@@ -5,6 +5,8 @@ from __future__ import annotations
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 
+import pytest
+
 from salt_forecast.ingest import krx_minutes
 from salt_forecast.store.kr_stock import KrMinuteRow
 
@@ -48,3 +50,29 @@ def test_unclosed_bar_is_dropped() -> None:
     now = datetime(2026, 11, 20, 10, 3, tzinfo=UTC) - _KST
     bars = list(krx_minutes.to_bars([_row(d, "10:00")], now, set()))
     assert bars == []
+
+
+@pytest.mark.parametrize(
+    ("now_kst", "newest_kst", "want"),
+    [
+        ("2026-12-21T11:00", "2026-12-21T10:30", True),
+        ("2026-12-21T11:00", "2026-12-21T10:29", False),
+        ("2026-12-21T11:00", None, False),
+        ("2026-12-21T09:29", "2026-12-18T15:25", True),  # 개장 직후
+        ("2026-12-21T09:30", "2026-12-18T15:25", False),
+        ("2026-12-21T15:31", "2026-12-21T10:00", True),  # 장 뒤
+        ("2026-12-20T11:00", None, True),  # 일요일
+        ("2026-12-25T11:00", None, True),  # 휴장
+        ("2026-11-19T10:20", "2026-11-18T15:25", True),  # 수능일 — 10:00 개장
+        ("2026-11-19T10:30", "2026-11-18T15:25", False),
+        ("2026-11-19T16:20", "2026-11-19T15:00", False),  # 수능일 — 16:30 마감
+    ],
+)
+def test_is_current_only_during_regular_session(now_kst: str, newest_kst: str | None, want: bool) -> None:
+    """FC-REQ-068 — 장중에 새 봉이 없으면 성공으로 적지 않는다."""
+
+    def at(s: str) -> datetime:
+        return datetime.fromisoformat(f"{s}:00+09:00").astimezone(UTC)
+
+    closed = {date(2026, 12, 25)}
+    assert krx_minutes.is_current(at(newest_kst) if newest_kst else None, at(now_kst), closed) is want
