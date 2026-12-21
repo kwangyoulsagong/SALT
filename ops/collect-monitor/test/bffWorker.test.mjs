@@ -22,9 +22,9 @@ const cases = [
   ["요약 20분 넘게 없음 → 묵음(?)", [summary("11:35")], null],
   ["요약 없음 · 실패 줄 → 실패 수", [`${at("11:58")} [error]: 보유 평가 시세 반영 실패 read ECONNRESET`], 1],
   ["요약 있음 · 실패 줄 → 실패 수", [summary("11:55"), `${at("11:58")} [error]: 관심 목록 시세 반영 실패 Error`], 1],
-  ["시세 10분 넘게 못 받음 → 멈춤(1)", [summary("11:55", "700초 전")], 1],
-  ["시세를 한 번도 못 받음 → 멈춤(1)", [summary("11:55", "-")], 1],
-  ["반영 0회 → 멈춤(1)", [summary("11:55", "3초 전", 0)], 1],
+  ["시세 10분 넘게 못 받음 → 멈춤(60 = 중단)", [summary("11:55", "700초 전")], 60],
+  ["시세를 한 번도 못 받음 → 멈춤(60)", [summary("11:55", "-")], 60],
+  ["반영 0회 → 멈춤(60)", [summary("11:55", "3초 전", 0)], 60],
 ];
 for (const [name, lines, value] of cases) {
   test(name, () => assert.equal(bffWorkerSignal(facts(...lines), NOW).value, value));
@@ -35,7 +35,9 @@ const SLEEP = { sleeps: [[Date.parse("2026-12-18T11:39:00+09:00"), Date.parse("2
 test("잠 15분 뒤 깬 직후 요약 '912초 전' → 정상(깨어 있던 분은 짧다)", () =>
   assert.equal(bffWorkerSignal(facts(summary("11:55", "912초 전")), NOW, SLEEP).value, 0));
 test("같은 912초인데 잠이 없었으면 → 멈춤", () =>
-  assert.equal(bffWorkerSignal(facts(summary("11:55", "912초 전")), NOW, { sleeps: [] }).value, 1));
+  assert.equal(bffWorkerSignal(facts(summary("11:55", "912초 전")), NOW, { sleeps: [] }).value, 60));
+test("막 깬 회차의 반영 0 은 멈춤이 아니다", () =>
+  assert.equal(bffWorkerSignal(facts(summary("11:55", "3초 전", 0)), NOW, SLEEP).value, 0));
 test("깬 지 3분 안 실패 줄(잠든 사이 끊긴 연결) → 세지 않음", () =>
   assert.equal(bffWorkerSignal(facts(summary("11:55"), `${at("11:55")} [error]: 보유 평가 시세 반영 실패 read ECONNRESET`), NOW, SLEEP).value, 0));
 test("깬 지 3분 넘은 실패 줄 → 센다", () =>

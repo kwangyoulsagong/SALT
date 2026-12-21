@@ -15,6 +15,14 @@ export const createHistory = (dir, { retentionDays = 30 } = {}) => {
   const facts = [];
   const factKeys = new Set();
   let thinnedBefore = 0;
+  // 회차 사이 빈틈(= 잠) — **솎기 전** 회차로 잰다. 이틀 지난 회차는 메모리에서 10회차에 하나만 남아, 솎은 뒤 재면 깨어 있던 10분마다
+  // 9분이 잠이 됐다. 하루 한 번 도는 수집기가 죽어도 나이가 안 자라 일주일 넘게 정상이었다(2026-12-21, OPS-009)
+  const gaps = []; // [끝난 회차, 다음 회차]
+  let lastTick = null;
+  const noteGap = (t) => {
+    if (lastTick != null && t - lastTick > SLEEP_GAP && t - lastTick < 3 * DAY) gaps.push([lastTick + 60_000, t]);
+    lastTick = Math.max(lastTick ?? t, t);
+  };
   const key = (f) => `${f.k}:${f.t}:${f.from ?? ""}`;
 
   const readJsonl = (file) => {
@@ -35,9 +43,12 @@ export const createHistory = (dir, { retentionDays = 30 } = {}) => {
     ticks.length = 0;
     facts.length = 0;
     factKeys.clear();
+    gaps.length = 0;
+    lastTick = null;
     for (let i = 7; i >= 0; i--) {
       const d = kstDate(now - i * DAY);
       const ts = readJsonl(join(dir, `ticks-${d}.jsonl`));
+      for (const t of ts) noteGap(t.t);
       const keep = i <= 1 ? ts : ts.filter((_, j) => j % 10 === 0);
       for (const t of keep) ticks.push(t);
       for (const f of readJsonl(join(dir, `facts-${d}.jsonl`))) {
@@ -52,6 +63,7 @@ export const createHistory = (dir, { retentionDays = 30 } = {}) => {
   };
 
   const appendTick = (tick) => {
+    noteGap(tick.t);
     ticks.push(tick);
     appendFileSync(join(dir, `ticks-${kstDate(tick.t)}.jsonl`), JSON.stringify(tick) + "\n");
     // 한 시간마다 — 2일보다 오래된 회차는 메모리에서 10회차에 하나로 줄인다(파일은 그대로). 이미 줄인 구간은 다시 안 줄인다
@@ -85,11 +97,7 @@ export const createHistory = (dir, { retentionDays = 30 } = {}) => {
   /** 맥 수면 구간 — 서버 로그의 수면 줄 ∪ 내 회차 사이 3분 넘는 빈틈(모니터도 같이 잤다) */
   const sleeps = (since) => {
     const out = facts.filter((f) => f.k === "sleep" && f.to > since).map((f) => [f.from, f.to]);
-    const full = ticks.filter((t) => t.t > since);
-    for (let i = 1; i < full.length; i++) {
-      const gap = full[i].t - full[i - 1].t;
-      if (gap > SLEEP_GAP && gap < 3 * DAY) out.push([full[i - 1].t + 60_000, full[i].t]);
-    }
+    for (const g of gaps) if (g[1] > since) out.push(g);
     return out.sort((a, b) => a[0] - b[0]);
   };
 

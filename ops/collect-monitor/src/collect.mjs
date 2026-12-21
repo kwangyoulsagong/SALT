@@ -210,6 +210,7 @@ const first = (q) => q?.rows?.[0] ?? null;
  * W1 BFF 시세 워커(OPS-008) — 정상 신호는 10분 요약 줄(bff price-summary.ts). 값 = 지난 10분 실패 줄 수.
  * 요약이 20분 넘게 없으면 워커가 묵음(? — 죽었거나 옛 코드). 요약이 있는데 시세를 10분 넘게 못 받았거나 한 번도 반영 못 했으면 실패로 센다
  */
+export const BFF_STALLED = 60;
 export const bffWorkerSignal = (facts, now, ctx = {}) => {
   // 맥 수면 · 꺼짐에는 시간이 흐르지 않는다(calendar.mjs) — 마지막 시세 나이는 깨어 있던 분으로, 깬 지 3분 안 실패 줄(잠든 사이
   // 끊긴 연결의 ECONNRESET)은 세지 않는다. 12-18 12:3x 수면 뒤 '마지막 시세 912초 전'이 멈춤으로 떴다(OPS-008)
@@ -220,10 +221,12 @@ export const bffWorkerSignal = (facts, now, ctx = {}) => {
     return errs.length ? { value: errs.length, detail: errs.at(-1).msg } : { value: null, detail: "10분 요약 없음 — 워커 묵음" };
   }
   const priceAwakeMin = summary.lastAgoSec == null ? null : awakeMin(summary.t - summary.lastAgoSec * 1000, summary.t);
-  const stalled = priceAwakeMin == null || priceAwakeMin > 10 || summary.flushes === 0;
+  // 반영 0 은 10분 내내 깨어 있었을 때만 — 막 깬 회차는 새 시세가 오기 전이라 0 이 정상이다(워커가 묵은 값을 보내지 않는다, BFF-REQ-155)
+  const stalled = priceAwakeMin == null || priceAwakeMin > 10 || (summary.flushes === 0 && awakeMin(summary.t - 10 * MIN, summary.t) > 9);
   const head = `반영 ${summary.flushes} · 구독 ${summary.subscribed} · 마지막 시세 ${summary.lastAgoSec == null ? "-" : summary.lastAgoSec + "초 전"}`;
   if (errs.length) return { value: errs.length, detail: `${errs.at(-1).msg} · ${head}` };
-  if (stalled) return { value: 1, detail: `시세 반영 멈춤 — ${head}` };
+  // 시세가 멈춘 것은 실패 몇 줄보다 무겁다 — 중단 문턱(critAt)에 닿게 해 알림이 간다(전엔 지연까지만이라 알림이 갈 수 없었다)
+  if (stalled) return { value: BFF_STALLED, detail: `시세 반영 멈춤 — ${head}` };
   return { value: 0, detail: head };
 };
 
