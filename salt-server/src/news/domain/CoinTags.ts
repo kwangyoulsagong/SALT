@@ -38,7 +38,7 @@ export interface CoinAlias {
 }
 
 /** 규칙 판 — 태그 규칙을 바꾸면 올린다(체크리스트 · 회고가 이 값으로 전후를 가른다) */
-export const COIN_TAG_RULE = "coin-tag@2";
+export const COIN_TAG_RULE = "coin-tag@3";
 
 /** 심볼이 흔한 낱말 · 약어 · 다른 회사 이름과 같다 — 그대로는 잇지 않는다(괄호 표기만) */
 export const AMBIGUOUS_TICKERS: ReadonlySet<string> = new Set([
@@ -50,6 +50,8 @@ export const AMBIGUOUS_TICKERS: ReadonlySet<string> = new Set([
   "NEO", "MON", "STX", "SNT", "NCT", "GTC", "GLM", "CAP", "DATA", "CHIP", "TRUST", "MEGA", "FOLD", "POD", "ERA", "PROM", "CYBER",
   "SKY", "RED", "SAFE", "OPEN", "ACT", "ZERO", "MAJOR", "STORY", "HYPER", "SOLV", "VANA", "DOS", "TRUMP", "VIRTUAL",
   "API", "NFT", "DAO", "CEO", "ETF", "IPO",
+  // 2026-12-21 — 제도 이름(STABLE Act) · 사모펀드(CVC 캐피탈)
+  "STABLE", "CVC",
 ]);
 
 /** 영문명이 흔한 낱말 — 제목 머리글자 대문자로 늘 걸린다 */
@@ -60,7 +62,7 @@ export const COMMON_EN: ReadonlySet<string> = new Set([
   // 우리 마스터에서 더한 것
   "momentum", "movement", "concrete", "plasma", "intuition", "solstice", "fluent", "dolphin", "canton", "cosmos", "stacks",
   "lumen", "prom", "pons", "puffer", "perle", "pharos", "enso", "big time", "data network", "cash cat", "derive", "sanctum",
-  "tron", "cap", "gas", "squid", "pepe", "cyber", "trust", "threshold", "seeker", "gravity", "spark", "steem", "hive", "risk",
+  "tron", "cap", "gas", "squid", "pepe", "cyber", "trust", "threshold", "seeker", "gravity", "spark", "steem", "hive", "risk", "stable", "meme", "memecoin",
 ]);
 
 /** 한글명이 일상어 · 다른 뜻으로 더 자주 쓰인다 */
@@ -72,6 +74,9 @@ export const AMBIGUOUS_KO: ReadonlySet<string> = new Set([
   "모멘텀", "프롬", "퀀텀", "네오", "바나", "시빅", "콘크리트", "플라즈마", "인튜이션", "파로스", "아이리스", "코스모스", "돌핀", "캔톤", "칼데라",
   "폰즈", "엔소", "플록", "무브먼트", "퍼퍼", "스퀴드", "페페", "생텀", "오일러", "스카이", "사이버", "트러스트", "데이터", "메가", "에라",
   "트럼프", "버추얼", "샌드박스", "리스크", "저스트", "하이브", "스팀", "스파크", "그래비티", "레이", "텔러",
+  // 상장명이 시장 전체를 가리키는 낱말(2026-12-21, SRV-REQ-269) — STABLE(스테이블) · MEME2(밈코인). 12-04 상장 뒤 "스테이블코인" 일반
+  // 기사가 전부 STABLE 로 붙었다(사실 541건 중 534건이 남의 얘기). 괄호 표기 (STABLE)은 그대로 잇는다
+  "스테이블", "스테이블코인", "밈", "밈코인", "알트코인", "가상자산", "디지털자산", "코인", "토큰",
 ]);
 
 /**

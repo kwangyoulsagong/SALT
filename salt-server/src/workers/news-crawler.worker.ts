@@ -35,6 +35,7 @@ class NewsCrawlerWorker {
   private crawlInterval: NodeJS.Timeout | null = null;
   private aiBodyInterval: NodeJS.Timeout | null = null;
   private aiBodyRunning = false;
+  private crawling = false;
   stopLedger: (() => Promise<void>) | null = null;
 
   async start() {
@@ -65,7 +66,18 @@ class NewsCrawlerWorker {
     logger.info('✅ News Crawler Worker running (interval: 1 hour)');
   }
 
+  /** 1시간 타이머와 깸이 같은 순간에 부른다 — 하나만 돈다(겹치면 검색 요청이 두 배가 되고 저장이 서로 부딪힌다, 2026-12-21) */
   private async crawlNews() {
+    if (this.crawling) return;
+    this.crawling = true;
+    try {
+      await this.crawlOnce();
+    } finally {
+      this.crawling = false;
+    }
+  }
+
+  private async crawlOnce() {
     const startedAt = new Date();
     const gapDays = await refillNewsGap.due(startedAt).catch((error: any) => {
       logger.warn('[news] 빈 날 판정 실패 — 다음 회차에 다시', { message: String(error?.message ?? '').slice(0, 120) });
@@ -75,7 +87,9 @@ class NewsCrawlerWorker {
       logger.info('🔄 Starting news crawling...');
       const result = await recorded('news-crawl', async () => {
         const r = await crawlNewsUseCase.execute();
-        reportRun({ rows: r.savedCount });
+        reportRun({ rows: r.savedCount, note: `한글 ${r.korean} · 영문 ${r.english} · 새로 ${r.savedCount}` });
+        // 한글 검색어 열이 모두 빈손이면 수집이 막힌 것이다(차단 · 끊김) — 성공 0건으로 적지 않는다(12-18 16:38 ~ 17:09 네 회차)
+        if (r.korean === 0) throw new Error(`한글 기사 0건 — 검색이 전부 실패(영문 ${r.english})`);
         return r;
       });
       logger.info(
