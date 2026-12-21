@@ -1,7 +1,7 @@
 #!/bin/zsh
 # SALT 로컬 전체 기동 · 상태 · 중지 — 명령 하나로(`OPS-002`). 배포 환경이 없어서 이 맥이 서버다(`OPS-001` 전까지).
 #
-#   ops/salt.sh up              전부 켠다(상시 프로세스는 launchd 에 등록 — 재부팅해도 다시 뜬다) + 웹 dev
+#   ops/salt.sh up              전부 켠다(상시 프로세스 · 웹 zone 을 launchd 에 등록 — 재부팅해도 다시 뜬다)
 #   ops/salt.sh up --replace    포트를 잡고 있는 수동 SALT 프로세스(예: `npm run dev` 로 띄운 BFF)를 내리고 launchd 로 바꾼다
 #   ops/salt.sh status          무엇이 떠 있고 무엇이 빠졌나 · 헬스 · 마지막 뉴스 · 시세 갱신 시각
 #   ops/salt.sh down [이름]      내린다(이름 없으면 전부 — 상시 서버 포함)
@@ -16,7 +16,7 @@
 #
 # 왜 이 스크립트인가: 프로세스가 7개(서버 · 뉴스 워커 · BFF REST · WS · 시세 워커 · 예측 배치 · 웹)인데 서버와 예측만 상시였고
 # 나머지는 사람이 기억해서 띄웠다. 2026-11-02 뉴스 워커가 09-29 부터 · BFF 시세 워커도 꺼진 채 발견 — 사용자 "계속 머 까먹어서".
-# 데이터를 모으는 프로세스(뉴스 · 시세)는 전부 상시로 둔다. 웹 dev 만 상시가 아니다(빌드 · 재시작이 잦다).
+# 데이터를 모으는 프로세스(뉴스 · 시세)는 전부 상시로 둔다. 웹도 상시다(2026-12-21 — nohup 이라 재부팅마다 꺼졌다. `ops/run-web.sh`).
 #
 # 이름: server · platform · news · bff-rest · bff-ws · bff-worker · collect-monitor · forecast · forecast-live · forecast-intraday · forecast-backfill · web · web-investment · web-savings · web-household · web-tips · web-mobile
 # platform = Kotlin(`salt-platform`, :4010) — S1 저축부터 화면 경로가 있다(`SRV-REQ-045`). RabbitMQ 는 그 스크립트가 Compose 로 띄운다
@@ -61,7 +61,7 @@ LOG=(server "$LOGS/salt-server.log" platform "$LOGS/salt-platform.log" news "$LO
 typeset -A PATTERN
 PATTERN=(news "workers/news-crawler.worker" bff-worker "workers/price-updater.worker")
 ORDER=(server platform news bff-rest bff-ws bff-worker collect-monitor forecast forecast-live forecast-intraday forecast-backfill web web-investment web-savings web-household web-tips web-mobile)
-# launchd 가 아니라 pnpm dev 로 띄우는 zone 앱(이름 = pnpm 필터)
+# 웹 zone 앱(이름 = pnpm 필터) — 운영 모드는 launchd 상시, `web dev` 로 고른 zone 만 이 셸에서 dev 로
 DEV_APPS=(web web-investment web-savings web-household web-tips web-mobile)
 is_dev() { (( ${DEV_APPS[(Ie)$1]} )); }
 # dev 로 띄울 zone 목록(한 줄에 하나) — 없으면 여섯 다 운영 모드
@@ -130,6 +130,10 @@ port_pid() { lsof -nP -tiTCP:"$1" -sTCP:LISTEN 2>/dev/null | head -1; }
 # 웹 zone 을 특정 주소에만 묶을 때(이름 → 주소). 2026-11-20 셸을 3000 → 3100 으로 옮겨 다른 업무 프로젝트(3000)와 겹치지 않으니 비워 둔다 —
 # 겹치는 포트가 생기면 여기 `(web 127.0.0.1)` 처럼 넣는다(그 프로젝트 vite 는 [::1] 만 잡았다)
 typeset -A WEB_HOST=()
+for _zone in $DEV_APPS; do
+  LABEL[$_zone]="com.salt.$_zone"
+  SCRIPT[$_zone]="$ROOT/ops/run-web.sh $_zone ${PORT[$_zone]} ${WEB_HOST[$_zone]:-}"
+done
 web_pid() { local h=${WEB_HOST[$1]:-}; if [[ -n $h ]]; then lsof -nP -tiTCP@"$h":"${PORT[$1]}" -sTCP:LISTEN 2>/dev/null | head -1; else port_pid "${PORT[$1]}"; fi; }
 host_flag() { [[ -n ${WEB_HOST[$1]:-} ]] && print -r -- "-H ${WEB_HOST[$1]}"; }
 cmd_of() { ps -p "$1" -o command= 2>/dev/null; }
@@ -211,15 +215,14 @@ warm_dev() {
   for route in ${=WARM[$name]}; do curl -s -o /dev/null --max-time 180 "http://127.0.0.1:$port$route"; done
 }
 
-# 운영 모드 — 빌드(수 분) 뒤 next start. 기동 명령을 기다리게 하지 않게 뒤에서. 빌드가 실패하면 로그에 남고 포트는 빈다
+# 운영 모드 — launchd 상시(`ops/run-web.sh`). 소스가 그대로면 바로, 바뀌었으면 빌드(수 분, 한 번에 하나) 뒤 뜬다
 start_prod() {
   local name=$1 port=${PORT[$1]} holder; holder=$(web_pid "$1")
-  if [[ -n $holder ]]; then
-    if is_salt "$holder"; then say "  ✓ $name — 떠 있다(PID $holder)"; else say "  ✗ $name — $port 을 다른 프로젝트가 쓴다(PID $holder). 건너뜀"; fi
-    return
+  if [[ -n $holder ]] && ! is_salt "$holder"; then
+    say "  ✗ $name — $port 을 다른 프로젝트가 쓴다(PID $holder). 건너뜀"; return
   fi
-  (cd "$ROOT/salt-microFe" && ZONE_STATIC=per-zone nohup zsh -c "pnpm --filter $name exec next build && pnpm --filter $name exec next start -p $port $(host_flag "$name")" >"${LOG[$name]}" 2>&1 &)
-  say "  ▲ $name — 운영 모드(빌드 뒤 next start, $port · 로그 ${LOG[$name]})"
+  # 전에 셸에서 띄운 웹이 남아 있으면 launchd 로 바꾼다(교체 모드)
+  start_service "$name" 1
 }
 
 # zone 하나 띄우기 — dev 목록에 있으면 dev, 아니면 운영
@@ -231,7 +234,8 @@ start_dev() {
     if is_salt "$holder"; then say "  ✓ $name — 떠 있다(PID $holder)"; else say "  ✗ $name — $port 을 다른 프로젝트가 쓴다(PID $holder). 건너뜀"; fi
     return
   fi
-  (cd "$ROOT/salt-microFe" && nohup pnpm --filter "$name" dev ${=$(host_flag "$name")} >"${LOG[$name]}" 2>&1 &)
+  rm -f "$ROOT/salt-microFe/apps/$name/.next/salt-built"   # dev 가 .next 를 덮는다 — 운영으로 돌아갈 때 다시 빌드
+  (cd "$ROOT/salt-microFe" && nohup pnpm --filter "$name" dev ${=$(host_flag "$name")} >>"${LOG[$name]}" 2>&1 &)
   # 예열은 뒤에서 — 기동 명령을 기다리게 하지 않는다
   (warm_dev "$name" >/dev/null 2>&1 &)
   say "  ▲ $name — pnpm --filter $name dev ($port, 로그 ${LOG[$name]}) · 주요 화면 예열 중"
@@ -273,8 +277,11 @@ status() {
   for name in $ORDER; do
     port=${PORT[$name]}; h=""
     if is_dev "$name"; then
-      pid=$(web_pid "$name"); how=운영; wants_dev "$name" && how=dev
+      pid=$(web_pid "$name"); how=수동; loaded "$name" && how=launchd
+      wants_dev "$name" && how=dev
       [[ -n $pid ]] && ! is_salt "$pid" && { how=남의것; }
+      # 등록돼 있는데 포트가 비었으면 빌드 중이거나 빌드가 실패했다(로그에 적힌다)
+      [[ -z $pid ]] && loaded "$name" && pid="준비중"
     elif loaded "$name"; then
       pid=$(agent_pid "$name"); how=launchd
       [[ -z $pid && $name == forecast ]] && pid="(매시)"
@@ -313,8 +320,15 @@ run_tree() {
 down_one() {
   local name=$1
   if is_dev "$name"; then
-    local p; p=$(web_pid "$name")
-    if [[ -n $p ]] && is_salt "$p"; then pkill -P "$p" 2>/dev/null; kill "$p"; say "  ▼ $name"; else say "  · $name — 안 떠 있다"; fi
+    local p was=0 i
+    if loaded "$name"; then
+      was=1; launchctl bootout "gui/$UID_NUM/${LABEL[$name]}" 2>/dev/null || launchctl unload "$(plist_of "$name")"
+      # 빌드 중이면 그 프로세스 그룹이 내려갈 때까지 — 바로 다시 올리면 launchd 가 거절한다
+      for i in {1..40}; do loaded "$name" || break; sleep 0.5; done
+    fi
+    p=$(web_pid "$name")
+    if [[ -n $p ]] && is_salt "$p"; then was=1; pkill -P "$p" 2>/dev/null; kill "$p" 2>/dev/null; fi
+    (( was )) && say "  ▼ $name" || say "  · $name — 안 떠 있다"
     return
   fi
   if loaded "$name"; then
@@ -378,7 +392,7 @@ case "${1:-status}" in
     # -F — 서버 · 뉴스 · BFF 로그는 오늘 날짜 파일의 링크라 자정에 바뀐다(OPS-007). -f 는 어제 파일에 머문다
     valid "${2:-}"; tail -n 50 -F "${LOG[$2]}" ;;
   plist)
-    valid "${2:-}"; is_dev "$2" && { say "$2 은 launchd 가 아니다(dev)"; exit 2; }
+    valid "${2:-}"
     write_plist "$2" /dev/stdout ;;
   monitor) node "$ROOT/ops/collect-monitor/src/cli.mjs" lines ;;
   usage)
