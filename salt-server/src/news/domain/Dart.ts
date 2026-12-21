@@ -21,6 +21,31 @@ export const DART_DOC_GAP_MS = 1_000;
  */
 export const isPermanentDartMiss = (code: unknown): boolean => code === "DART_013" || code === "DART_014";
 
+/**
+ * 접수 뒤 이만큼은 "파일 없음"을 믿지 않는다(SRV-REQ-268) — 목록에 뜬 직후엔 원문이 아직 준비되지 않아 014 가 온다. 첫 014 를 영구로 적어
+ * 11-18 ~ 12-21 새 공시 본문 228건을 버렸다(12-21 다시 부르자 받아짐). 접수일은 날짜뿐이라 접수 당일 · 다음 날을 통째로 본다
+ */
+export const DART_DOC_SETTLE_MS = 2 * 86_400_000;
+export const isFinalDartMiss = (code: unknown, publishedAt: Date | null, now: Date): boolean =>
+  isPermanentDartMiss(code) && (publishedAt == null || now.getTime() - publishedAt.getTime() >= DART_DOC_SETTLE_MS);
+
+/** 준비를 기다리는 원문 — 처음 여섯 번은 회차(5분)마다, 그 뒤는 한 시간에 한 번. 재기동하면 처음부터(최대 이틀이라 호출이 쌓이지 않는다) */
+const DART_WAIT_FAST_TRIES = 6;
+const DART_WAIT_SLOW_MS = 3_600_000;
+export class DartDocWait {
+  private readonly seen = new Map<string, { tries: number; next: number }>();
+  ready(rceptNo: string, now: Date): boolean {
+    return (this.seen.get(rceptNo)?.next ?? 0) <= now.getTime();
+  }
+  miss(rceptNo: string, now: Date): void {
+    const tries = (this.seen.get(rceptNo)?.tries ?? 0) + 1;
+    this.seen.set(rceptNo, { tries, next: tries < DART_WAIT_FAST_TRIES ? 0 : now.getTime() + DART_WAIT_SLOW_MS });
+  }
+  done(rceptNo: string): void {
+    this.seen.delete(rceptNo);
+  }
+}
+
 /** 원문을 못 받은 공시를 다시 보는 횟수(프로세스 안) — 넘으면 건너뛴다 */
 export const DART_DOC_MAX_ATTEMPTS = 3;
 /** 본문 상한 — 사실 추출이 앞 6천 자를 읽는다. 표가 긴 공시도 이만큼만 남긴다 */

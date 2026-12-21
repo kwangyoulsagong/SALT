@@ -15,6 +15,9 @@ import {
   type EarningsSchedule,
   type KrUniverseSource,
   classifyEarningsFiling,
+  DartDocWait,
+  dartPublishedAt,
+  isFinalDartMiss,
   isPermanentDartMiss,
   kstYmd,
   parseIrSchedule,
@@ -53,6 +56,8 @@ export const toEarningsRow = (f: DartFiling, type: string): (DartEarningsFilingR
  * 키가 없으면 아무것도 하지 않는다. 실패는 그 종목 · 그 공시만(다음 회차). 트랜잭션 없음
  */
 export class CollectDartEarnings {
+  private readonly waiting = new DartDocWait();
+
   constructor(
     private readonly deps: { dart: DartPort | null; universe: KrUniverseSource; earnings: DartEarningsStore },
     private readonly now: () => Date = () => new Date(),
@@ -110,7 +115,9 @@ export class CollectDartEarnings {
   }
 
   private async readDocs(dart: DartPort, out: DartEarningsTick) {
-    const pending = await this.deps.earnings.pendingDocs(DART_EARNINGS_DOCS_PER_TICK, new Date(this.now().getTime() - DART_EARNINGS_DOC_DAYS * 86_400_000));
+    const pending = (
+      await this.deps.earnings.pendingDocs(DART_EARNINGS_DOCS_PER_TICK, new Date(this.now().getTime() - DART_EARNINGS_DOC_DAYS * 86_400_000))
+    ).filter((doc) => this.waiting.ready(doc.rceptNo, this.now()));
     const results: Array<{ rceptNo: string; status: "ok" | "unparsed" | "failed" | null; schedule: EarningsSchedule | null }> = [];
     for (const [i, doc] of pending.entries()) {
       if (i > 0) await this.sleep(DART_DOC_GAP_MS);
@@ -122,8 +129,15 @@ export class CollectDartEarnings {
         if (schedule) out.parsed += 1;
         else out.unparsed += 1;
       } catch (error) {
-        // 원문이 영구히 없으면(013 · 014) 바로 끝 — 다시 불러도 같은 답
-        const last = doc.attempts + 1 >= DART_EARNINGS_DOC_MAX_ATTEMPTS || isPermanentDartMiss((error as { code?: string }).code);
+        const code = (error as { code?: string }).code;
+        // 접수번호 앞 8자리 = 접수일. 갓 접수된 공시의 "파일 없음"은 준비 전이다 — 시도로 세지 않고 다시(SRV-REQ-268)
+        const final = isFinalDartMiss(code, dartPublishedAt(doc.rceptNo.slice(0, 8)), this.now());
+        if (isPermanentDartMiss(code) && !final) {
+          this.waiting.miss(doc.rceptNo, this.now());
+          continue;
+        }
+        // 접수 이틀 뒤에도 없으면(013 · 014) 끝 — 다시 불러도 같은 답
+        const last = doc.attempts + 1 >= DART_EARNINGS_DOC_MAX_ATTEMPTS || final;
         results.push({ rceptNo: doc.rceptNo, status: last ? "failed" : null, schedule: null });
         out.failed += 1;
         logger.warn("[news] dart earnings document failed", { rceptNo: doc.rceptNo, code: (error as { code?: string }).code ?? null, message: String((error as Error).message ?? "").slice(0, 120) });
