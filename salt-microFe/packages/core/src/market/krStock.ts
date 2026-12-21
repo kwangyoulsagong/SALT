@@ -59,8 +59,8 @@ export interface KrMarketAction {
   active: boolean;
 }
 
-/** `realtime` = WS 슬롯 안 · `poll_1m` = 1분 조회 · `stale` = KIS 장애 · 한도로 오래된 값(FR-45) */
-export type KrFeed = "realtime" | "poll_1m" | "stale";
+/** `realtime` = WS 슬롯 안 · `poll_1m` = 1분 조회 · `stale` = KIS 장애 · 한도로 오래된 값(FR-45) · `daily_close` = 받지 않는 종목의 마지막 거래일 종가(`FE-REQ-434`) */
+export type KrFeed = "realtime" | "poll_1m" | "stale" | "daily_close";
 
 export type KrMarket = "KOSPI" | "KOSDAQ";
 
@@ -104,7 +104,8 @@ export interface KrQuote {
   changeRate: number;
   /** 누적 거래량 — BigInt 문자열 */
   volume: string;
-  tradeValue: number;
+  /** 서버가 일봉으로만 아는 종목(유니버스에서 빠짐)은 null */
+  tradeValue: number | null;
   marketCap: number | null;
   basePrice: number | null;
   upperLimit: number | null;

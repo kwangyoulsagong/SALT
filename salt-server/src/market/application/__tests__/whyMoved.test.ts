@@ -155,6 +155,8 @@ const betaReader = (rows: MoveBetaRow[] | Error): MoveBetaReader => ({
 
 interface KrWorld {
   quote?: StoredKrStockQuote | null;
+  /** 일봉 — 멈춘 종목만 읽는다 */
+  bars?: Array<{ open: number; high: number; low: number; close: number; volume: number; timestamp: Date }>;
   betas?: MoveBetaRow[] | Error;
   index?: { changeRate: number; updatedAt: Date } | null;
   sector?: { changeRate: number; updatedAt: Date; tradeDate: string } | null;
@@ -167,7 +169,7 @@ interface KrWorld {
 const krDeps = (w: KrWorld): { read: KrStockReadDependencies; move: MoveDependencies } => {
   const q = w.quote === undefined ? quote() : w.quote;
   const read = {
-    store: { quote: async () => q, quotes: async () => (q ? [q] : []), baselineCloses: async () => new Map() } as unknown as KrStockStore,
+    store: { candles: async () => w.bars ?? [], quote: async () => q, quotes: async () => (q ? [q] : []), baselineCloses: async () => new Map() } as unknown as KrStockStore,
     calendar: openCalendar,
     provider: () => ({ status: "ok", since: null, lastSuccessAt: null, realtime: null }) as never,
     supplement: {
@@ -254,6 +256,15 @@ describe("GetKrWhyMoved — 읽는 사람 누구나(ADR-011) · 저장값만", (
     assert.equal(noIndex.split, null);
     assert.equal(noIndex.show, false);
     assert.deepEqual(noIndex.reasons, ["large_move"]); // 이유는 남는다 — ①이 없어 서지 않을 뿐
+  });
+
+  it("받지 않는 종목(지난 종가) — 오늘 지수를 빼지 않는다 · 같은 날 지수면 뺀다(SRV-REQ-272)", async () => {
+    const bar = (d: string, close: number) => ({ open: close, high: close, low: close, close, volume: 1, timestamp: new Date(`${d}T00:00:00+09:00`) });
+    const stopped = { quote: quote({ priceUpdatedAt: new Date("2026-10-20T06:30:00Z") }), bars: [bar("2026-11-05", 1000), bar("2026-11-06", 950)] };
+    const today = await runKr({ ...stopped, index: { changeRate: -3, updatedAt: NOW } });
+    assert.equal(today.split, null);
+    const sameDay = await runKr({ ...stopped, index: { changeRate: -3, updatedAt: new Date("2026-11-06T06:30:00Z") } });
+    assert.equal(sameDay.split?.total, -5);
   });
 
   it("작은 등락 → 카드 없음(①②는 준다 — 상세 접힌 칸) · 시장 조치 날은 작아도 카드", async () => {

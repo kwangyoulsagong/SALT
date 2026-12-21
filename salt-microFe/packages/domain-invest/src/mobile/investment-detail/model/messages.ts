@@ -14,6 +14,8 @@ export const INVESTMENT_DETAIL_MOBILE = {
    * 전일 종가(한국 시각 오전 9시에 넘어감) 대비 — "24시간"이라 쓰면 틀린다
    */
   change: "전일 대비",
+  /** 받지 않는 국내 종목 — 며칠 종가인지 같이 말한다 */
+  dailyClose: (day: string) => `${day} 종가 · 전일 대비`,
 } as const;
 
 /** 휴대폰 상세는 데스크톱 `/investments/[symbol]` 의 사본이다 — 검색에 싣지 않는다(정본은 데스크톱 · SEO 는 거기) */

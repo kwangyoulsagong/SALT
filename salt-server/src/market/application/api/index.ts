@@ -123,6 +123,7 @@ import {
   PruneKrMoveSources,
 } from "../SyncKrMoveSources";
 import { GetKrMarketSummary } from "../GetKrMarketSummary";
+import { latestKrQuotes } from "../lib/latestKrQuotes";
 
 /**
  * `market` 의 **공개 API** — 컨텍스트 밖으로 열리는 유일한 지점 (FR-4).
@@ -747,7 +748,7 @@ export const createMarketApplication = (deps: MarketDependencies) => {
       const [crypto, kr] = await Promise.all([
         deps.assets.findQuotes(symbols),
         krCodes.length > 0 && deps.krStock
-          ? deps.krStock.store.quotes({ codes: krCodes, limit: krCodes.length, offset: 0 })
+          ? latestKrQuotes(deps.krStock.store, krCodes)
           : [],
       ]);
       return [
@@ -858,7 +859,7 @@ export const createMarketApplication = (deps: MarketDependencies) => {
     },
     krStockPrices: async (codes) => {
       if (!deps.krStock || codes.length === 0) return [];
-      const rows = await deps.krStock.store.quotes({ codes, limit: codes.length, offset: 0 });
+      const rows = await latestKrQuotes(deps.krStock.store, codes);
       return rows.map((q) => ({ code: q.code, price: q.price, priceUpdatedAt: q.priceUpdatedAt }));
     },
     sentimentForwardReturns: (query) =>

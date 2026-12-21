@@ -88,6 +88,8 @@ export interface StoredKrStockQuote extends KrStockQuoteFact {
   logoSource: KrLogoSource | null;
   feed: KrQuoteFeed;
   priceUpdatedAt: Date;
+  /** 유니버스에서 빠져 현재가를 더 받지 않는 종목 — 값이 마지막 일봉에서 왔다(`quoteFromDailyBar`). 일봉에 없는 거래대금은 화면에 비운다 */
+  dailyOnly?: true;
   /**
    * 마지막 체결 시각(FR-6) — 실시간 체결은 그 체결 시각, 1분 폴링은 누적 거래량이 늘어난 회차 시각(오차 1분 안).
    * 정지 · 단일가 중에 "마지막 체결 HH:MM:SS" 로 보인다. 아직 못 봤으면 `null`
@@ -701,17 +703,55 @@ export const krLimitState = (
   return null;
 };
 
+/**
+ * 저장된 현재가보다 새 일봉이 있으면 그 종가로(SRV-REQ-272). 시세 행은 한 번 받은 종목이 다 남아, 시총 상위 · 관심에서 빠진 종목이
+ * 검색 · 상세에 몇 주 전 가격으로 나왔다(2026-12-21 S-Oil 103,100원 = 11-17 값, 12-18 종가 93,200원). 전 종목 일봉은 매일 받는다.
+ *
+ * `bars` = 마지막 일봉 둘(시각 오름차순). 시세를 받은 날과 같거나 앞선 일봉이면 그대로 — 받고 있는 종목은 바뀌지 않는다.
+ * 일봉으로 알 수 없는 것(상하한 · 52주 · 외국인 · 마지막 체결)은 지난 값을 두지 않고 비운다
+ */
+export const quoteFromDailyBar = (q: StoredKrStockQuote, bars: readonly Candle[]): StoredKrStockQuote => {
+  const last = bars.at(-1);
+  if (!last || kstDateOf(last.timestamp) <= kstDateOf(q.priceUpdatedAt)) return q;
+  const prev = bars.at(-2)?.close ?? null;
+  const change = prev ? last.close - prev : 0;
+  return {
+    ...q,
+    price: last.close,
+    change,
+    changeRate: prev ? Math.round((change / prev) * 10_000) / 100 : 0,
+    volume: BigInt(Math.round(last.volume ?? 0)),
+    openPrice: last.open,
+    highPrice: last.high,
+    lowPrice: last.low,
+    marketCap: q.marketCap !== null && q.price > 0 ? (q.marketCap / q.price) * last.close : null,
+    per: q.eps !== null && q.eps > 0 ? Math.round((last.close / q.eps) * 100) / 100 : null,
+    pbr: q.bps !== null && q.bps > 0 ? Math.round((last.close / q.bps) * 100) / 100 : null,
+    basePrice: prev,
+    upperLimit: null,
+    lowerLimit: null,
+    week52High: null,
+    week52Low: null,
+    foreignRate: null,
+    lastTradeAt: null,
+    // 그날 정규장 마감 15:30 KST
+    priceUpdatedAt: new Date(Date.parse(`${kstDateOf(last.timestamp)}T15:30:00+09:00`)),
+    dailyOnly: true,
+  };
+};
+
 /** 시세를 받는 시간대에 이보다 오래된 값은 지연이다 — 1분 폴링 두 번을 놓친 셈 */
 export const KR_QUOTE_STALE_MS = 3 * 60_000;
 
-export type KrFeedState = KrQuoteFeed | "stale";
+/** `daily_close` — 받지 않는 종목, 값은 마지막 거래일 종가(SRV-REQ-272). 화면이 며칠 종가인지 말한다 */
+export type KrFeedState = KrQuoteFeed | "stale" | "daily_close";
 
 export const krFeedState = (
-  q: Pick<StoredKrStockQuote, "feed" | "priceUpdatedAt">,
+  q: Pick<StoredKrStockQuote, "feed" | "priceUpdatedAt" | "dailyOnly">,
   now: Date,
   session: KrSessionView
 ): KrFeedState =>
-  isKrQuoteWindow(session) && now.getTime() - q.priceUpdatedAt.getTime() > KR_QUOTE_STALE_MS ? "stale" : q.feed;
+  q.dailyOnly ? "daily_close" : isKrQuoteWindow(session) && now.getTime() - q.priceUpdatedAt.getTime() > KR_QUOTE_STALE_MS ? "stale" : q.feed;
 
 // ==================== 시세 표 정렬 · 기간 변동률 (F011 슬라이스 3 — 코인 표와 같은 필터) ====================
 

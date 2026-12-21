@@ -119,7 +119,7 @@ export const KrStockDetail = ({ code }: { code: string }) => {
   // 핵심 4칸(FR-1) — 나머지는 [더 보기]. 고가 · 저가 · 52주 고저는 범위 막대 양 끝이 말하므로 [더 보기] 에 다시 두지 않는다(같은 숫자 두 번 — `screen-desktop.md` §5).
   // 범위 막대는 값이 없으면 빠진다 — 그때만 [더 보기] 에 남긴다
   const keyStats = [
-    { label: M.detail.stats.tradeValue, value: formatKrwCompact(quote.tradeValue) },
+    { label: M.detail.stats.tradeValue, value: quote.tradeValue === null ? M.priceUnknown : formatKrwCompact(quote.tradeValue) },
     { label: M.detail.stats.marketCap, value: quote.marketCap === null ? M.priceUnknown : formatKrwCompact(quote.marketCap) },
     { label: M.detail.stats.per, value: ratio(detail.per) },
     { label: M.detail.stats.foreignRate, value: ratio(detail.foreignRate, "%") },
@@ -246,7 +246,7 @@ export const KrStockDetail = ({ code }: { code: string }) => {
             <span className={changeText}>
               <KrChangeText rate={quote.changeRate} amount={quote.change} />
             </span>
-            <KrSessionLine session={session} />
+            <KrSessionLine session={session} dailyOnly={quote.feed === "daily_close"} />
           </div>
           <div className={side}>
             {dayRange && quote.lowPrice !== null && quote.highPrice !== null && (
