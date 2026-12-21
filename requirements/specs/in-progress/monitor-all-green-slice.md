@@ -26,6 +26,8 @@ source: "사용자 2026-12-18 — '다 분석해줘 모니터링으로' → '문
 | W1 BFF 시세 워커 `?` | 정상 신호가 없음 | BFF-REQ-153 · OPS-008 |
 | 모니터 화면 | 바닐라 한 파일 | OPS-006 화면 정의 |
 | D5 현재가 회차 건너뜀(머지 뒤 발견) | KIS 1.2초 간격 뒤 장 마감 전 회차가 1분을 넘김 — 15시 11번 | SRV-REQ-265 |
+| N6 다시 68%(12-21) | 21시간 수면 — 피드에서 밀려난 기사 | OPS-008 수면 중 놓침 |
+| 웹 zone 재부팅마다 꺼짐 | launchd 에 없음 | OPS-002 웹 상시 |
 | 디지털애셋 AI 금지(조사 중 발견) | 기사 하단 'AI학습 및 활용 금지' · 막아도 받기 · 추출이 계속되는 쿼리 | SRV-REQ-262 |
 | D2 새 원천(사용자 결정 — 딥리서치 뒤) | 코인 none 41종목에 약관 · robots 가 허락한 원천이 없었다 — 국내 매체 넷 · 프로젝트 공식 원천 20곳(14종목) | SRV-REQ-263 · SRV-REQ-264 |
 
@@ -34,4 +36,4 @@ source: "사용자 2026-12-18 — '다 분석해줘 모니터링으로' → '문
 ## Changelog
 
 - **2026-12-18**: 신규
-- 구현: `salt-microFe/packages/eslint-plugin-fsd/layer-rules.cjs` · `ops/collect-monitor/sql/n2.sql` · `ops/collect-monitor/sql/n7.sql` · `ops/collect-monitor/collectors.json` · `ops/collect-monitor/sql/n6.sql` · `ops/ai-body-coverage.sql` · `ops/panel-cells.sql` · `ops/panel-cells.test.sh` · `ops/collect-monitor/src/logtail.mjs` · `ops/collect-monitor/src/collect.mjs` · `ops/collect-monitor/src/judge.mjs` · `ops/collect-monitor/test/judge.test.mjs` · `ops/collect-monitor/test/sqlShared.test.mjs` · `ops/collect-monitor/test/bffWorker.test.mjs` · `salt-server/src/news/domain/Outlets.ts` · `salt-server/src/news/domain/OfficialSources.ts` · `salt-server/src/news/application/CollectAiBodies.ts` · `salt-server/src/news/infrastructure/OfficialSourceClient.ts` · `salt-server/src/news/infrastructure/PrismaAiBodyStore.ts`
+- 구현: `ops/salt.sh` · `ops/run-web.sh` · `ops/lib-web.sh` · `ops/lib-web.test.sh` · `salt-microFe/packages/eslint-plugin-fsd/layer-rules.cjs` · `ops/collect-monitor/sql/n2.sql` · `ops/collect-monitor/sql/n7.sql` · `ops/collect-monitor/collectors.json` · `ops/collect-monitor/sql/n6.sql` · `ops/ai-body-coverage.sql` · `ops/panel-cells.sql` · `ops/panel-cells.test.sh` · `ops/collect-monitor/src/logtail.mjs` · `ops/collect-monitor/src/collect.mjs` · `ops/collect-monitor/src/judge.mjs` · `ops/collect-monitor/test/judge.test.mjs` · `ops/collect-monitor/test/sqlShared.test.mjs` · `ops/collect-monitor/test/bffWorker.test.mjs` · `salt-server/src/news/domain/Outlets.ts` · `salt-server/src/news/domain/OfficialSources.ts` · `salt-server/src/news/application/CollectAiBodies.ts` · `salt-server/src/news/infrastructure/OfficialSourceClient.ts` · `salt-server/src/news/infrastructure/PrismaAiBodyStore.ts`
