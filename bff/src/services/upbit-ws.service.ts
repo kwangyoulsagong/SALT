@@ -22,7 +22,23 @@ export interface UpbitTicker {
  * 거래소 소켓을 열었고(구독이 없으니 틱은 0 — 캐시는 어차피 비어 있다), 그 모듈을 import
  * 하는 테스트는 소켓 때문에 러너가 끝나지 않았다(`websocket-worker.md` "import 로 시작하지 않는다").
  */
+/**
+ * 조용히 죽은 소켓(BFF-REQ-155) — 맥이 자다 깨면 TCP 가 끊긴 줄 모르고 `close` 가 오지 않는다. 12-18 16:11 ~ 12-20 11:13 그렇게 43시간
+ * 묵은 가격을 5초마다 "반영"했고, 깨어 있던 40분 동안에도 낫지 않았다. 20초마다 핑을 보내고, 시세 · 퐁이 이만큼 없으면 끊고 다시 붙는다
+ */
+export const UPBIT_PING_MS = 20_000;
+export const UPBIT_IDLE_MS = 60_000;
+
+const DEFAULTS = { url: "wss://api.upbit.com/websocket/v1", pingMs: UPBIT_PING_MS, idleMs: UPBIT_IDLE_MS, reconnectMs: 5_000 };
+
 export class UpbitWebSocketService {
+  private readonly opts: typeof DEFAULTS;
+
+  /** 옵션은 시험이 짧은 시간 · 로컬 소켓으로 바꾼다 */
+  constructor(opts: Partial<typeof DEFAULTS> = {}) {
+    this.opts = { ...DEFAULTS, ...opts };
+  }
+
   private ws: WebSocket | null = null;
   private subscribedSymbols: Set<string> = new Set();
   private reconnectTimeout: NodeJS.Timeout | null = null;
@@ -30,13 +46,22 @@ export class UpbitWebSocketService {
   private lastPriceAt: number | null = null;
   /** `close()` 뒤에는 다시 붙지 않는다 — close 이벤트가 재연결을 예약하던 것을 막는다 */
   private stopped = false;
+  /** 무엇이든 받은 마지막 시각 · 감시 타이머 */
+  private lastActivityAt = 0;
+  private watchdog: NodeJS.Timeout | null = null;
 
   /**
    * Upbit WebSocket 연결
    */
   private connect() {
     try {
-      this.ws = new WebSocket("wss://api.upbit.com/websocket/v1");
+      const ws = new WebSocket(this.opts.url);
+      this.ws = ws;
+      this.lastActivityAt = Date.now();
+      this.startWatchdog(ws);
+      ws.on("pong", () => {
+        this.lastActivityAt = Date.now();
+      });
 
       this.ws.on("open", () => {
         logger.info("✅ Connected to Upbit WebSocket");
@@ -46,6 +71,7 @@ export class UpbitWebSocketService {
       });
 
       this.ws.on("message", (data: Buffer) => {
+        this.lastActivityAt = Date.now();
         try {
           const ticker: UpbitTicker = JSON.parse(data.toString());
           this.handlePriceUpdate(ticker);
@@ -59,7 +85,9 @@ export class UpbitWebSocketService {
       });
 
       this.ws.on("close", () => {
-        if (this.stopped) return;
+        if (this.ws === ws) this.stopWatchdog();
+        // 이미 새 소켓이 붙었으면 옛 소켓의 늦은 close 는 무시한다 — 두 벌이 열리지 않게
+        if (this.stopped || this.ws !== ws) return;
         logger.warn("⚠️ Upbit WebSocket closed, reconnecting...");
         this.scheduleReconnect();
       });
@@ -67,6 +95,26 @@ export class UpbitWebSocketService {
       logger.error("Upbit WebSocket connection error:", error);
       this.scheduleReconnect();
     }
+  }
+
+  private startWatchdog(ws: WebSocket) {
+    this.stopWatchdog();
+    this.watchdog = setInterval(() => {
+      const idle = Date.now() - this.lastActivityAt;
+      if (idle > this.opts.idleMs) {
+        logger.warn(`⚠️ Upbit WebSocket 무응답 ${Math.round(idle / 1000)}초 — 끊고 다시 붙는다`);
+        // terminate 는 상대 답을 기다리지 않고 close 를 낸다 → 위 재연결
+        ws.terminate();
+        return;
+      }
+      if (ws.readyState === WebSocket.OPEN) ws.ping();
+    }, this.opts.pingMs);
+    this.watchdog.unref?.();
+  }
+
+  private stopWatchdog() {
+    if (this.watchdog) clearInterval(this.watchdog);
+    this.watchdog = null;
   }
 
   /**
@@ -79,7 +127,7 @@ export class UpbitWebSocketService {
     this.reconnectTimeout = setTimeout(() => {
       logger.info("Reconnecting to Upbit WebSocket...");
       this.connect();
-    }, 5000);
+    }, this.opts.reconnectMs);
   }
 
   /**
@@ -182,6 +230,7 @@ export class UpbitWebSocketService {
    */
   close() {
     this.stopped = true;
+    this.stopWatchdog();
     if (this.reconnectTimeout) {
       clearTimeout(this.reconnectTimeout);
     }
