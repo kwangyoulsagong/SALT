@@ -556,9 +556,22 @@ export const krFieldRefreshSlot = (code: string): number => {
 };
 
 /**
+ * 마감 동시호가(평상일 15:20 ~ 15:30) 회차가 받을 종목 — 저장 시각이 가장 오래된 절반(SRV-REQ-265). 시세가 없는 종목이 맨 앞이다.
+ * 동시호가엔 체결이 없어 실시간 종목이 모두 "신선하지 않음"이 된다 — 전부 받으면 54종목 × 1.2초로 회차가 67 ~ 99초라
+ * 거래일마다 네 번씩 다음 회차를 건너뛰었다(12-18 ~ 12-23). 아예 쉬면 가격은 그대로여도 3분 뒤 화면에 지연이 뜬다
+ * (`KR_QUOTE_STALE_MS`). 절반이면 회차는 1분 안, 종목마다 2분에 한 번이다.
+ * 분의 홀짝이 아니라 저장 시각으로 고른다 — 회차가 하나 빠져도 같은 절반을 두 번 받지 않는다
+ */
+export const krAuctionPollCodes = (universe: readonly string[], updatedAt: ReadonlyMap<string, Date>): string[] =>
+  [...universe]
+    .sort((a, b) => (updatedAt.get(a)?.getTime() ?? 0) - (updatedAt.get(b)?.getTime() ?? 0))
+    .slice(0, Math.ceil(universe.length / 2));
+
+/**
  * 현재가 1분 폴링(FR-23). 워커는 매분 부르고, **부를지 말지는 여기서** 장 상태로 정한다.
  *
- * - 정규장(09:00~15:30) — 매분
+ * - 정규장(09:00~15:20) — 매분
+ * - 마감 동시호가(15:20~15:30) — 매분 절반씩(`krAuctionPollCodes`)
  * - 장전 · 장후 시간외 종가(08:30~09:00 · 15:30~16:00) — 5분마다
  * - 그 밖 — 건너뛴다. 단 **프로세스가 뜬 뒤 한 번은** 받는다(빈 표로 시작하지 않게, 마감 값 확정)
  * - 그 밖이어도 **시세가 한 번도 없는 유니버스 종목**은 받는다 — 밤에 처음 기록한 보유 · 관심이 아침까지 평가 0 으로
@@ -583,14 +596,21 @@ export class PollKrStockQuotes {
     const at = this.now();
     const session = await loadKrSession(this.calendar, at);
     const minute = Math.floor(at.getTime() / 60_000);
-    const regular = session.session === "regular" || session.session === "closing_auction";
+    const regular = session.session === "regular";
     const pollDue = regular || (isKrQuoteWindow(session) && minute % OFF_REGULAR_EVERY_MINUTES === 0);
 
     // 기동 직후 한 번은 받되, 시간외 단일가 중이면 받지 않는다 — 그 시간 현재가는 시간외 값이다(isKrQuoteWindow)
     const bootFill = !this.polledOnce && session.session !== "after_hours_single";
     let codes: string[];
     let fieldCodes = new Set<string>();
-    if (pollDue || bootFill) {
+    if (session.session === "closing_auction") {
+      this.polledOnce = true;
+      // 넘긴 칸 채우기도 이 절반에 들어 있다 — 현재가 한 번이 나머지 칸까지 준다
+      this.deferred.clear();
+      const universe = await this.universe.execute();
+      const stored = await this.store.quotes({ codes: universe, limit: universe.length, offset: 0 });
+      codes = krAuctionPollCodes(universe, new Map(stored.map((q) => [q.code, q.priceUpdatedAt])));
+    } else if (pollDue || bootFill) {
       this.polledOnce = true;
       // 실시간 값이 90초 안에 들어온 종목은 체결이 이미 현재가를 준다 — 상하한 · PER 같은 나머지 칸만 10분마다 채운다.
       // 정규장엔 그 칸 채우기를 종목마다 정해진 분에 나눠 받는다(`krFieldRefreshSlot`). 장 밖 회차(5분마다)는 전부.

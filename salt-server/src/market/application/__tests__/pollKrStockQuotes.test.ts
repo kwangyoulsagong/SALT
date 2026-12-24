@@ -1,8 +1,8 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import type { KrMarketCalendarStore, KrStockQuoteFact, KrStockQuotePort, KrStockStore } from "../../domain";
-import { KR_FIELD_REFRESH_DEADLINE_MS, krFieldRefreshSlot, PollKrStockQuotes, type ResolveKrStockUniverse } from "../SyncKrStock";
+import { KR_QUOTE_STALE_MS, type KrMarketCalendarStore, type KrStockQuoteFact, type KrStockQuotePort, type KrStockStore } from "../../domain";
+import { KR_FIELD_REFRESH_DEADLINE_MS, krAuctionPollCodes, krFieldRefreshSlot, PollKrStockQuotes, type ResolveKrStockUniverse } from "../SyncKrStock";
 
 /** 현재가 폴링 — 장 밖에서도 시세가 없는 유니버스 종목은 받는다(F011 슬라이스 3b) */
 
@@ -192,6 +192,100 @@ describe("PollKrStockQuotes — 칸 채우기 마감 (SRV-REQ-257 FR-5)", () => 
       nextMinute();
     }
     for (const code of REALTIME) assert.ok(asked.includes(code), code);
+  });
+});
+
+// SRV-REQ-265 — 동시호가엔 체결이 없어 실시간 종목이 전부 폴링으로 떨어졌다(54종목 67 ~ 99초 · 거래일마다 건너뜀 4)
+describe("PollKrStockQuotes — 마감 동시호가 (SRV-REQ-265)", () => {
+  const CODES = Array.from({ length: 54 }, (_, i) => String(100000 + i * 37).padStart(6, "0"));
+  const AUCTION = Date.parse("2026-10-08T06:20:00Z"); // 15:20 KST
+
+  /** 15:19:30 에 모두 신선했던 저장소로 `from` 부터 매분 돈다 — 조회는 줄 하나에서 `perCallMs` 씩. 1분을 넘긴 회차는 다음 분을 건너뛴다(스케줄러와 같음) */
+  const runMinutes = async (perCallMs: number, minutes: number, opts: { skipMinute?: number; missing?: string } = {}) => {
+    let clock = AUCTION;
+    let oldest = 0;
+    const updatedAt = new Map(CODES.filter((c) => c !== opts.missing).map((c) => [c, new Date(AUCTION - 30_000)]));
+    let asked: string[] = [];
+    const kis = {
+      quote: async (code: string) => (asked.push(code), (clock += perCallMs), { code } as unknown as KrStockQuoteFact),
+    } as unknown as KrStockQuotePort;
+    const store = {
+      quotes: async (q: { codes: string[] }) => q.codes.filter((c) => updatedAt.has(c)).map((code) => ({ code, priceUpdatedAt: updatedAt.get(code)! })),
+      // 체결이 없다 — 90초가 지나면 아무도 신선하지 않다
+      realtimeFreshCodes: async (since: Date) => CODES.filter((c) => (updatedAt.get(c)?.getTime() ?? 0) === AUCTION - 30_000 && AUCTION - 30_000 >= since.getTime()),
+      upsertQuotes: async (facts: KrStockQuoteFact[], _feed: string, at: Date) =>
+        facts.forEach((f) => {
+          // 갱신되기 직전 값의 나이 — 화면이 본 가장 오래된 값
+          oldest = Math.max(oldest, at.getTime() - (updatedAt.get(f.code) ?? at).getTime());
+          updatedAt.set(f.code, at);
+        }),
+    } as unknown as KrStockStore;
+    const poll = new PollKrStockQuotes(kis, store, calendar, { execute: async () => CODES } as unknown as ResolveKrStockUniverse, () => new Date(clock));
+    const rounds: string[][] = [];
+    let skipped = 0;
+    for (let i = 0; i < minutes; i++) {
+      const at = AUCTION + i * 60_000;
+      if (clock > at || i === opts.skipMinute) {
+        skipped++;
+        continue;
+      }
+      clock = at;
+      asked = [];
+      await poll.execute();
+      rounds.push(asked);
+    }
+    // 한 번도 갱신되지 않은 종목도 센다
+    for (const at of updatedAt.values()) oldest = Math.max(oldest, clock - at.getTime());
+    return { rounds, skipped, oldest };
+  };
+
+  it("매분 절반만 받고 두 회차면 전부 — 실시간이 신선한 첫 분도 같다", async () => {
+    const { rounds } = await runMinutes(100, 10);
+    for (const r of rounds) assert.equal(r.length, 27);
+    for (let i = 0; i + 1 < rounds.length; i += 2) assert.equal(new Set([...rounds[i]!, ...rounds[i + 1]!]).size, CODES.length);
+  });
+
+  it("실측 부하(조회당 1.3초 · 프로그램 매매와 겹친 1.8초)에서 건너뛰는 회차 0 · 지연 표시 문턱 안", async () => {
+    for (const perCall of [1_300, 1_800]) {
+      const { skipped, oldest } = await runMinutes(perCall, 10);
+      assert.equal(skipped, 0, `${perCall}ms`);
+      assert.ok(oldest < KR_QUOTE_STALE_MS, `${perCall}ms: ${oldest}`);
+    }
+  });
+
+  it("회차 하나가 빠져도 이어서 나머지 절반을 받는다", async () => {
+    const { rounds } = await runMinutes(100, 4, { skipMinute: 1 });
+    assert.equal(new Set([...rounds[0]!, ...rounds[1]!]).size, CODES.length);
+  });
+
+  it("시세가 한 번도 없는 종목이 맨 먼저", async () => {
+    const { rounds } = await runMinutes(100, 1, { missing: CODES[53]! });
+    assert.equal(rounds[0]![0], CODES[53]);
+    assert.deepEqual(krAuctionPollCodes([], new Map()), []);
+    assert.deepEqual(krAuctionPollCodes(["005930"], new Map()), ["005930"]);
+  });
+
+  it("15:19 는 정규장 규칙 · 15:30 엔 받지 않는다", async () => {
+    const at = async (iso: string) => {
+      const asked: string[] = [];
+      let now = NIGHT;
+      const kis = { quote: async (code: string) => (asked.push(code), { code } as unknown as KrStockQuoteFact) } as unknown as KrStockQuotePort;
+      const store = {
+        quotes: async () => CODES.map((code) => ({ code, priceUpdatedAt: new Date(AUCTION) })),
+        realtimeFreshCodes: async () => [],
+        upsertQuotes: async () => {},
+      } as unknown as KrStockStore;
+      const poll = new PollKrStockQuotes(kis, store, calendar, { execute: async () => CODES } as unknown as ResolveKrStockUniverse, () => new Date(now));
+      await poll.execute(); // 기동 회차를 먼저 쓴다
+      asked.length = 0;
+      now = iso;
+      await poll.execute();
+      return asked.length;
+    };
+    assert.equal(await at("2026-10-08T06:19:00Z"), CODES.length);
+    assert.equal(await at("2026-10-08T06:20:00Z"), 27);
+    assert.equal(await at("2026-10-08T06:29:00Z"), 27);
+    assert.equal(await at("2026-10-08T06:30:00Z"), 0);
   });
 });
 
