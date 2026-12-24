@@ -199,15 +199,22 @@ describe("PollKrStockQuotes — 칸 채우기 마감 (SRV-REQ-257 FR-5)", () => 
 describe("PollKrStockQuotes — 마감 동시호가 (SRV-REQ-265)", () => {
   const CODES = Array.from({ length: 54 }, (_, i) => String(100000 + i * 37).padStart(6, "0"));
   const AUCTION = Date.parse("2026-10-08T06:20:00Z"); // 15:20 KST
+  /** 워커가 같은 회차에서 현재가 뒤에 부르는 지수 · VI — 10분 KIS 줄 실측 회차당 3건 */
+  const CHAIN_CALLS = 3;
 
   /** 15:19:30 에 모두 신선했던 저장소로 `from` 부터 매분 돈다 — 조회는 줄 하나에서 `perCallMs` 씩. 1분을 넘긴 회차는 다음 분을 건너뛴다(스케줄러와 같음) */
   const runMinutes = async (perCallMs: number, minutes: number, opts: { skipMinute?: number; missing?: string } = {}) => {
     let clock = AUCTION;
     let oldest = 0;
+    let line = Promise.resolve(); // 동시에 여럿 불러도 KIS 줄은 하나 — 차례로 끝난다
     const updatedAt = new Map(CODES.filter((c) => c !== opts.missing).map((c) => [c, new Date(AUCTION - 30_000)]));
     let asked: string[] = [];
     const kis = {
-      quote: async (code: string) => (asked.push(code), (clock += perCallMs), { code } as unknown as KrStockQuoteFact),
+      quote: (code: string) => {
+        asked.push(code);
+        line = line.then(() => new Promise<void>((resolve) => setImmediate(() => ((clock += perCallMs), resolve()))));
+        return line.then(() => ({ code }) as unknown as KrStockQuoteFact);
+      },
     } as unknown as KrStockQuotePort;
     const store = {
       quotes: async (q: { codes: string[] }) => q.codes.filter((c) => updatedAt.has(c)).map((code) => ({ code, priceUpdatedAt: updatedAt.get(code)! })),
@@ -232,6 +239,7 @@ describe("PollKrStockQuotes — 마감 동시호가 (SRV-REQ-265)", () => {
       clock = at;
       asked = [];
       await poll.execute();
+      clock += CHAIN_CALLS * perCallMs;
       rounds.push(asked);
     }
     // 한 번도 갱신되지 않은 종목도 센다
@@ -251,6 +259,16 @@ describe("PollKrStockQuotes — 마감 동시호가 (SRV-REQ-265)", () => {
       assert.equal(skipped, 0, `${perCall}ms`);
       assert.ok(oldest < KR_QUOTE_STALE_MS, `${perCall}ms: ${oldest}`);
     }
+  });
+
+  it("KIS 가 더 느려도(조회당 2.2초) 마감에서 멈춰 건너뛰지 않고, 남은 종목은 다음 회차가 먼저 받는다", async () => {
+    const { rounds, skipped } = await runMinutes(2_200, 10);
+    assert.equal(skipped, 0);
+    assert.ok(rounds[0]!.length < 27);
+    // 한 바퀴를 돌기 전에 같은 종목을 두 번 받지 않고, 세 회차면 한 바퀴
+    const first = rounds.slice(0, 2).flat();
+    assert.equal(new Set(first).size, first.length);
+    assert.equal(new Set(rounds.slice(0, 3).flat()).size, CODES.length);
   });
 
   it("회차 하나가 빠져도 이어서 나머지 절반을 받는다", async () => {

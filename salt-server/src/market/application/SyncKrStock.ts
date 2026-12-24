@@ -556,6 +556,13 @@ export const krFieldRefreshSlot = (code: string): number => {
 };
 
 /**
+ * 마감 동시호가 회차의 마감 — 이 뒤엔 새로 받지 않는다(SRV-REQ-265). 뒤 작업은 회차당 KIS 3건(지수 · VI).
+ * 실측에서 가장 느린 조회당 1.8초면 절반(27종목)의 마지막 조회가 약 38초에 시작한다 — 35초로 두면 두 종목이 밀려 화면에 지연이 뜬다.
+ * 40초면 다 받고 약 54초에 끝난다
+ */
+export const KR_AUCTION_POLL_DEADLINE_MS = 40_000;
+
+/**
  * 마감 동시호가(평상일 15:20 ~ 15:30) 회차가 받을 종목 — 저장 시각이 가장 오래된 절반(SRV-REQ-265). 시세가 없는 종목이 맨 앞이다.
  * 동시호가엔 체결이 없어 실시간 종목이 모두 "신선하지 않음"이 된다 — 전부 받으면 54종목 × 1.2초로 회차가 67 ~ 99초라
  * 거래일마다 네 번씩 다음 회차를 건너뛰었다(12-18 ~ 12-23). 아예 쉬면 가격은 그대로여도 3분 뒤 화면에 지연이 뜬다
@@ -603,6 +610,7 @@ export class PollKrStockQuotes {
     const bootFill = !this.polledOnce && session.session !== "after_hours_single";
     let codes: string[];
     let fieldCodes = new Set<string>();
+    let deadlineMs = KR_FIELD_REFRESH_DEADLINE_MS;
     if (session.session === "closing_auction") {
       this.polledOnce = true;
       // 넘긴 칸 채우기도 이 절반에 들어 있다 — 현재가 한 번이 나머지 칸까지 준다
@@ -610,6 +618,9 @@ export class PollKrStockQuotes {
       const universe = await this.universe.execute();
       const stored = await this.store.quotes({ codes: universe, limit: universe.length, offset: 0 });
       codes = krAuctionPollCodes(universe, new Map(stored.map((q) => [q.code, q.priceUpdatedAt])));
+      // 전부 마감에 건다 — KIS 가 느려도 뒤 작업(지수 · VI)까지 1분 안. 못 받은 종목은 가장 오래된 값이라 다음 회차 맨 앞이다
+      fieldCodes = new Set(codes);
+      deadlineMs = KR_AUCTION_POLL_DEADLINE_MS;
     } else if (pollDue || bootFill) {
       this.polledOnce = true;
       // 실시간 값이 90초 안에 들어온 종목은 체결이 이미 현재가를 준다 — 상하한 · PER 같은 나머지 칸만 10분마다 채운다.
@@ -641,7 +652,7 @@ export class PollKrStockQuotes {
       // 서킷이 열리면 남은 종목은 부르지 않는다(FR-90) — 장애에 한도만 태우지 않는다
       if (tripped) return;
       // 칸 채우기는 마감 뒤 새로 시작하지 않는다 — 회차가 1분을 넘겨 다음 분 폴링이 건너뛰지 않게(FR-5)
-      if (fieldCodes.has(code) && this.now().getTime() - startedAt > KR_FIELD_REFRESH_DEADLINE_MS) {
+      if (fieldCodes.has(code) && this.now().getTime() - startedAt > deadlineMs) {
         this.deferred.add(code);
         return;
       }
