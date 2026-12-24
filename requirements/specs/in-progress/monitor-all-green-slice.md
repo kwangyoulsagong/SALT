@@ -25,7 +25,7 @@ source: "사용자 2026-12-18 — '다 분석해줘 모니터링으로' → '문
 | D2 코인 회사 사정 결함 42 | 허용 매체 기사 365일 0건(수집 정상) | 서버 · BFF · 화면 원천 없음 단 · 새 원천 조사 |
 | W1 BFF 시세 워커 `?` | 정상 신호가 없음 | BFF-REQ-153 · OPS-008 |
 | 모니터 화면 | 바닐라 한 파일 | OPS-006 화면 정의 |
-| D5 현재가 회차 건너뜀(머지 뒤 발견) | KIS 1.2초 간격 뒤 장 마감 전 회차가 1분을 넘김 — 15시 11번 | SRV-REQ-265 |
+| D5 현재가 회차 건너뜀(머지 뒤 발견) | KIS 1.2초 간격 뒤 장 마감 전 회차가 1분을 넘김 — 15시 11번. 남은 몫은 마감 동시호가(체결이 없어 전 종목 조회) | SRV-REQ-265 |
 | N6 다시 68%(12-21) | 21시간 수면 — 피드에서 밀려난 기사 | OPS-008 수면 중 놓침 |
 | 웹 zone 재부팅마다 꺼짐 | launchd 에 없음 | OPS-002 웹 상시 |
 | 디지털애셋 AI 금지(조사 중 발견) | 기사 하단 'AI학습 및 활용 금지' · 막아도 받기 · 추출이 계속되는 쿼리 | SRV-REQ-262 |
@@ -36,4 +36,5 @@ source: "사용자 2026-12-18 — '다 분석해줘 모니터링으로' → '문
 ## Changelog
 
 - **2026-12-18**: 신규
+- **2026-12-24**: D5 마감 동시호가 절반씩(SRV-REQ-265)
 - 구현: `ops/salt.sh` · `ops/run-web.sh` · `ops/lib-web.sh` · `ops/lib-web.test.sh` · `salt-microFe/packages/eslint-plugin-fsd/layer-rules.cjs` · `ops/collect-monitor/sql/n2.sql` · `ops/collect-monitor/sql/n7.sql` · `ops/collect-monitor/collectors.json` · `ops/collect-monitor/sql/n6.sql` · `ops/ai-body-coverage.sql` · `ops/panel-cells.sql` · `ops/panel-cells.test.sh` · `ops/collect-monitor/src/logtail.mjs` · `ops/collect-monitor/src/collect.mjs` · `ops/collect-monitor/src/judge.mjs` · `ops/collect-monitor/test/judge.test.mjs` · `ops/collect-monitor/test/sqlShared.test.mjs` · `ops/collect-monitor/test/bffWorker.test.mjs` · `salt-server/src/news/domain/Outlets.ts` · `salt-server/src/news/domain/OfficialSources.ts` · `salt-server/src/news/application/CollectAiBodies.ts` · `salt-server/src/news/infrastructure/OfficialSourceClient.ts` · `salt-server/src/news/infrastructure/PrismaAiBodyStore.ts`
