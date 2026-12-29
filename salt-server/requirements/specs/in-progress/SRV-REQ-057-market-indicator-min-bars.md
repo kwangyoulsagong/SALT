@@ -42,6 +42,7 @@ source: pm/requirements/specs/in-progress/FEATURE-017-stock-detail-coach-panel-f
 
 ## Changelog
 
+- **2026-12-29**: 장중 슬롯 밖 5분봉이 같은 분의 현재가 · 지수 · VI 뒤에 선다 — 10분 주기 · 받는 봉 무변경(`SRV-REQ-265`)
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-1 이 파일. FR-2 SRV-REQ-230. FR-3, 9 SRV-REQ-231. FR-4, 5 SRV-REQ-232. FR-6 SRV-REQ-233. FR-7 SRV-REQ-234. FR-8 SRV-REQ-235
 - **2026-12-02**: FR-3 초과율 1% 이하를 `SRV-REQ-071` 로 넘김

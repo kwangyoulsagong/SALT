@@ -27,7 +27,7 @@ import { loadKrSession, type ResolveKrStockUniverse } from "./SyncKrStock";
 const OFF_REGULAR_EVERY_MINUTES = 5;
 
 /**
- * 지수 현재값(FR-49). 워커가 현재가 회차 뒤에 매분 부르고, 부를지는 여기서 정한다 — 정규장 매분 · 장전/장후 시간외
+ * 지수 현재값(FR-49). 워커가 매분 부르고(`kr-market-status`), 부를지는 여기서 정한다 — 정규장 매분 · 장전/장후 시간외
  * 종가 5분마다 · 그 밖엔 기동 뒤 한 번과 저장값이 없는 지수만. 지수 2~3개라 순서대로 부른다
  */
 export class PollKrIndices {

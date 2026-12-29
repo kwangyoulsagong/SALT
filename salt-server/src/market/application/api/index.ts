@@ -432,7 +432,7 @@ export interface KrStockUseCases {
   getDetail: GetKrStockDetail;
   getChart: GetKrStockChart;
   search: SearchKrStocks;
-  /** 코스피 · 코스닥 현재값 — 현재가 회차 뒤 매분(부를지는 유스케이스가 정한다) */
+  /** 코스피 · 코스닥 현재값 — 매분 `kr-market-status`(부를지는 유스케이스가 정한다) */
   pollIndices: PollKrIndices;
   /** 시간외 단일가 — 현재가 회차 뒤 매분(16:11 … 18:01 10분마다만 부른다) */
   pollAfterHours: PollKrAfterHours;

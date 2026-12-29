@@ -130,3 +130,5 @@
 - FR-3 ≤ 1% 를 `SRV-REQ-071` 이 이어받았다 — 원인 증거 · 재생 결과 · 결정 표는 그 스펙. 이 REQ 의 기본 동작(1건/s · 동시 무제한) 무변경
 - `pacer.test.ts` 기존 쉬기 · 동시 상한 · 굶는 요청 0 묶음 그대로 통과 · 서버 시험 2,061
 - 근거: `salt-server/requirements/reports/checklists/SRV-REQ-071.md`
+
+- 2026-12-29 장중 5분봉 순서를 지수 · VI 뒤로 — 재현에서 묶음 끝 평소 40 → 46초 · 느린 날 약 100초, 10분 주기 안. 개장일 실측 남음. 근거 · 실측 · 변이: `salt-server/requirements/reports/checklists/SRV-REQ-265.md`

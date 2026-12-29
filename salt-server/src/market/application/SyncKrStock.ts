@@ -530,10 +530,10 @@ const OFF_REGULAR_EVERY_MINUTES = 5;
  * 실시간 9종목만 얹혀도 회차가 50 ~ 75초였다(재기동 뒤 실측, FR-4). 1 ~ 4 네 분에 나눈다
  */
 /**
- * 회차 시작 뒤 이 시간이 지나면 실시간 종목 칸 채우기를 새로 시작하지 않고 다음 회차로 넘긴다(FR-5). 매분 사슬은 현재가 뒤에
- * 보유 평가 · 지수 · VI 가 붙고, 같은 KIS 줄을 다른 작업(:x0 슬롯 밖 5분봉 · :x3 프로그램 매매 · :15 · :45 업종)이 나눠 쓴다 —
+ * 회차 시작 뒤 이 시간이 지나면 실시간 종목 칸 채우기를 새로 시작하지 않고 다음 회차로 넘긴다(FR-5). 지수 · VI
+ * (`kr-market-status`)와 같은 KIS 줄을 쓰고, 그 줄을 다른 작업(:x0 슬롯 밖 5분봉 · :x3 프로그램 매매 · :15 · :45 업종)이 나눠 쓴다 —
  * 분 배정만으로는 그 일정에 끌려다녀 61초 회차가 남았다(#289 재기동 뒤 시간당 3회, 2026-12-09).
- * 35초 = 마감 전에 시작한 조회(동시 6) 끝 + 사슬 뒤 작업(KIS 3 ~ 5건)이 1분 안에 들어오는 값
+ * 35초 = 마감 전에 시작한 조회(동시 6)가 1분 안에 끝나는 값
  */
 export const KR_FIELD_REFRESH_DEADLINE_MS = 35_000;
 
@@ -556,9 +556,9 @@ export const krFieldRefreshSlot = (code: string): number => {
 };
 
 /**
- * 마감 동시호가 회차의 마감 — 이 뒤엔 새로 받지 않는다(SRV-REQ-265). 뒤 작업은 회차당 KIS 3건(지수 · VI).
+ * 마감 동시호가 회차의 마감 — 이 뒤엔 새로 받지 않는다(SRV-REQ-265). 지수 · VI 는 다른 작업이지만 같은 KIS 줄을 쓴다.
  * 실측에서 가장 느린 조회당 1.8초면 절반(27종목)의 마지막 조회가 약 38초에 시작한다 — 35초로 두면 두 종목이 밀려 화면에 지연이 뜬다.
- * 40초면 다 받고 약 54초에 끝난다
+ * 이미 줄에 선 조회(동시 6)는 끝까지 간다
  */
 export const KR_AUCTION_POLL_DEADLINE_MS = 40_000;
 
@@ -618,7 +618,7 @@ export class PollKrStockQuotes {
       const universe = await this.universe.execute();
       const stored = await this.store.quotes({ codes: universe, limit: universe.length, offset: 0 });
       codes = krAuctionPollCodes(universe, new Map(stored.map((q) => [q.code, q.priceUpdatedAt])));
-      // 전부 마감에 건다 — KIS 가 느려도 뒤 작업(지수 · VI)까지 1분 안. 못 받은 종목은 가장 오래된 값이라 다음 회차 맨 앞이다
+      // 전부 마감에 건다 — KIS 가 느려도 1분 안. 못 받은 종목은 가장 오래된 값이라 다음 회차 맨 앞이다
       fieldCodes = new Set(codes);
       deadlineMs = KR_AUCTION_POLL_DEADLINE_MS;
     } else if (pollDue || bootFill) {
@@ -884,6 +884,7 @@ export class SyncKrMinuteBars {
  *
  * 실시간 41칸 밖 종목은 5분봉이 장 마감 보정(15:40)에서만 생겨 장중 m5 · h1 지표가 하루 묵었다. 종목마다 지금부터 1분봉
  * 한 쪽(120개 = 2시간)을 받아 5분봉으로 묶어 병합 저장한다(`upsertMinuteCandles` — 시가는 먼저 쓴 값 · 고저 넓은 쪽).
+ * 같은 분의 현재가 · 지수 · VI 뒤에 선다(`afterStatus`) — 앞에 서면 그 분 회차가 1분을 넘겼다(`SRV-REQ-265`).
  * 창 시작이 버킷 중간이면 첫 버킷은 반쪽이라 버린다. 슬롯 안 종목은 실시간 집계가 쓴다 — 건드리지 않는다
  */
 export class SyncKrSlotlessMinuteBars {
@@ -911,7 +912,7 @@ export class SyncKrSlotlessMinuteBars {
     let failed = 0;
     await mapConcurrent(codes, KIS_CONCURRENCY, async (code) => {
       try {
-        const minutes = await this.kis.dayMinuteCandles(code, today, cursor);
+        const minutes = await this.kis.dayMinuteCandles(code, today, cursor, { afterStatus: true });
         bars.push(...completeFiveMinuteBars(minutes, session.regularHours).map((candle) => ({ code, candle })));
       } catch (error) {
         failed++;

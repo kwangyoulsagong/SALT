@@ -51,6 +51,7 @@ source: pm/requirements/specs/in-progress/FEATURE-016-why-moved-decomposition-fe
 
 ## Changelog
 
+- **2026-12-29**: 지수 → 서킷브레이커 추정 → VI 가 현재가 회차에서 나와 매분 작업 `kr-market-status` 로 — 받는 값 · 순서 무변경(`SRV-REQ-265`)
 - **2026-12-03**: 대상별로 나눠 다시 씀
   - FR: FR-1 이 파일 · FR-2, FR-3, FR-6 `SRV-REQ-215` · FR-4, FR-5 `SRV-REQ-216` · FR-7, FR-8 `SRV-REQ-217` · FR-9~11 `SRV-REQ-218` · 읽기 `SRV-REQ-219` · FR-12 신선도는 `ops/salt.sh status`(`OPS-002`) · 남은 것: 시장 조치 실시간 수신, 사이드카, 외국인 · 기관 장중 추정
   - 관련: `ADR-009`, `ADR-011`, `BFF-REQ-040`, `BFF-REQ-051`, `BFF-REQ-052`, `BFF-REQ-053`, `DB-REQ-041`, `FC-REQ-027`, `FE-REQ-063`, `FE-REQ-065`, `FE-REQ-068`, `FE-REQ-075`, `FEATURE-011`, `SRV-REQ-040`, `SRV-REQ-052`, `SRV-REQ-054`, `SRV-REQ-055`, `SRV-REQ-058`, `SRV-REQ-061`, `SRV-REQ-064`, `SRV-REQ-065`, `SRV-REQ-066`, `SRV-REQ-071`

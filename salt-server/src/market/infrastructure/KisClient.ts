@@ -142,6 +142,8 @@ const isRetryableKisError = (error: unknown): boolean => {
  * `backfill` — 지난 이력 채우기(전 종목 일봉 5년 · 과거 제목 · 새 종목 5분봉 1년). `bulk` — 그중 가장 큰 것(유니버스 5분봉 1년 ·
  * 회차 2만 호출)이라 다른 백필보다도 뒤: 국내 장기 3종(과거 검산)이 전 종목 일봉을 기다린다(2026-11-17 `SRV-REQ-057` FR-9).
  * **오늘 값이 아니면 3(일봉 · 분봉)에 두지 않는다** — 5분봉 1년 백필이 3 에 서서 몇 시간 동안 전 종목 일봉 · 시황 제목을 굶겼다.
+ * 예외 하나: 장중 슬롯 밖 5분봉(10분마다 12건)은 오늘 값이지만 `backfill` 줄이다 — 분봉 줄에선 한 묶음이 지수 · VI 앞을 막았다
+ * (`SRV-REQ-265`). 장중엔 큰 백필이 쉬어 이 줄이 비어 있다.
  * 순서는 절대가 아니다 — 페이서가 한 단계당 30초씩 나이를 들여(`pacer.ts` 굶는 요청 0) 낮은 쪽도 묶인 시간 안에 나간다
  */
 export const KIS_PRIORITY = { realtime: 0, viewer: 1, poll: 2, candles: 3, supplement: 4, backfill: 5, bulk: 6 } as const;
@@ -395,7 +397,7 @@ export class KisClient
     code: string,
     date: string,
     hhmmss: string,
-    opts: { history?: "backfill" | "bulk" } = {}
+    opts: { history?: "backfill" | "bulk"; afterStatus?: boolean } = {}
   ): Promise<Candle[]> {
     const body = await this.get(
       "/uapi/domestic-stock/v1/quotations/inquire-time-dailychartprice",
@@ -408,7 +410,7 @@ export class KisClient
         FID_PW_DATA_INCU_YN: "Y",
         FID_FAKE_TICK_INCU_YN: "",
       },
-      opts.history ? KIS_PRIORITY[opts.history] : KIS_PRIORITY.candles
+      opts.history ? KIS_PRIORITY[opts.history] : opts.afterStatus ? KIS_PRIORITY.backfill : KIS_PRIORITY.candles
     );
     const rows: any[] = Array.isArray(body.output2) ? body.output2 : [];
     return rows.flatMap((row) => {
