@@ -35,8 +35,9 @@ describe("슬롯 밖 장중 5분봉 (FR-5)", () => {
     const asked: string[] = [];
     const writes: number[] = [];
     const kis = {
-      dayMinuteCandles: async (code: string) => {
+      dayMinuteCandles: async (code: string, _date: string, _cursor: string, opts?: { afterStatus?: boolean }) => {
         asked.push(code);
+        assert.equal(opts?.afterStatus, true, "같은 분 현재가 · 지수 뒤에 선다(SRV-REQ-265)");
         return [minute("2026-11-11T01:00:00Z"), minute("2026-11-11T01:04:00Z")];
       },
     } as unknown as KrStockQuotePort;

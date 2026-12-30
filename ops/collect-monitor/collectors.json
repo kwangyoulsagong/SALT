@@ -43,7 +43,7 @@
 
     { "id": "K1", "group": "kr", "name": "국내 현재가", "procs": ["server"], "kis": true, "levelName": "뒤처진 종목", "warnAt": 5, "wakeCatchUp": true, "signal": { "sql": "k1", "ledger": ["kr-quote-poll"] }, "calendar": "krx_session", "periodMin": 1, "warnMin": 5 },
     { "id": "K2", "group": "kr", "name": "국내 지수 · 분 기록", "procs": ["server"], "kis": true, "signal": { "sql": "k2" }, "calendar": "krx_session", "periodMin": 1, "warnMin": 5 },
-    { "id": "K3", "group": "kr", "name": "VI · 시장 조치", "procs": ["server"], "kis": true, "signal": { "ledger": ["kr-quote-poll"], "detail": "k3" }, "calendar": "krx_session", "periodMin": 1, "warnMin": 10, "todo": "행은 VI 가 걸릴 때만 생긴다 — 하트비트는 현재가 폴링 원장" },
+    { "id": "K3", "group": "kr", "name": "VI · 시장 조치", "procs": ["server"], "kis": true, "signal": { "ledger": ["kr-market-status"], "detail": "k3" }, "calendar": "krx_session", "periodMin": 1, "warnMin": 10, "todo": "행은 VI 가 걸릴 때만 생긴다 — 하트비트는 지수 · VI 원장" },
     { "id": "K4", "group": "kr", "name": "프로그램 매매", "procs": ["server"], "kis": true, "signal": { "sql": "k4", "ledger": ["kr-program-flows"] }, "calendar": "krx_session", "window": "09:00-15:40", "periodMin": 10, "warnMin": 20 },
     { "id": "K5", "group": "kr", "name": "업종 지수", "procs": ["server"], "kis": true, "signal": { "sql": "k5", "ledger": ["kr-sector-indices", "kr-sector-indices-close"] }, "calendar": "krx_session", "window": "09:15-15:55", "periodMin": 30, "warnMin": 40 },
     { "id": "K6", "group": "kr", "name": "지수 · 업종 일별", "procs": ["server"], "kis": true, "signal": { "sql": "k6" }, "calendar": "krx_day", "due": "16:05", "graceMin": 30, "warnMin": 1560, "critMin": 2880 },

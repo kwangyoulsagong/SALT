@@ -4,6 +4,8 @@ import { logger } from "../shared/config/logger";
 import { runGuarded, schedule } from "../shared/infrastructure/scheduler";
 import { crossedKst, onWake, type WakeEvent } from "../shared/infrastructure/wake";
 
+import { krMinuteJobs } from "./krMinuteJobs";
+
 /**
  * 국내 주식 주기 작업(F011 슬라이스 0 · `SRV-REQ-040`). 스케줄과 순서만 갖고 절차는 `market/application`.
  *
@@ -23,8 +25,7 @@ import { crossedKst, onWake, type WakeEvent } from "../shared/infrastructure/wak
  * | `kr-quote-poll` | 매분 | 부를지는 유스케이스가 장 상태로 정한다(정규장 매분 · 장전/시간외 5분). 뒤이어 국내 주식 보유 평가 |
  * | `kr-provider-metrics` | 10분 | TR 별 호출 · 실패 · 초과 · 오늘 토큰 발급 수(FR-94) |
  * | `kr-realtime` | 매분 | 08:30~16:00 개장일이면 WS 를 붙이고 슬롯을 맞춘다 · 밖이면 끊는다(시간외 단일가는 REST 10분 — 아래) |
- * | `kr-quote-poll` 뒤 지수 | 매분 | 코스피 · 코스닥(FR-49) — 현재가와 같은 박자 · 부를지는 유스케이스가 정한다 |
- * | `kr-quote-poll` 뒤 시장 상태 | 매분 | VI 현황 · 서킷브레이커 추정(F016 단계 A) — 지수 뒤(추정이 방금 쌓은 분 기록을 본다) · 정규장만 · 한도 맨 뒤 |
+ * | `kr-market-status` | 매분 | 코스피 · 코스닥 지수(FR-49) → 서킷브레이커 추정 → VI 현황(F016 단계 A, 정규장만) — 추정이 방금 쌓은 분 기록을 봐서 이 순서다. 현재가 회차와 따로(`krMinuteJobs.ts`, SRV-REQ-265) |
  * | `kr-sector-indices` | 평일 9~15시 :15 · :45 + ~~15:40~~ 15:55(분봉 회차와 겹침 — 2026-11-09) | 업종 지수(F016 단계 B) — 15:55 가 그날 종가 · 프로그램(:x0)과 다른 분 · 한도 맨 뒤 |
  * | `kr-program-flows` | 평일 10분마다(:x3) | 장중 프로그램 매매(F016 단계 B) — 장 상태는 유스케이스가 본다 · 유니버스 종목마다라 한도 맨 뒤 |
  * | `kr-news-titles` | 매분 | 시황/공시 제목 — 시장 전체 한 번(07~20시 2분 · 그 밖 30분, 유스케이스가 정한다). 시세 회차와 따로 — 장 밖에도 돈다 |
@@ -38,7 +39,7 @@ import { crossedKst, onWake, type WakeEvent } from "../shared/infrastructure/wak
  * 불리면 이어 받는다**(`krBackfillWindow`). 판정은 유스케이스 안에 있어 cron · 부팅 · 깸 어느 길로 불려도 같다 — 워커는 언제 부를지만 정한다.
  * 맥이 평일 업무 시간(~09:00–19:00)에만 켜져(사용자 2026-11-16) 밤 회차(18:00 · 22:00 · 주말 08:00)만으로는 다시 돌지 않아,
  * 장 마감 뒤 회차(15:40 분봉 · 15:45 일봉 · 15:55 업종 · 16:05 지수 일별)가 끝난 16:15 · 16:20 에 시작한다. 한도는 페이서 하나를
- * 나눠 쓴다(`KisClient` `KIS_PRIORITY` — 오늘 일봉 · 분봉 3, 투자자 · 시황 제목 4, 전 종목 일봉 5, 유니버스 5분봉 1년 6).
+ * 나눠 쓴다(`KisClient` `KIS_PRIORITY` — 오늘 일봉 · 분봉 3, 투자자 · 시황 제목 4, 전 종목 일봉 · 장중 슬롯 밖 5분봉 5, 유니버스 5분봉 1년 6).
  * ~~둘이 겹쳐도 처리량을 나눌 뿐이다~~ **거짓이었다(2026-11-17)** — 5분봉 1년 백필이 3 에 서서 몇 시간 동안 줄을 채우자 순수 우선순위
  * 페이서가 전 종목 일봉(18:40~18:50 3회) · 시황 제목(17~18시 회차 105번 건너뜀)을 굶겼다. 고친 것: 지난 날은 백필 줄 + 페이서
  * 나이 들이기(낮은 쪽도 단계당 30초 안팎에 나간다, `SRV-REQ-057` FR-9). 큰 백필끼리는 전 종목 일봉이 먼저다(국내 장기 3종이 기다린다).
@@ -74,28 +75,19 @@ export const startKrStockWorkers = () => {
     // 락은 장 마감 보정과 하나(`kr-minute-bars`) — 둘이 같은 빈 날 목록을 동시에 받으면 같은 호출을 두 번 쓴다
     { name: "kr-minute-backfill-after-close", expression: "20 16 * * 1-5", run: () => minuteBackfill() },
     { name: "kr-minute-backfill", expression: "0 22 * * *", run: () => minuteBackfill() },
-    // 실시간 슬롯 밖 종목 장중 5분봉(SRV-REQ-057 FR-5) — 장 밖이면 바로 끝난다
+    // 실시간 슬롯 밖 종목 장중 5분봉(SRV-REQ-057 FR-5) — 장 밖이면 바로 끝난다. 같은 분 현재가 · 지수보다 뒤에 선다(SRV-REQ-265)
     { name: "kr-slotless-minute-bars", expression: "*/10 9-15 * * 1-5", run: () => kr.syncSlotlessMinuteBars.execute() },
     // 유니버스에 새로 든 종목 즉시 백필(FR-4) — 관심 추가 · 보유 · 시총 순위 변화. 새 종목이 없으면 조회 둘
     { name: "kr-universe-joiners", expression: "7-59/15 * * * *", run: () => kr.backfillUniverseJoiners.execute() },
-    // 보유 평가는 시세 회차 바로 뒤 — 같은 분에 같은 값을 본다(F011 슬라이스 3b)
-    {
-      name: "kr-quote-poll",
-      expression: "* * * * *",
-      run: async () => {
-        await kr.pollQuotes.execute();
-        await portfolio.revalueKrStockHoldings.execute();
-        // 부가 정보는 맨 뒤 — 지수가 실패해도 보유 평가는 이미 끝났다(FR-91)
-        await kr.pollIndices.execute();
-        // 시장 상태(F016 단계 A) — 서킷브레이커 추정은 방금 쌓은 지수 분 기록을 본다. VI 는 시장 전체 한 번(쪽 30건)
-        // 둘 다 부가라 실패가 뒤 작업(시간외)을 막지 않게 따로 잡는다
-        await kr.inferMarketActions.execute().catch((e) => logger.warn(`서킷브레이커 추정 실패 — ${(e as Error).message}`));
-        await kr.pollViEvents.execute().catch((e) => logger.warn(`VI 현황 실패 — ${(e as Error).message}`));
-        // 시간외 단일가 — 16:11 … 18:01 10분마다만(유스케이스가 정한다). 그 시간엔 현재가 회차가 쉰다.
-        // 모의 키는 늘 0 이라 기본 끔 — 초당 한도만 차지한다(요금 없음, 2026-10-29)
-        if (env.KIS_AFTER_HOURS_ENABLED) await kr.pollAfterHours.execute();
-      },
-    },
+    // 현재가 → 보유 평가 / 지수 → 서킷브레이커 추정 → VI — 작업 둘(SRV-REQ-265)
+    ...krMinuteJobs({
+      pollQuotes: kr.pollQuotes,
+      revalueHoldings: portfolio.revalueKrStockHoldings,
+      pollIndices: kr.pollIndices,
+      inferMarketActions: kr.inferMarketActions,
+      pollViEvents: kr.pollViEvents,
+      pollAfterHours: env.KIS_AFTER_HOURS_ENABLED ? kr.pollAfterHours : undefined,
+    }),
     // 21:40 은 이어 받기 — 18:40 이 한도에 양보했거나 놓쳤으면 남은 종목만, 다 받았으면 호출 0(6b)
     { name: "kr-investor-flows", expression: "40 18,21 * * 1-5", run: () => kr.syncInvestorFlows.execute(), catchUp: true },
     { name: "kr-realtime", expression: "* * * * *", run: () => kr.realtime.reconcile() },

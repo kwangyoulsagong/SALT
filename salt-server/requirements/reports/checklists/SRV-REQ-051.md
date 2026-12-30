@@ -182,3 +182,5 @@
 - KIS 한도 짝(`fix/srv-req-071-kis-rate-limit`) — `KisClient.ts` 가 새 초과 신호일 때만 쉬고 쉬기를 늘림 · 감속 창 스위치(기본 꺼짐). 등락 원천 동작 무변경. 근거 `SRV-REQ-071`
 - 서버 시험 2,061 통과 · 미충족: 없음(이 REQ 몫 변경 0)
 - 근거: `salt-server/requirements/reports/checklists/SRV-REQ-071.md`
+
+- 2026-12-29 VI · 서킷브레이커가 `kr-market-status` 작업으로 나옴 — 추정이 방금 쌓은 지수 분 기록을 보는 순서는 시험으로 고정. 개장일 실측 남음. 근거 · 실측 · 변이: `salt-server/requirements/reports/checklists/SRV-REQ-265.md`

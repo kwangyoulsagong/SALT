@@ -280,6 +280,8 @@ describe("한도 나눠 쓰기 순서 (FR-91 · 슬라이스 6b)", () => {
     // 지난 날 채우기는 백필 줄 — 1년 백필이 분봉 줄에서 전 종목 일봉 · 시황 제목을 굶겼다(2026-11-17 SRV-REQ-057 FR-9)
     assert.equal(await priorities((c) => c.dayMinuteCandles("005930", "2026-10-27", "153000", { history: "backfill" })), KIS_PRIORITY.backfill);
     assert.equal(await priorities((c) => c.dayMinuteCandles("005930", "2026-10-27", "153000", { history: "bulk" })), KIS_PRIORITY.bulk);
+    // 장중 슬롯 밖 5분봉은 지수 · VI 뒤 — 앞에 서면 :x0 회차가 1분을 넘겼다(SRV-REQ-265)
+    assert.equal(await priorities((c) => c.dayMinuteCandles("005930", "2026-10-27", "153000", { afterStatus: true })), KIS_PRIORITY.backfill);
     assert.equal(await priorities((c) => c.dailyCandles("005930", "2021-01-01", "2021-05-01", { backfill: true })), KIS_PRIORITY.backfill);
     assert.equal(await priorities((c) => c.indexQuote("0001")), KIS_PRIORITY.supplement);
     assert.equal(await priorities((c) => c.investorFlows("005930")), KIS_PRIORITY.supplement);

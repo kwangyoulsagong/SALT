@@ -153,9 +153,10 @@ export interface KrStockQuotePort {
   /**
    * 그날(KST) `hhmmss` 이전 1분봉 최대 120개(최신이 앞).
    * `history` — 지난 날 채우기면 백필 줄(`backfill` 새 종목 · `bulk` 유니버스 1년). 오늘 값만 분봉 줄 — 2026-11-17 지난 날 1년 백필이
-   * 분봉 줄에서 전 종목 일봉 · 시황 제목을 굶겼다(`SRV-REQ-057` FR-9)
+   * 분봉 줄에서 전 종목 일봉 · 시황 제목을 굶겼다(`SRV-REQ-057` FR-9).
+   * `afterStatus` — 오늘 값이지만 같은 분의 현재가 · 지수 · VI 뒤에 선다(장중 10분 5분봉, `SRV-REQ-265`)
    */
-  dayMinuteCandles(code: string, date: string, hhmmss: string, opts?: { history?: "backfill" | "bulk" }): Promise<Candle[]>;
+  dayMinuteCandles(code: string, date: string, hhmmss: string, opts?: { history?: "backfill" | "bulk"; afterStatus?: boolean }): Promise<Candle[]>;
   /** `baseDate`(KST) 부터 앞으로의 달력 한 페이지 */
   marketDays(baseDate: string): Promise<KrMarketDay[]>;
 }

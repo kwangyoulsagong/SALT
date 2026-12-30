@@ -37,4 +37,5 @@ source: "사용자 2026-12-18 — '다 분석해줘 모니터링으로' → '문
 
 - **2026-12-18**: 신규
 - **2026-12-24**: D5 마감 동시호가 절반씩(SRV-REQ-265)
+- **2026-12-29**: D5 지수 · VI 를 현재가 회차에서 분리 · 장중 5분봉을 뒤로 · K3 생존 신호를 새 작업으로(SRV-REQ-265)
 - 구현: `ops/salt.sh` · `ops/run-web.sh` · `ops/lib-web.sh` · `ops/lib-web.test.sh` · `salt-microFe/packages/eslint-plugin-fsd/layer-rules.cjs` · `ops/collect-monitor/sql/n2.sql` · `ops/collect-monitor/sql/n7.sql` · `ops/collect-monitor/collectors.json` · `ops/collect-monitor/sql/n6.sql` · `ops/ai-body-coverage.sql` · `ops/panel-cells.sql` · `ops/panel-cells.test.sh` · `ops/collect-monitor/src/logtail.mjs` · `ops/collect-monitor/src/collect.mjs` · `ops/collect-monitor/src/judge.mjs` · `ops/collect-monitor/test/judge.test.mjs` · `ops/collect-monitor/test/sqlShared.test.mjs` · `ops/collect-monitor/test/bffWorker.test.mjs` · `salt-server/src/news/domain/Outlets.ts` · `salt-server/src/news/domain/OfficialSources.ts` · `salt-server/src/news/application/CollectAiBodies.ts` · `salt-server/src/news/infrastructure/OfficialSourceClient.ts` · `salt-server/src/news/infrastructure/PrismaAiBodyStore.ts`

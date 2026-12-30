@@ -39,6 +39,7 @@ export const JOB = {
   "kr-index-ticks-prune": "지수 분 기록 정리",
   "kr-investor-flows": "투자자 동향",
   "kr-logo-resolve": "종목 로고",
+  "kr-market-status": "국내 지수 · VI",
   "kr-master-sync": "종목 마스터",
   "kr-minute-bars": "국내 5분봉",
   "kr-move-sources-prune": "움직임 원인 정리",
